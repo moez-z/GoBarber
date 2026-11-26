@@ -7,10 +7,15 @@ import 'package:gobarber/core/theme/app_theme.dart';
 import 'package:gobarber/data/auth/backend_auth_repository.dart';
 import 'package:gobarber/data/auth/disabled_auth_repository.dart';
 import 'package:gobarber/data/firebase/firebase_auth_backend.dart';
+import 'package:gobarber/data/firebase/firestore_identity_store.dart';
+import 'package:gobarber/data/identity/identity_store.dart';
+import 'package:gobarber/data/identity/store_owner_application_repository.dart';
+import 'package:gobarber/data/memory/memory_identity_store.dart';
 import 'package:gobarber/data/memory/memory_repositories.dart';
 import 'package:gobarber/data/repositories.dart';
 import 'package:gobarber/features/auth/login_screen.dart';
 import 'package:gobarber/features/auth/verification_banner.dart';
+import 'package:gobarber/features/auth/owner_status_screen.dart';
 import 'package:gobarber/features/customer/customer_shell.dart';
 import 'package:gobarber/features/employee/employee_shell.dart';
 import 'package:gobarber/features/owner/owner_shell.dart';
@@ -20,30 +25,42 @@ import 'package:gobarber/providers/appointment_provider.dart';
 import 'package:gobarber/providers/auth_provider.dart';
 import 'package:gobarber/providers/catalog_provider.dart';
 import 'package:gobarber/providers/locale_provider.dart';
+import 'package:gobarber/providers/owner_application_provider.dart';
 
 /// The repositories the app runs on. Swap this factory for Firebase repositories in Phase 3.
 class AppDependencies {
-  AppDependencies({required this.auth, required this.catalog, required this.appointments});
+  AppDependencies({
+    required this.auth,
+    required this.catalog,
+    required this.appointments,
+    required this.ownerApplications,
+  });
   final AuthRepository auth;
   final CatalogRepository catalog;
   final AppointmentRepository appointments;
+  final OwnerApplicationRepository ownerApplications;
 
   /// In-memory catalog/appointments. Auth defaults to "disabled" (tests / unsupported platforms).
-  factory AppDependencies.memory({AuthRepository? auth}) {
+  /// [identity] backs owner applications; by default a private in-memory store.
+  factory AppDependencies.memory({AuthRepository? auth, IdentityStore? identity}) {
     final db = MemoryDb();
     return AppDependencies(
         auth: auth ?? const DisabledAuthRepository(),
         catalog: MemoryCatalogRepository(db),
-        appointments: MemoryAppointmentRepository(db));
+        appointments: MemoryAppointmentRepository(db),
+        ownerApplications: StoreOwnerApplicationRepository(identity ?? MemoryIdentityStore()));
   }
 
-  /// Real Firebase authentication when Firebase initialized; data is still in memory (Phase 3).
+  /// Real Firebase authentication + Firestore identity data (profiles, roles, owner applications)
+  /// when Firebase initialized; catalog and appointments are still in memory (Phase 3).
   factory AppDependencies.fromConfig({required bool firebaseReady}) {
     if (!AppConfig.useMockData) {
       throw StateError('Firestore repositories are not implemented yet (Phase 3). Use USE_MOCK_DATA=true.');
     }
+    if (!firebaseReady) return AppDependencies.memory();
+    final identity = FirestoreIdentityStore();
     return AppDependencies.memory(
-        auth: firebaseReady ? BackendAuthRepository(FirebaseAuthBackend()) : const DisabledAuthRepository());
+        auth: BackendAuthRepository(FirebaseAuthBackend(), identity), identity: identity);
   }
 }
 
@@ -62,6 +79,7 @@ class GoBarberApp extends StatelessWidget {
           ChangeNotifierProvider(create: (_) => AuthProvider(deps.auth, demoEnabled: demoEnabled)),
           ChangeNotifierProvider(create: (_) => CatalogProvider(deps.catalog)..load()),
           ChangeNotifierProvider(create: (_) => AppointmentProvider(deps.appointments)..load()),
+          ChangeNotifierProvider(create: (_) => OwnerApplicationProvider(deps.ownerApplications)),
         ],
         child: _AppView(useGoogleFonts: useGoogleFonts),
       );
@@ -134,6 +152,14 @@ class _Gate extends StatelessWidget {
                 ]),
         ),
       );
+    }
+    if (user != null &&
+        user.role == Role.customer &&
+        !user.isDemo &&
+        user.ownerApplication != null &&
+        user.ownerApplication != ApplicationStatus.approved) {
+      // Applied to open a shop, not approved yet (or rejected): show the status instead of the app.
+      return const OwnerStatusScreen();
     }
     return switch (user?.role) {
       null => const LoginScreen(),

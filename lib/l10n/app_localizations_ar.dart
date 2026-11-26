@@ -394,4 +394,67 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get verifyNotYet => 'باقي ما تأكدش.';
+
+  @override
+  String get ownerRegisterLink => 'عندك صالون؟ سجّلو';
+
+  @override
+  String get ownerRegisterTitle => 'سجّل صالونك';
+
+  @override
+  String get ownerRegisterIntro => 'اعمل حساب صاحب صالون. الصالون يتفعّل بعد ما فريق GoBarber يراجعو.';
+
+  @override
+  String get shopName => 'اسم الصالون';
+
+  @override
+  String get shopCity => 'المدينة';
+
+  @override
+  String get shopPhone => 'التلفون';
+
+  @override
+  String get ownerSubmit => 'ابعث الطلب';
+
+  @override
+  String get ownerPendingTitle => 'طلبك تحت المراجعة';
+
+  @override
+  String get ownerPendingBody => 'الصالون متاعك يتفعّل كي يراجعو فريق GoBarber. ارجع هنا بعد شوية وحدّث الحالة.';
+
+  @override
+  String get ownerRejectedTitle => 'الطلب ترفض';
+
+  @override
+  String get ownerRejectedBody => 'طلبك ما تقبلش. اتصل بالدعم باش تعرف أكثر.';
+
+  @override
+  String get ownerCheckStatus => 'حدّث الحالة';
+
+  @override
+  String get ownerStillPending => 'مازال في انتظار المراجعة.';
+
+  @override
+  String get applicationsTitle => 'طلبات الصالونات';
+
+  @override
+  String get applicationsEmpty => 'ما فما حتى طلب في الانتظار.';
+
+  @override
+  String get approve => 'وافق';
+
+  @override
+  String get reject => 'ارفض';
+
+  @override
+  String get platformDemoNote => 'حساب تجريبي: ما فما حتى طلب حقيقي للمراجعة.';
+
+  @override
+  String get fieldInvalidPhone => 'نمرة التلفون موش صحيحة.';
+
+  @override
+  String get errPermissionDenied => 'العملية هاذي موش مسموحة لحسابك.';
+
+  @override
+  String get errAlreadyApplied => 'فما طلب موجود من قبل لهذا الحساب.';
 }

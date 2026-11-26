@@ -7,6 +7,7 @@ import 'package:gobarber/core/validation/field_error_text.dart';
 import 'package:gobarber/core/validation/validators.dart';
 import 'package:gobarber/core/widgets/ui.dart';
 import 'package:gobarber/features/auth/forgot_password_screen.dart';
+import 'package:gobarber/features/auth/owner_register_screen.dart';
 import 'package:gobarber/models/user.dart';
 import 'package:gobarber/providers/auth_provider.dart';
 
@@ -120,6 +121,10 @@ class _LoginState extends State<LoginScreen> {
                           nameErr = emailErr = pwErr = null;
                         }),
                     child: Text(reg ? l.haveAccount : l.newCustomer)),
+                TextButton(
+                    onPressed: () => Navigator.push(
+                        context, MaterialPageRoute(builder: (_) => const OwnerRegisterScreen())),
+                    child: Text(l.ownerRegisterLink)),
                 if (auth.demoEnabled) ...[
                   const SizedBox(height: 16),
                   Text(l.demoAccounts, textAlign: TextAlign.center,

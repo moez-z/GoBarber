@@ -11,6 +11,8 @@ enum ErrorCode {
   userDisabled,
   unavailable,
   slotTaken,
+  permissionDenied,
+  alreadyApplied,
   unknown,
 }
 
@@ -33,5 +35,7 @@ String errorText(AppLocalizations l, ErrorCode code) => switch (code) {
       ErrorCode.userDisabled => l.errUserDisabled,
       ErrorCode.unavailable => l.errUnavailable,
       ErrorCode.slotTaken => l.errSlotTaken,
+      ErrorCode.permissionDenied => l.errPermissionDenied,
+      ErrorCode.alreadyApplied => l.errAlreadyApplied,
       ErrorCode.unknown => l.errUnknown,
     };

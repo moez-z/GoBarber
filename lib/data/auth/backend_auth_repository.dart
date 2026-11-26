@@ -1,22 +1,67 @@
 import 'package:gobarber/core/errors/app_exception.dart';
 import 'package:gobarber/core/validation/validators.dart';
 import 'package:gobarber/data/auth/auth_backend.dart';
+import 'package:gobarber/data/identity/identity_store.dart';
+import 'package:gobarber/models/owner_application.dart';
 import 'package:gobarber/data/repositories.dart';
 import 'package:gobarber/models/user.dart';
 
 /// Real authentication on top of an [AuthBackend] (Firebase in the app, a fake in tests).
+///
+/// With an [IdentityStore], the role comes from the stored profile `users/{uid}`, never from
+/// anything the client sends. Without one (tests / platforms without Firestore) every account
+/// is a customer. If the profile cannot be read, the user is treated as a customer
+/// (least privilege); Firestore rules remain the real gate either way.
 class BackendAuthRepository implements AuthRepository {
-  BackendAuthRepository(this._backend);
+  BackendAuthRepository(this._backend, [this._store]);
   final AuthBackend _backend;
+  final IdentityStore? _store;
 
-  AppUser _toUser(AuthAccount a) {
+  String _fallbackName(AuthAccount a) {
     final dn = a.displayName?.trim();
-    final name = (dn != null && dn.isNotEmpty)
-        ? dn
-        : (a.email.contains('@') ? a.email.split('@').first : a.email);
-    // Phase 2.2: every real account is a customer. Phase 2.3 reads the role from users/{uid}
-    // (enforced by security rules); nothing in the app can self-assign a higher role.
-    return AppUser(id: a.uid, name: name, email: a.email, role: Role.customer, emailVerified: a.emailVerified);
+    if (dn != null && dn.isNotEmpty) return dn;
+    return a.email.contains('@') ? a.email.split('@').first : a.email;
+  }
+
+  Future<AppUser> _toUser(AuthAccount a) async {
+    var role = Role.customer;
+    String? shopId, name;
+    ApplicationStatus? application;
+    final store = _store;
+    if (store != null) {
+      try {
+        final p = await store.profile(a.uid);
+        if (p != null) {
+          role = p.role;
+          shopId = p.shopId;
+          if (p.name.trim().isNotEmpty) name = p.name.trim();
+        }
+        if (role == Role.customer) application = (await store.application(a.uid))?.status;
+      } catch (_) {
+        role = Role.customer;
+        shopId = null;
+        application = null;
+      }
+    }
+    return AppUser(
+        id: a.uid,
+        name: name ?? _fallbackName(a),
+        email: a.email,
+        role: role,
+        emailVerified: a.emailVerified,
+        shopId: shopId,
+        ownerApplication: application);
+  }
+
+  /// Heals accounts created before profiles existed (or whose profile write failed).
+  Future<void> _ensureProfile(AuthAccount a) async {
+    final store = _store;
+    if (store == null) return;
+    try {
+      if (await store.profile(a.uid) == null) {
+        await store.createCustomerProfile(uid: a.uid, name: _fallbackName(a), email: a.email);
+      }
+    } catch (_) {}
   }
 
   static ErrorCode mapCode(String code) => switch (code) {
@@ -54,7 +99,8 @@ class BackendAuthRepository implements AuthRepository {
   }
 
   @override
-  Stream<AppUser?> authStateChanges() => _backend.userChanges().map((a) => a == null ? null : _toUser(a));
+  Stream<AppUser?> authStateChanges() =>
+      _backend.userChanges().asyncMap((a) async => a == null ? null : await _toUser(a));
 
   @override
   Future<AppUser> signIn(String email, String password) async {
@@ -62,11 +108,12 @@ class BackendAuthRepository implements AuthRepository {
     if (validateEmail(email) != null || password.isEmpty) {
       throw const AppException(ErrorCode.wrongCredentials);
     }
-    return _toUser(await _run(() => _backend.signIn(email.trim(), password)));
+    final account = await _run(() => _backend.signIn(email.trim(), password));
+    await _ensureProfile(account);
+    return _toUser(account);
   }
 
-  @override
-  Future<AppUser> register({
+  Future<AuthAccount> _createAccount({
     required String name,
     required String email,
     required String password,
@@ -78,9 +125,14 @@ class BackendAuthRepository implements AuthRepository {
 
     await _language(languageCode);
     var account = await _run(() => _backend.createUser(email.trim(), password));
-    // Best effort: the account exists even if these two steps fail (the banner offers a resend).
+    // Best effort: the account exists even if these steps fail (the banner offers a resend,
+    // and sign-in heals a missing profile).
     try {
       await _backend.updateDisplayName(name.trim());
+    } catch (_) {}
+    try {
+      await _store?.createCustomerProfile(
+          uid: account.uid, name: name.trim(), email: email.trim(), languageCode: languageCode);
     } catch (_) {}
     try {
       await _backend.sendEmailVerification();
@@ -88,6 +140,50 @@ class BackendAuthRepository implements AuthRepository {
     try {
       account = await _backend.reload() ?? account;
     } catch (_) {}
+    return account;
+  }
+
+  @override
+  Future<AppUser> register({
+    required String name,
+    required String email,
+    required String password,
+    String? languageCode,
+  }) async =>
+      _toUser(await _createAccount(name: name, email: email, password: password, languageCode: languageCode));
+
+  @override
+  Future<AppUser> registerOwner({
+    required String ownerName,
+    required String email,
+    required String password,
+    required String shopName,
+    required String city,
+    required String phone,
+    String? languageCode,
+  }) async {
+    final store = _store;
+    if (store == null) throw const AppException(ErrorCode.unavailable);
+    // Same limits as firestore.rules, so a bad value fails here with a clear error.
+    if (validateName(shopName) != null ||
+        validateName(city) != null ||
+        validatePhone(phone) != null ||
+        ownerName.trim().length > 80 ||
+        shopName.trim().length > 80 ||
+        city.trim().length > 60) {
+      throw const AppException(ErrorCode.invalidInput);
+    }
+    final account = await _createAccount(
+        name: ownerName, email: email, password: password, languageCode: languageCode);
+    // The profile must exist as a customer first: the application is tied to it.
+    await _ensureProfile(account);
+    await store.submitApplication(OwnerApplication(
+        uid: account.uid,
+        ownerName: ownerName.trim(),
+        email: email.trim().toLowerCase(),
+        shopName: shopName.trim(),
+        city: city.trim(),
+        phone: phone.trim().replaceAll(RegExp(r'[\s\-.]'), '')));
     return _toUser(account);
   }
 
@@ -114,7 +210,7 @@ class BackendAuthRepository implements AuthRepository {
   @override
   Future<AppUser?> reloadUser() async {
     final a = await _run(() => _backend.reload());
-    return a == null ? null : _toUser(a);
+    return a == null ? null : await _toUser(a);
   }
 
   @override

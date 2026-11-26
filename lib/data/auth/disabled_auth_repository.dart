@@ -15,6 +15,17 @@ class DisabledAuthRepository implements AuthRepository {
   @override
   Future<AppUser> register({required String name, required String email, required String password, String? languageCode}) async => throw _off;
   @override
+  Future<AppUser> registerOwner({
+    required String ownerName,
+    required String email,
+    required String password,
+    required String shopName,
+    required String city,
+    required String phone,
+    String? languageCode,
+  }) async =>
+      throw _off;
+  @override
   Future<void> sendPasswordReset(String email, {String? languageCode}) async => throw _off;
   @override
   Future<void> sendEmailVerification({String? languageCode}) async => throw _off;

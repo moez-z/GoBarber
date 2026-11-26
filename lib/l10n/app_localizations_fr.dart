@@ -396,4 +396,67 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get verifyNotYet => 'Pas encore vérifié.';
+
+  @override
+  String get ownerRegisterLink => 'Vous gérez un salon ? Inscrivez-le';
+
+  @override
+  String get ownerRegisterTitle => 'Inscrire mon salon';
+
+  @override
+  String get ownerRegisterIntro => 'Créez votre compte propriétaire. Votre salon sera activé après validation par l’équipe GoBarber.';
+
+  @override
+  String get shopName => 'Nom du salon';
+
+  @override
+  String get shopCity => 'Ville';
+
+  @override
+  String get shopPhone => 'Téléphone';
+
+  @override
+  String get ownerSubmit => 'Envoyer ma demande';
+
+  @override
+  String get ownerPendingTitle => 'Demande en cours d’examen';
+
+  @override
+  String get ownerPendingBody => 'Votre salon sera activé dès sa validation par l’équipe GoBarber. Revenez ici ensuite pour actualiser le statut.';
+
+  @override
+  String get ownerRejectedTitle => 'Demande refusée';
+
+  @override
+  String get ownerRejectedBody => 'Votre demande n’a pas été acceptée. Contactez le support pour en savoir plus.';
+
+  @override
+  String get ownerCheckStatus => 'Actualiser le statut';
+
+  @override
+  String get ownerStillPending => 'Toujours en attente de validation.';
+
+  @override
+  String get applicationsTitle => 'Demandes de salons';
+
+  @override
+  String get applicationsEmpty => 'Aucune demande en attente.';
+
+  @override
+  String get approve => 'Approuver';
+
+  @override
+  String get reject => 'Refuser';
+
+  @override
+  String get platformDemoNote => 'Compte de démonstration : aucune demande réelle à examiner.';
+
+  @override
+  String get fieldInvalidPhone => 'Numéro de téléphone invalide.';
+
+  @override
+  String get errPermissionDenied => 'Action non autorisée pour ce compte.';
+
+  @override
+  String get errAlreadyApplied => 'Une demande existe déjà pour ce compte.';
 }

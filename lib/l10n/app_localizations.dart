@@ -781,6 +781,132 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Pas encore vérifié.'**
   String get verifyNotYet;
+
+  /// No description provided for @ownerRegisterLink.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vous gérez un salon ? Inscrivez-le'**
+  String get ownerRegisterLink;
+
+  /// No description provided for @ownerRegisterTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Inscrire mon salon'**
+  String get ownerRegisterTitle;
+
+  /// No description provided for @ownerRegisterIntro.
+  ///
+  /// In fr, this message translates to:
+  /// **'Créez votre compte propriétaire. Votre salon sera activé après validation par l’équipe GoBarber.'**
+  String get ownerRegisterIntro;
+
+  /// No description provided for @shopName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom du salon'**
+  String get shopName;
+
+  /// No description provided for @shopCity.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ville'**
+  String get shopCity;
+
+  /// No description provided for @shopPhone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Téléphone'**
+  String get shopPhone;
+
+  /// No description provided for @ownerSubmit.
+  ///
+  /// In fr, this message translates to:
+  /// **'Envoyer ma demande'**
+  String get ownerSubmit;
+
+  /// No description provided for @ownerPendingTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Demande en cours d’examen'**
+  String get ownerPendingTitle;
+
+  /// No description provided for @ownerPendingBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre salon sera activé dès sa validation par l’équipe GoBarber. Revenez ici ensuite pour actualiser le statut.'**
+  String get ownerPendingBody;
+
+  /// No description provided for @ownerRejectedTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Demande refusée'**
+  String get ownerRejectedTitle;
+
+  /// No description provided for @ownerRejectedBody.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre demande n’a pas été acceptée. Contactez le support pour en savoir plus.'**
+  String get ownerRejectedBody;
+
+  /// No description provided for @ownerCheckStatus.
+  ///
+  /// In fr, this message translates to:
+  /// **'Actualiser le statut'**
+  String get ownerCheckStatus;
+
+  /// No description provided for @ownerStillPending.
+  ///
+  /// In fr, this message translates to:
+  /// **'Toujours en attente de validation.'**
+  String get ownerStillPending;
+
+  /// No description provided for @applicationsTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Demandes de salons'**
+  String get applicationsTitle;
+
+  /// No description provided for @applicationsEmpty.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune demande en attente.'**
+  String get applicationsEmpty;
+
+  /// No description provided for @approve.
+  ///
+  /// In fr, this message translates to:
+  /// **'Approuver'**
+  String get approve;
+
+  /// No description provided for @reject.
+  ///
+  /// In fr, this message translates to:
+  /// **'Refuser'**
+  String get reject;
+
+  /// No description provided for @platformDemoNote.
+  ///
+  /// In fr, this message translates to:
+  /// **'Compte de démonstration : aucune demande réelle à examiner.'**
+  String get platformDemoNote;
+
+  /// No description provided for @fieldInvalidPhone.
+  ///
+  /// In fr, this message translates to:
+  /// **'Numéro de téléphone invalide.'**
+  String get fieldInvalidPhone;
+
+  /// No description provided for @errPermissionDenied.
+  ///
+  /// In fr, this message translates to:
+  /// **'Action non autorisée pour ce compte.'**
+  String get errPermissionDenied;
+
+  /// No description provided for @errAlreadyApplied.
+  ///
+  /// In fr, this message translates to:
+  /// **'Une demande existe déjà pour ce compte.'**
+  String get errAlreadyApplied;
 }
 
 class _AppLocalizationsDelegate

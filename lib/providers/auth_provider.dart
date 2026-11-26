@@ -69,6 +69,29 @@ class AuthProvider extends ChangeNotifier {
         _demoUser = null;
       });
 
+  /// Creates a customer account plus a pending shop-owner application (no owner rights until a
+  /// platform admin approves it).
+  Future<bool> registerOwner({
+    required String ownerName,
+    required String email,
+    required String password,
+    required String shopName,
+    required String city,
+    required String phone,
+    String? languageCode,
+  }) =>
+      _run(() async {
+        _remoteUser = await _repo.registerOwner(
+            ownerName: ownerName,
+            email: email,
+            password: password,
+            shopName: shopName,
+            city: city,
+            phone: phone,
+            languageCode: languageCode);
+        _demoUser = null;
+      });
+
   Future<bool> sendPasswordReset(String email, {String? languageCode}) =>
       _run(() => _repo.sendPasswordReset(email, languageCode: languageCode));
 

@@ -1,5 +1,6 @@
 import 'package:gobarber/models/appointment.dart';
 import 'package:gobarber/models/barber.dart';
+import 'package:gobarber/models/owner_application.dart';
 import 'package:gobarber/models/service.dart';
 import 'package:gobarber/models/user.dart';
 
@@ -16,6 +17,19 @@ abstract class AuthRepository {
     required String name,
     required String email,
     required String password,
+    String? languageCode,
+  });
+
+  /// Creates a CUSTOMER account and files a shop-owner application for it. The account only
+  /// becomes an owner after a platform admin approves the application (see
+  /// [OwnerApplicationRepository]); until then the user is a customer with a pending application.
+  Future<AppUser> registerOwner({
+    required String ownerName,
+    required String email,
+    required String password,
+    required String shopName,
+    required String city,
+    required String phone,
     String? languageCode,
   });
   Future<void> sendPasswordReset(String email, {String? languageCode});
@@ -44,4 +58,13 @@ abstract class AppointmentRepository {
   /// Throws AppException(ErrorCode.slotTaken) when the slot overlaps another appointment.
   Future<Appointment> book(Appointment draft);
   Future<void> setStatus(String id, Status status);
+}
+
+/// Platform-admin side of owner provisioning. Authorization is enforced by Firestore rules,
+/// not by this interface.
+abstract class OwnerApplicationRepository {
+  Future<List<OwnerApplication>> pending();
+
+  /// Approving creates the shop and promotes the applicant to owner atomically.
+  Future<void> review(String uid, {required bool approve, required String reviewerUid});
 }

@@ -1,5 +1,5 @@
 /// Form validation shared by the UI and the auth repository (defense in depth).
-enum FieldError { required, invalidEmail, nameTooShort, passwordTooShort, passwordWeak }
+enum FieldError { required, invalidEmail, nameTooShort, passwordTooShort, passwordWeak, invalidPhone }
 
 final _emailRe = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]{2,}$');
 final _letter = RegExp(r'\p{L}', unicode: true);
@@ -23,4 +23,12 @@ FieldError? validatePassword(String v) {
   if (v.length < 8) return FieldError.passwordTooShort;
   if (!_letter.hasMatch(v) || !_digit.hasMatch(v)) return FieldError.passwordWeak;
   return null;
+}
+
+/// Tunisian-friendly phone check: 8 to 15 digits once spaces, dashes, dots and a leading + are removed.
+FieldError? validatePhone(String v) {
+  final t = v.trim();
+  if (t.isEmpty) return FieldError.required;
+  final digits = t.replaceAll(RegExp(r'[\s\-.]'), '').replaceFirst(RegExp(r'^\+'), '');
+  return RegExp(r'^\p{Nd}{8,15}$', unicode: true).hasMatch(digits) ? null : FieldError.invalidPhone;
 }

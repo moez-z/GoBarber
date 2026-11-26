@@ -44,7 +44,34 @@ flutter build apk --debug
 ## Authentication (Phase 2.2)
 Real Firebase e-mail/password sign-in, registration (customers only), password reset, e-mail verification
 reminder and persistent sessions. Passwords: 8+ characters with a letter and a digit. Every real account is a
-**customer** until the Firestore role profiles arrive in Phase 2.3. Owner registration comes in Phase 2.4.
+**customer** unless their `users/{uid}` profile says otherwise (Phase 2.3, below).
+
+## Profiles, roles and owner provisioning (Phase 2.3 / 2.4)
+
+Data (Firestore, Spark plan, no Cloud Functions):
+
+- `users/{uid}` name, email, `role`, `shopId`. Created by the app as **customer** only.
+- `ownerApplications/{uid}` one application per account (`pending` / `approved` / `rejected`).
+- `shops/{shopId}` created at approval (full shop management is Phase 4).
+
+Flow: "Vous gérez un salon ?" on the login screen creates the account + a pending application
+(the user is still a customer and sees a status screen). A platform admin approves in the admin
+screen; one atomic batch creates the shop, sets `role: owner` + `shopId`, and marks the application
+approved. The applicant taps "Actualiser le statut" (or signs in again) and lands in the owner app.
+
+`firestore.rules` enforces all of this: the app can never self-assign a role, and `role`/`shopId`
+change only inside the admin's approval batch tied to a pending application. Roles in the UI are
+only a convenience; the rules are the security.
+
+**One-time setup**
+
+1. Deploy the rules and indexes: `firebase deploy --only firestore:rules,firestore:indexes`
+   (Firestore must be created in the console first).
+2. Create the platform admin (the CEO). It cannot be done from the app by design:
+   register normally, then in the Firebase console open Firestore > `users/{that uid}` and set
+   `role` to `platformAdmin`.
+
+Employee invitations are not part of 2.3/2.4 (next step). Emulator tests for the rules arrive in Phase 3.
 
 ## Demo mode (debug builds only)
 One-tap demo accounts appear on the login screen only in Flutter **debug** builds (`AppConfig.demoEnabled` is

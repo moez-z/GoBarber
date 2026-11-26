@@ -1,0 +1,121 @@
+rules_version = '2';
+
+// GoBarber security rules, Phase 2.3 / 2.4 (identity, roles, owner provisioning).
+// Everything not listed here is DENIED. Phase 3 extends this file (shops, services,
+// appointments) and adds emulator tests.
+//
+// How roles stay safe without Cloud Functions (Spark plan):
+//  * a client can only ever create its own profile as 'customer';
+//  * 'role' and 'shopId' change only inside the admin's approval batch, which these rules tie
+//    to a PENDING application and to a shop created in the same batch;
+//  * 'platformAdmin' can NOT be granted from the app at all: set it in the Firebase console.
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() { return request.auth != null; }
+    function isSelf(uid) { return signedIn() && request.auth.uid == uid; }
+
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'platformAdmin';
+    }
+
+    function validText(v, min, max) {
+      return v is string && v.size() >= min && v.size() <= max;
+    }
+
+    // ---------------------------------------------------------------- users/{uid}
+    match /users/{uid} {
+      allow read: if isSelf(uid) || isAdmin();
+
+      // Self-registration: always a customer, no shop, e-mail matches the Auth account.
+      allow create: if isSelf(uid)
+        && request.resource.data.keys().hasOnly(['name', 'email', 'role', 'shopId', 'languageCode', 'createdAt'])
+        && request.resource.data.keys().hasAll(['name', 'email', 'role', 'shopId'])
+        && request.resource.data.role == 'customer'
+        && request.resource.data.shopId == null
+        && validText(request.resource.data.name, 1, 80)
+        && request.resource.data.email == request.auth.token.email.lower()
+        && (!('languageCode' in request.resource.data)
+            || request.resource.data.languageCode == null
+            || request.resource.data.languageCode in ['fr', 'ar']);
+
+      // The user may edit only name and language. Never role, shopId or e-mail.
+      allow update: if isSelf(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'languageCode'])
+        && validText(request.resource.data.name, 1, 80);
+
+      // Owner provisioning (admin only): customer -> owner of a shop created in the SAME batch,
+      // while the applicant's application is pending and being approved in that batch too.
+      allow update: if isAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'shopId'])
+        && resource.data.role == 'customer'
+        && request.resource.data.role == 'owner'
+        && request.resource.data.shopId is string
+        && get(/databases/$(database)/documents/ownerApplications/$(uid)).data.status == 'pending'
+        && getAfter(/databases/$(database)/documents/ownerApplications/$(uid)).data.status == 'approved'
+        && getAfter(/databases/$(database)/documents/ownerApplications/$(uid)).data.shopId == request.resource.data.shopId
+        && existsAfter(/databases/$(database)/documents/shops/$(request.resource.data.shopId))
+        && getAfter(/databases/$(database)/documents/shops/$(request.resource.data.shopId)).data.ownerId == uid;
+
+      allow delete: if false;
+    }
+
+    // ------------------------------------------------------- ownerApplications/{uid}
+    match /ownerApplications/{uid} {
+      allow read: if isSelf(uid) || isAdmin();
+
+      // One pending application per account, written by the applicant. They can't set a
+      // status other than 'pending', and can't touch it afterwards (no update for applicants).
+      allow create: if isSelf(uid)
+        && request.resource.data.keys().hasOnly(
+             ['uid', 'ownerName', 'email', 'shopName', 'city', 'phone', 'status', 'createdAt'])
+        && request.resource.data.keys().hasAll(
+             ['uid', 'ownerName', 'email', 'shopName', 'city', 'phone', 'status'])
+        && request.resource.data.uid == uid
+        && request.resource.data.status == 'pending'
+        && request.resource.data.email == request.auth.token.email.lower()
+        && validText(request.resource.data.ownerName, 2, 80)
+        && validText(request.resource.data.shopName, 2, 80)
+        && validText(request.resource.data.city, 2, 60)
+        && validText(request.resource.data.phone, 8, 20)
+        // the applicant must already have a customer profile (nobody applies as an owner/admin)
+        && exists(/databases/$(database)/documents/users/$(uid))
+        && get(/databases/$(database)/documents/users/$(uid)).data.role == 'customer';
+
+      // Review: admin only, pending -> approved/rejected, only the review fields change.
+      allow update: if isAdmin()
+        && resource.data.status == 'pending'
+        && request.resource.data.status in ['approved', 'rejected']
+        && request.resource.data.diff(resource.data).affectedKeys()
+             .hasOnly(['status', 'shopId', 'reviewedBy', 'reviewedAt'])
+        && request.resource.data.reviewedBy == request.auth.uid
+        && (request.resource.data.status == 'rejected' || request.resource.data.shopId is string);
+
+      allow delete: if false;
+    }
+
+    // ------------------------------------------------------------- shops/{shopId}
+    // Phase 2.4 only provisions the shop. Full shop management is Phase 4.
+    match /shops/{shopId} {
+      allow read: if true; // public marketplace data (name, city, phone)
+
+      // Created only by the admin, inside the approval batch of a PENDING application.
+      allow create: if isAdmin()
+        && request.resource.data.keys().hasOnly(['name', 'city', 'phone', 'ownerId', 'createdAt'])
+        && request.resource.data.ownerId is string
+        && validText(request.resource.data.name, 2, 80)
+        && get(/databases/$(database)/documents/ownerApplications/$(request.resource.data.ownerId)).data.status == 'pending'
+        && getAfter(/databases/$(database)/documents/ownerApplications/$(request.resource.data.ownerId)).data.status == 'approved';
+
+      // The owner may edit the public details, never the ownership.
+      allow update: if signedIn()
+        && resource.data.ownerId == request.auth.uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'city', 'phone'])
+        && validText(request.resource.data.name, 2, 80);
+
+      allow delete: if false;
+    }
+  }
+}

@@ -7,4 +7,5 @@ String fieldErrorText(AppLocalizations l, FieldError e) => switch (e) {
       FieldError.nameTooShort => l.fieldNameShort,
       FieldError.passwordTooShort => l.fieldPasswordShort,
       FieldError.passwordWeak => l.fieldPasswordWeak,
+      FieldError.invalidPhone => l.fieldInvalidPhone,
     };

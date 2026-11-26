@@ -1,5 +1,24 @@
 enum Role { customer, employee, owner, platformAdmin }
 
+/// Parses the role string stored in `users/{uid}.role`. Anything unknown becomes
+/// [Role.customer] (least privilege).
+Role roleFromWire(Object? v) {
+  for (final r in Role.values) {
+    if (r.name == v) return r;
+  }
+  return Role.customer;
+}
+
+/// Status of a shop-owner application (`ownerApplications/{uid}.status`).
+enum ApplicationStatus { pending, approved, rejected }
+
+ApplicationStatus? applicationStatusFromWire(Object? v) {
+  for (final s in ApplicationStatus.values) {
+    if (s.name == v) return s;
+  }
+  return null;
+}
+
 /// A signed-in person. Deliberately has NO password field: credentials are handled
 /// only by Firebase Auth.
 class AppUser {
@@ -10,6 +29,8 @@ class AppUser {
     required this.role,
     this.emailVerified = true,
     this.isDemo = false,
+    this.shopId,
+    this.ownerApplication,
   });
   final String id, name, email;
   final Role role;
@@ -18,4 +39,10 @@ class AppUser {
   /// True only for debug-build demo identities. They have no Firebase identity, so they can
   /// never read or write real Firestore data.
   final bool isDemo;
+
+  /// The shop this owner/employee belongs to (`users/{uid}.shopId`). Null for customers.
+  final String? shopId;
+
+  /// Status of this customer's shop-owner application, if they submitted one.
+  final ApplicationStatus? ownerApplication;
 }
