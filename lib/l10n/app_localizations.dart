@@ -143,7 +143,7 @@ abstract class AppLocalizations {
   /// No description provided for @newCustomer.
   ///
   /// In fr, this message translates to:
-  /// **'Nouveau client ? Créez un compte'**
+  /// **'Nouveau ? Créez un compte'**
   String get newCustomer;
 
   /// No description provided for @demoAccounts.
@@ -1003,6 +1003,42 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Cette invitation n’est plus disponible.'**
   String get errInvitationUnavailable;
+
+  /// No description provided for @accountTypeQuestion.
+  ///
+  /// In fr, this message translates to:
+  /// **'Comment allez-vous utiliser GoBarber ?'**
+  String get accountTypeQuestion;
+
+  /// No description provided for @accountTypeCustomerHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Je cherche un salon et je réserve.'**
+  String get accountTypeCustomerHint;
+
+  /// No description provided for @accountTypeBarberHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Je travaille dans le salon de quelqu’un.'**
+  String get accountTypeBarberHint;
+
+  /// No description provided for @accountTypeOwner.
+  ///
+  /// In fr, this message translates to:
+  /// **'Barbier avec mon salon'**
+  String get accountTypeOwner;
+
+  /// No description provided for @accountTypeOwnerHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'J’inscris et je gère mon propre salon.'**
+  String get accountTypeOwnerHint;
+
+  /// No description provided for @barberRegisterIntro.
+  ///
+  /// In fr, this message translates to:
+  /// **'Créez votre compte, puis demandez au propriétaire du salon d’inviter cet e-mail. Vérifiez votre e-mail et acceptez l’invitation avec l’icône enveloppe.'**
+  String get barberRegisterIntro;
 }
 
 class _AppLocalizationsDelegate

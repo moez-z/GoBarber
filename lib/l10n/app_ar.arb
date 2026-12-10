@@ -7,7 +7,7 @@
   "email": "البريد الإلكتروني",
   "password": "كلمة السر",
   "haveAccount": "عندي حساب",
-  "newCustomer": "حريف جديد؟ أنشئ حساب",
+  "newCustomer": "جديد؟ أنشئ حساب",
   "demoAccounts": "حسابات تجريبية (للتطوير فقط)",
   "roleCustomer": "حريف",
   "roleEmployee": "حلّاق",
@@ -280,5 +280,11 @@
   "myInvitationsEmpty": "ما فما حتى دعوة في الانتظار.",
   "inviteAccept": "اقبل",
   "inviteVerifyFirst": "أكّد الإيميل متاعك أول باش تشوف الدعوات وتقبلها.",
-  "errInvitationUnavailable": "الدعوة هاذي ما عادش موجودة."
+  "errInvitationUnavailable": "الدعوة هاذي ما عادش موجودة.",
+  "accountTypeQuestion": "كيفاش باش تستعمل GoBarber؟",
+  "accountTypeCustomerHint": "نلوّج على صالون ونحجز.",
+  "accountTypeBarberHint": "نخدم في صالون عند غيري.",
+  "accountTypeOwner": "حجّام وعندي صالون",
+  "accountTypeOwnerHint": "نسجّل صالوني ونسيّرو.",
+  "barberRegisterIntro": "اعمل حسابك، ومبعد اطلب من صاحب الصالون يدعو الإيميل هذا. أكّد الإيميل واقبل الدعوة من أيقونة الظرف."
 }

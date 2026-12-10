@@ -7,7 +7,7 @@
   "email": "E-mail",
   "password": "Mot de passe",
   "haveAccount": "J’ai déjà un compte",
-  "newCustomer": "Nouveau client ? Créez un compte",
+  "newCustomer": "Nouveau ? Créez un compte",
   "demoAccounts": "COMPTES DE DÉMONSTRATION (DEBUG)",
   "roleCustomer": "Client",
   "roleEmployee": "Barbier",
@@ -280,5 +280,11 @@
   "myInvitationsEmpty": "Aucune invitation en attente.",
   "inviteAccept": "Accepter",
   "inviteVerifyFirst": "Vérifiez d’abord votre e-mail pour voir et accepter vos invitations.",
-  "errInvitationUnavailable": "Cette invitation n’est plus disponible."
+  "errInvitationUnavailable": "Cette invitation n’est plus disponible.",
+  "accountTypeQuestion": "Comment allez-vous utiliser GoBarber ?",
+  "accountTypeCustomerHint": "Je cherche un salon et je réserve.",
+  "accountTypeBarberHint": "Je travaille dans le salon de quelqu’un.",
+  "accountTypeOwner": "Barbier avec mon salon",
+  "accountTypeOwnerHint": "J’inscris et je gère mon propre salon.",
+  "barberRegisterIntro": "Créez votre compte, puis demandez au propriétaire du salon d’inviter cet e-mail. Vérifiez votre e-mail et acceptez l’invitation avec l’icône enveloppe."
 }

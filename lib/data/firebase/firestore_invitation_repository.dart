@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:gobarber/core/errors/app_exception.dart';
 import 'package:gobarber/data/firebase/firestore_identity_store.dart';
@@ -19,21 +21,25 @@ class FirestoreInvitationRepository implements InvitationRepository {
   Future<T> _guard<T>(Future<T> Function() f) async {
     try {
       return await f();
+    } on TimeoutException {
+      throw const AppException(ErrorCode.network);
     } on FirebaseException catch (e) {
       throw AppException(FirestoreIdentityStore.mapCode(e.code));
     }
   }
 
-  EmployeeInvitation _from(String shopId, String id, Map<String, dynamic> m, {String shopName = ''}) =>
-      EmployeeInvitation(
-        id: id,
-        shopId: shopId,
-        email: (m['email'] as String?) ?? '',
-        status: invitationStatusFromWire(m['status']) ?? InvitationStatus.pending,
-        // createdAt is null only in the instant after our own write, before the server answers.
-        createdAt: (m['createdAt'] as Timestamp?)?.toDate() ?? DateTime.now(),
-        shopName: shopName,
-      );
+  EmployeeInvitation _from(String shopId, String id, Map<String, dynamic> m, {String shopName = ''}) {
+    final createdAt = m['createdAt'];
+    return EmployeeInvitation(
+      id: id,
+      shopId: shopId,
+      email: m['email'] is String ? m['email'] as String : '',
+      status: invitationStatusFromWire(m['status']) ?? InvitationStatus.pending,
+      // createdAt is null only in the instant after our own write, before the server answers.
+      createdAt: createdAt is Timestamp ? createdAt.toDate() : DateTime.now(),
+      shopName: shopName,
+    );
+  }
 
   @override
   Future<List<EmployeeInvitation>> forShop(String shopId) => _guard(() async {
@@ -66,15 +72,24 @@ class FirestoreInvitationRepository implements InvitationRepository {
             .collectionGroup('invitations')
             .where('email', isEqualTo: email.toLowerCase())
             .where('status', isEqualTo: InvitationStatus.pending.name)
-            .get();
+            .get()
+            .timeout(const Duration(seconds: 15));
         final now = DateTime.now();
         final result = <EmployeeInvitation>[];
         for (final d in q.docs) {
-          final shopId = d.reference.parent.parent!.id;
+          // A collection-group query matches every collection named "invitations", including
+          // unexpected or future paths. Only shops/{shopId}/invitations/{id} is a valid invite.
+          final path = d.reference.path.split('/');
+          if (path.length != 4 || path[0] != 'shops' || path[2] != 'invitations') continue;
+          final shopId = path[1];
           var inv = _from(shopId, d.id, d.data());
           if (!inv.isUsable(now)) continue;
           try {
-            final shop = await _db.collection('shops').doc(shopId).get(); // public while the shop is active
+            final shop = await _db
+                .collection('shops')
+                .doc(shopId)
+                .get() // public while the shop is active
+                .timeout(const Duration(seconds: 15));
             inv = inv.copyWith(shopName: (shop.data()?['name'] as String?) ?? '');
           } on FirebaseException {
             // A suspended shop is not readable by the invitee: show the invitation without a name.

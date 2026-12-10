@@ -108,7 +108,11 @@ void main() {
     await tester.pumpWidget(app(backend: backend, demoEnabled: false));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.textContaining('Nouveau client'));
+    await tester.tap(find.textContaining('Créez un compte'));
+    await tester.pumpAndSettle();
+    expect(find.text('Barbier'), findsOneWidget);
+    expect(find.text('Barbier avec mon salon'), findsOneWidget);
+    await tester.tap(find.text('Client'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).at(0), 'Sami Trabelsi');
     await tester.enterText(find.byType(TextField).at(1), 'sami@example.com');

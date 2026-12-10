@@ -44,28 +44,59 @@ class _MyInvitationsState extends State<MyInvitationsScreen> {
     final l = context.l10n;
     final user = context.watch<AuthProvider>().user;
     final p = context.watch<InvitationProvider>();
-    final verified = user != null && user.emailVerified;
+    final email = user?.email;
+    final verified = user?.emailVerified == true;
+    final error = p.error;
+    final invitations = p.incoming;
     return Scaffold(
       appBar: AppBar(title: Text(l.myInvitationsTitle)),
       body: !verified
           ? Center(child: Padding(padding: const EdgeInsets.all(32), child: Text(l.inviteVerifyFirst, textAlign: TextAlign.center, style: muted)))
-          : ListView(padding: const EdgeInsets.all(16), children: [
-              if (p.error != null)
-                Padding(
-                    padding: const EdgeInsets.only(bottom: 12),
-                    child: Text(errorText(l, p.error!), style: const TextStyle(color: C.err))),
-              if (p.loading && p.incoming.isEmpty)
-                const Center(child: CircularProgressIndicator())
-              else if (p.incoming.isEmpty)
-                Text(l.myInvitationsEmpty, style: muted),
-              for (var i = 0; i < p.incoming.length; i++)
-                box(Row(children: [
-                  Expanded(
-                      child: Text(p.incoming[i].shopName.isEmpty ? 'GoBarber' : p.incoming[i].shopName,
-                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
-                  ElevatedButton(onPressed: p.busy ? null : () => accept(i), child: Text(l.inviteAccept)),
-                ])),
-            ]),
+          : Padding(
+              padding: const EdgeInsets.all(16),
+              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                if (error != null) ...[
+                  Text(errorText(l, error), style: const TextStyle(color: C.err)),
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: p.loading || email == null
+                          ? null
+                          : () => context.read<InvitationProvider>().loadIncoming(email),
+                      icon: const Icon(Icons.refresh),
+                      label: Text(l.retry),
+                    ),
+                  ),
+                ],
+                Expanded(
+                  child: p.loading && invitations.isEmpty
+                      ? const Center(child: CircularProgressIndicator())
+                      : invitations.isEmpty
+                          ? Center(child: Text(l.myInvitationsEmpty, style: muted))
+                          : ListView.separated(
+                              itemCount: invitations.length,
+                              separatorBuilder: (_, __) => const SizedBox(height: 0),
+                              itemBuilder: (context, index) {
+                                final invitation = invitations[index];
+                                return box(Row(children: [
+                                  Expanded(
+                                      child: Text(
+                                          invitation.shopName.isEmpty ? 'GoBarber' : invitation.shopName,
+                                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
+                                  SizedBox(
+                                    width: 120,
+                                    child: ElevatedButton(
+                                        style: ElevatedButton.styleFrom(
+                                            minimumSize: const Size(0, 48)),
+                                        onPressed: p.busy ? null : () => accept(index),
+                                        child: Text(l.inviteAccept)),
+                                  ),
+                                ]));
+                              },
+                            ),
+                ),
+              ]),
+            ),
     );
   }
 }

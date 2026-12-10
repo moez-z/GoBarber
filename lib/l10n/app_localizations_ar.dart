@@ -30,7 +30,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get haveAccount => 'عندي حساب';
 
   @override
-  String get newCustomer => 'حريف جديد؟ أنشئ حساب';
+  String get newCustomer => 'جديد؟ أنشئ حساب';
 
   @override
   String get demoAccounts => 'حسابات تجريبية (للتطوير فقط)';
@@ -508,4 +508,23 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get errInvitationUnavailable => 'الدعوة هاذي ما عادش موجودة.';
+
+  @override
+  String get accountTypeQuestion => 'كيفاش باش تستعمل GoBarber؟';
+
+  @override
+  String get accountTypeCustomerHint => 'نلوّج على صالون ونحجز.';
+
+  @override
+  String get accountTypeBarberHint => 'نخدم في صالون عند غيري.';
+
+  @override
+  String get accountTypeOwner => 'حجّام وعندي صالون';
+
+  @override
+  String get accountTypeOwnerHint => 'نسجّل صالوني ونسيّرو.';
+
+  @override
+  String get barberRegisterIntro =>
+      'اعمل حسابك، ومبعد اطلب من صاحب الصالون يدعو الإيميل هذا. أكّد الإيميل واقبل الدعوة من أيقونة الظرف.';
 }

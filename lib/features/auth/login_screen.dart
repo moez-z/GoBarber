@@ -7,7 +7,7 @@ import 'package:gobarber/core/validation/field_error_text.dart';
 import 'package:gobarber/core/validation/validators.dart';
 import 'package:gobarber/core/widgets/ui.dart';
 import 'package:gobarber/features/auth/forgot_password_screen.dart';
-import 'package:gobarber/features/auth/owner_register_screen.dart';
+import 'package:gobarber/features/auth/account_type_screen.dart';
 import 'package:gobarber/models/user.dart';
 import 'package:gobarber/providers/auth_provider.dart';
 
@@ -18,37 +18,29 @@ class LoginScreen extends StatefulWidget {
 }
 
 class _LoginState extends State<LoginScreen> {
-  final name = TextEditingController(), email = TextEditingController(), pw = TextEditingController();
-  bool reg = false;
+  final email = TextEditingController(), pw = TextEditingController();
   ErrorCode? err;
-  FieldError? nameErr, emailErr, pwErr;
+  FieldError? emailErr, pwErr;
 
   @override
   void dispose() {
-    name.dispose();
     email.dispose();
     pw.dispose();
     super.dispose();
   }
 
   Future<void> submit() async {
-    final l = context.l10n;
     final auth = context.read<AuthProvider>();
     final e = validateEmail(email.text);
-    // Registration enforces the password policy; sign-in only needs a non-empty password
-    // (older accounts may predate the policy).
-    final n = reg ? validateName(name.text) : null;
-    final p = reg ? validatePassword(pw.text) : (pw.text.isEmpty ? FieldError.required : null);
+    // Sign-in only needs a non-empty password (older accounts may predate the policy).
+    final p = pw.text.isEmpty ? FieldError.required : null;
     setState(() {
       emailErr = e;
-      nameErr = n;
       pwErr = p;
       err = null;
     });
-    if (e != null || n != null || p != null) return;
-    final ok = reg
-        ? await auth.register(name.text, email.text, pw.text, languageCode: l.localeName)
-        : await auth.signIn(email.text, pw.text);
+    if (e != null || p != null) return;
+    final ok = await auth.signIn(email.text, pw.text);
     if (!ok && mounted) setState(() => err = auth.error);
   }
 
@@ -77,13 +69,6 @@ class _LoginState extends State<LoginScreen> {
                     style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700, letterSpacing: -1)),
                 Text(l.tagline, textAlign: TextAlign.center, style: muted),
                 const SizedBox(height: 28),
-                if (reg) ...[
-                  TextField(
-                      controller: name,
-                      textCapitalization: TextCapitalization.words,
-                      decoration: InputDecoration(hintText: l.fullName, errorText: msg(nameErr))),
-                  const SizedBox(height: 12),
-                ],
                 TextField(
                     controller: email,
                     keyboardType: TextInputType.emailAddress,
@@ -95,10 +80,7 @@ class _LoginState extends State<LoginScreen> {
                     controller: pw,
                     obscureText: true,
                     textDirection: TextDirection.ltr,
-                    decoration: InputDecoration(
-                        hintText: l.password,
-                        helperText: reg ? l.passwordRules : null,
-                        errorText: msg(pwErr))),
+                    decoration: InputDecoration(hintText: l.password, errorText: msg(pwErr))),
                 if (err != null)
                   Padding(
                       padding: const EdgeInsets.only(top: 12),
@@ -106,25 +88,16 @@ class _LoginState extends State<LoginScreen> {
                 const SizedBox(height: 20),
                 ElevatedButton(
                     onPressed: auth.busy ? null : submit,
-                    child: Text(reg ? l.createAccount : l.signIn)),
-                if (!reg)
-                  TextButton(
-                      onPressed: () => Navigator.push(
-                          context,
-                          MaterialPageRoute(
-                              builder: (_) => ForgotPasswordScreen(initialEmail: email.text))),
-                      child: Text(l.forgotPassword)),
-                TextButton(
-                    onPressed: () => setState(() {
-                          reg = !reg;
-                          err = null;
-                          nameErr = emailErr = pwErr = null;
-                        }),
-                    child: Text(reg ? l.haveAccount : l.newCustomer)),
+                    child: Text(l.signIn)),
                 TextButton(
                     onPressed: () => Navigator.push(
-                        context, MaterialPageRoute(builder: (_) => const OwnerRegisterScreen())),
-                    child: Text(l.ownerRegisterLink)),
+                        context,
+                        MaterialPageRoute(builder: (_) => ForgotPasswordScreen(initialEmail: email.text))),
+                    child: Text(l.forgotPassword)),
+                TextButton(
+                    onPressed: () => Navigator.push(
+                        context, MaterialPageRoute(builder: (_) => const AccountTypeScreen())),
+                    child: Text(l.newCustomer)),
                 if (auth.demoEnabled) ...[
                   const SizedBox(height: 16),
                   Text(l.demoAccounts, textAlign: TextAlign.center,

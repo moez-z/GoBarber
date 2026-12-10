@@ -30,7 +30,7 @@ class AppLocalizationsFr extends AppLocalizations {
   String get haveAccount => 'J’ai déjà un compte';
 
   @override
-  String get newCustomer => 'Nouveau client ? Créez un compte';
+  String get newCustomer => 'Nouveau ? Créez un compte';
 
   @override
   String get demoAccounts => 'COMPTES DE DÉMONSTRATION (DEBUG)';
@@ -513,4 +513,24 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get errInvitationUnavailable =>
       'Cette invitation n’est plus disponible.';
+
+  @override
+  String get accountTypeQuestion => 'Comment allez-vous utiliser GoBarber ?';
+
+  @override
+  String get accountTypeCustomerHint => 'Je cherche un salon et je réserve.';
+
+  @override
+  String get accountTypeBarberHint =>
+      'Je travaille dans le salon de quelqu’un.';
+
+  @override
+  String get accountTypeOwner => 'Barbier avec mon salon';
+
+  @override
+  String get accountTypeOwnerHint => 'J’inscris et je gère mon propre salon.';
+
+  @override
+  String get barberRegisterIntro =>
+      'Créez votre compte, puis demandez au propriétaire du salon d’inviter cet e-mail. Vérifiez votre e-mail et acceptez l’invitation avec l’icône enveloppe.';
 }
