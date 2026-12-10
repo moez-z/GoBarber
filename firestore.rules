@@ -1,121 +1,398 @@
 rules_version = '2';
 
-// GoBarber security rules, Phase 2.3 / 2.4 (identity, roles, owner provisioning).
-// Everything not listed here is DENIED. Phase 3 extends this file (shops, services,
-// appointments) and adds emulator tests.
+// GoBarber security rules, Phase 2.5 (hardened identity, roles and owner provisioning).
+// Everything not listed here is DENIED. See docs/security-model.md for the model.
 //
-// How roles stay safe without Cloud Functions (Spark plan):
-//  * a client can only ever create its own profile as 'customer';
-//  * 'role' and 'shopId' change only inside the admin's approval batch, which these rules tie
-//    to a PENDING application and to a shop created in the same batch;
-//  * 'platformAdmin' can NOT be granted from the app at all: set it in the Firebase console.
+// Authority sources (and what is only a UI hint):
+//  * Platform administrator  -> existence of platformAdmins/{uid}. Created ONLY in the Firebase
+//    Console; no client (not even an admin) can create, change or delete it.
+//    users/{uid}.role == 'platformAdmin' grants NOTHING.
+//  * Shop owner              -> users/{uid} says owner of shopId AND
+//    shops/{shopId}/private/profile.ownerId == uid. A shopId on the user alone is not trusted.
+//  * Employee                -> an explicit shops/{shopId}/employees/{uid} membership document.
+//    Phase 2.5 only lets an employee read THEIR OWN membership record (also when suspended);
+//    no data access is granted to employees yet. users/{uid}.shopId / role are UI hints only.
+//  * Shop status             -> 'active' | 'suspended'. Only a platform administrator changes it.
+//  * Employee invitations (Phase 2.6): the owner of an ACTIVE shop invites a lower-case e-mail;
+//    the invitee accepts (verified e-mail that matches, within 7 days of the server-set
+//    createdAt) with ONE atomic batch of three writes: invitation -> accepted, membership
+//    document, user customer -> employee. Same hub-and-spoke getAfter() pattern as owner
+//    approval (3 access calls per rule, 9 for the batch). One shop per person for now.
+//
+// Owner approval is ONE atomic batch of four writes (application, shop, shop private profile,
+// user). Each write's rule inspects the post-batch state of the others with getAfter(), so the
+// batch can commit only if all four agree on the same ids and the application's details.
+// Each rule touches at most 4 other documents (16 access calls for the whole batch, limit 20).
 service cloud.firestore {
   match /databases/{database}/documents {
 
+    // ------------------------------------------------------------------ helpers
     function signedIn() { return request.auth != null; }
     function isSelf(uid) { return signedIn() && request.auth.uid == uid; }
+    function validText(v, min, max) { return v is string && v.size() >= min && v.size() <= max; }
 
-    function isAdmin() {
+    // Only a verified e-mail can claim an invitation (anyone can register any address).
+    function verifiedEmail() {
+      return signedIn() && request.auth.token.email_verified == true;
+    }
+
+    function validInviteEmail(v) {
+      return v is string && v.size() <= 254 && v == v.lower()
+        && v.matches('^[^@ ]+@[^@ ]+[.][^@ ]+$');
+    }
+
+    function isPlatformAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/platformAdmins/$(request.auth.uid));
+    }
+
+    // Owner of shopId: the user's own record AND the shop's private profile must agree.
+    function isOwnerOf(shopId) {
       return signedIn()
         && exists(/databases/$(database)/documents/users/$(request.auth.uid))
-        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'platformAdmin';
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'owner'
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.shopId == shopId
+        && exists(/databases/$(database)/documents/shops/$(shopId)/private/profile)
+        && get(/databases/$(database)/documents/shops/$(shopId)/private/profile).data.ownerId == request.auth.uid;
     }
 
-    function validText(v, min, max) {
-      return v is string && v.size() >= min && v.size() <= max;
+    // ---------------------------------------- approval batch: cross-document checks
+    // `app` is the application BEFORE the batch (resource.data of the application write).
+    // Hub: the application update verifies shop, private profile and user (after the batch).
+    function hubOk(uid, shopId, app) {
+      let shop = getAfter(/databases/$(database)/documents/shops/$(shopId)).data;
+      let priv = getAfter(/databases/$(database)/documents/shops/$(shopId)/private/profile).data;
+      let usr = getAfter(/databases/$(database)/documents/users/$(uid)).data;
+      return app.uid == uid                      // application names the account at its own path
+        && usr.email == app.email                // the promoted user IS the applicant (same e-mail)
+        && shop.name == app.shopName
+        && shop.city == app.city
+        && shop.status == 'active'
+        && priv.ownerId == uid
+        && priv.applicationUid == uid
+        && priv.phone == app.phone
+        && usr.role == 'owner'
+        && usr.shopId == shopId;
     }
 
-    // ---------------------------------------------------------------- users/{uid}
+    // Spoke: the public shop is tied to a pending application that the same batch approves.
+    function shopSpokeOk(shopId, shop) {
+      let priv = getAfter(/databases/$(database)/documents/shops/$(shopId)/private/profile).data;
+      let before = get(/databases/$(database)/documents/ownerApplications/$(priv.applicationUid)).data;
+      let after = getAfter(/databases/$(database)/documents/ownerApplications/$(priv.applicationUid)).data;
+      return before.status == 'pending'
+        && after.status == 'approved'
+        && after.shopId == shopId
+        && before.uid == priv.applicationUid
+        && after.uid == priv.applicationUid
+        && priv.ownerId == priv.applicationUid
+        && shop.name == before.shopName
+        && shop.city == before.city;
+    }
+
+    // Spoke: the private profile matches the application and the promoted user.
+    function privSpokeOk(shopId, priv) {
+      let before = get(/databases/$(database)/documents/ownerApplications/$(priv.applicationUid)).data;
+      let after = getAfter(/databases/$(database)/documents/ownerApplications/$(priv.applicationUid)).data;
+      let usr = getAfter(/databases/$(database)/documents/users/$(priv.applicationUid)).data;
+      return before.status == 'pending'
+        && after.status == 'approved'
+        && after.shopId == shopId
+        && before.uid == priv.applicationUid
+        && after.uid == priv.applicationUid
+        && priv.ownerId == priv.applicationUid
+        && priv.phone == before.phone
+        && usr.email == before.email
+        && usr.role == 'owner'
+        && usr.shopId == shopId;
+    }
+
+    // Spoke: the user is promoted only for a pending application approved in the same batch,
+    // with a private profile that names this user as owner of this shop.
+    function userSpokeOk(uid, shopId, usr) {   // usr = request.resource.data (the promoted user)
+      let before = get(/databases/$(database)/documents/ownerApplications/$(uid)).data;
+      let after = getAfter(/databases/$(database)/documents/ownerApplications/$(uid)).data;
+      let priv = getAfter(/databases/$(database)/documents/shops/$(shopId)/private/profile).data;
+      return before.status == 'pending'
+        && after.status == 'approved'
+        && after.shopId == shopId
+        && before.uid == uid
+        && after.uid == uid
+        && usr.email == before.email
+        && priv.ownerId == uid
+        && priv.applicationUid == uid;
+    }
+
+    // --------------------------------------- invitation acceptance: cross-document checks
+    // Hub: the invitation update verifies the membership and the promoted user (after the batch).
+    // `inv` is the invitation BEFORE the batch.
+    function acceptHubOk(shopId, inviteId, inv) {
+      let me = request.auth.uid;
+      let shop = get(/databases/$(database)/documents/shops/$(shopId)).data;
+      let mem = getAfter(/databases/$(database)/documents/shops/$(shopId)/employees/$(me)).data;
+      let usr = getAfter(/databases/$(database)/documents/users/$(me)).data;
+      return shop.status == 'active'
+        && mem.invitationId == inviteId
+        && mem.userId == me
+        && mem.status == 'active'
+        && usr.role == 'employee'
+        && usr.shopId == shopId
+        && usr.email == inv.email;
+    }
+
+    // Spoke: the membership is created only for a pending invitation accepted in the same batch,
+    // addressed to the signed-in verified e-mail, not expired, and the user is promoted to match.
+    function memberSpokeOk(shopId, mem) {
+      let before = get(/databases/$(database)/documents/shops/$(shopId)/invitations/$(mem.invitationId)).data;
+      let after = getAfter(/databases/$(database)/documents/shops/$(shopId)/invitations/$(mem.invitationId)).data;
+      let usr = getAfter(/databases/$(database)/documents/users/$(mem.userId)).data;
+      return verifiedEmail()
+        && before.status == 'pending'
+        && after.status == 'accepted'
+        && after.acceptedBy == mem.userId
+        && before.shopId == shopId
+        && before.email == request.auth.token.email
+        && request.time < before.createdAt + duration.value(7, 'd')
+        && usr.role == 'employee'
+        && usr.shopId == shopId
+        && usr.email == before.email;
+    }
+
+    // Spoke: the user becomes an employee only through a membership + invitation accepted in
+    // the same batch (never by editing their own role).
+    function employeeSpokeOk(uid, shopId) {
+      let mem = getAfter(/databases/$(database)/documents/shops/$(shopId)/employees/$(uid)).data;
+      let before = get(/databases/$(database)/documents/shops/$(shopId)/invitations/$(mem.invitationId)).data;
+      let after = getAfter(/databases/$(database)/documents/shops/$(shopId)/invitations/$(mem.invitationId)).data;
+      return verifiedEmail()
+        && mem.userId == uid
+        && mem.status == 'active'
+        && before.status == 'pending'
+        && after.status == 'accepted'
+        && after.acceptedBy == uid
+        && before.shopId == shopId
+        && before.email == request.auth.token.email;
+    }
+
+    // ------------------------------------------------------------ platformAdmins/{uid}
+    // Provisioned only in the Firebase Console (the console bypasses these rules).
+    // A signed-in user may read ONLY their own document, which is how the app learns whether
+    // they are an administrator (the document simply does not exist for everyone else).
+    match /platformAdmins/{uid} {
+      allow get: if isSelf(uid);
+      allow list, create, update, delete: if false;
+    }
+
+    // ---------------------------------------------------------------------- users/{uid}
+    // users.role / users.shopId are UI/navigation hints. Rules never grant platform-admin
+    // power from them, and owner power additionally needs the private profile (isOwnerOf).
     match /users/{uid} {
-      allow read: if isSelf(uid) || isAdmin();
+      allow read: if isSelf(uid) || isPlatformAdmin();
 
       // Self-registration: always a customer, no shop, e-mail matches the Auth account.
       allow create: if isSelf(uid)
         && request.resource.data.keys().hasOnly(['name', 'email', 'role', 'shopId', 'languageCode', 'createdAt'])
-        && request.resource.data.keys().hasAll(['name', 'email', 'role', 'shopId'])
+        && request.resource.data.keys().hasAll(['name', 'email', 'role', 'shopId', 'createdAt'])
         && request.resource.data.role == 'customer'
         && request.resource.data.shopId == null
+        && request.resource.data.createdAt == request.time
         && validText(request.resource.data.name, 1, 80)
         && request.resource.data.email == request.auth.token.email.lower()
-        && (!('languageCode' in request.resource.data)
-            || request.resource.data.languageCode == null
-            || request.resource.data.languageCode in ['fr', 'ar']);
+        && (request.resource.data.get('languageCode', null) == null
+            || request.resource.data.get('languageCode', null) in ['fr', 'ar']);
 
       // The user may edit only name and language. Never role, shopId or e-mail.
       allow update: if isSelf(uid)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'languageCode'])
-        && validText(request.resource.data.name, 1, 80);
+        && validText(request.resource.data.name, 1, 80)
+        && (request.resource.data.get('languageCode', null) == null
+            || request.resource.data.get('languageCode', null) in ['fr', 'ar']);
 
-      // Owner provisioning (admin only): customer -> owner of a shop created in the SAME batch,
-      // while the applicant's application is pending and being approved in that batch too.
-      allow update: if isAdmin()
+      // Owner provisioning leg of the approval batch (administrator only).
+      allow update: if isPlatformAdmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'shopId'])
         && resource.data.role == 'customer'
         && request.resource.data.role == 'owner'
         && request.resource.data.shopId is string
-        && get(/databases/$(database)/documents/ownerApplications/$(uid)).data.status == 'pending'
-        && getAfter(/databases/$(database)/documents/ownerApplications/$(uid)).data.status == 'approved'
-        && getAfter(/databases/$(database)/documents/ownerApplications/$(uid)).data.shopId == request.resource.data.shopId
-        && existsAfter(/databases/$(database)/documents/shops/$(request.resource.data.shopId))
-        && getAfter(/databases/$(database)/documents/shops/$(request.resource.data.shopId)).data.ownerId == uid;
+        && userSpokeOk(uid, request.resource.data.shopId, request.resource.data);
+
+      // Employee provisioning leg of the invitation-acceptance batch (the user, themselves):
+      // customer -> employee of ONE shop, only together with an accepted invitation + membership.
+      allow update: if isSelf(uid)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'shopId'])
+        && resource.data.role == 'customer'
+        && request.resource.data.role == 'employee'
+        && request.resource.data.shopId is string
+        && employeeSpokeOk(uid, request.resource.data.shopId);
 
       allow delete: if false;
     }
 
     // ------------------------------------------------------- ownerApplications/{uid}
+    // Terminal states: once approved or rejected, nobody can change an application again.
     match /ownerApplications/{uid} {
-      allow read: if isSelf(uid) || isAdmin();
+      allow read: if isSelf(uid) || isPlatformAdmin();
 
-      // One pending application per account, written by the applicant. They can't set a
-      // status other than 'pending', and can't touch it afterwards (no update for applicants).
+      // One PENDING application per account, written by the applicant. Applicants have no
+      // update or delete right, so they can never change the status or re-submit.
       allow create: if isSelf(uid)
         && request.resource.data.keys().hasOnly(
              ['uid', 'ownerName', 'email', 'shopName', 'city', 'phone', 'status', 'createdAt'])
         && request.resource.data.keys().hasAll(
-             ['uid', 'ownerName', 'email', 'shopName', 'city', 'phone', 'status'])
+             ['uid', 'ownerName', 'email', 'shopName', 'city', 'phone', 'status', 'createdAt'])
         && request.resource.data.uid == uid
         && request.resource.data.status == 'pending'
+        && request.resource.data.createdAt == request.time
         && request.resource.data.email == request.auth.token.email.lower()
         && validText(request.resource.data.ownerName, 2, 80)
         && validText(request.resource.data.shopName, 2, 80)
         && validText(request.resource.data.city, 2, 60)
         && validText(request.resource.data.phone, 8, 20)
-        // the applicant must already have a customer profile (nobody applies as an owner/admin)
+        // the applicant must already have a customer profile
         && exists(/databases/$(database)/documents/users/$(uid))
         && get(/databases/$(database)/documents/users/$(uid)).data.role == 'customer';
 
-      // Review: admin only, pending -> approved/rejected, only the review fields change.
-      allow update: if isAdmin()
+      // Review (administrator only): pending -> rejected, or pending -> approved together with
+      // the shop, private profile and owner promotion in the SAME batch (hubOk).
+      allow update: if isPlatformAdmin()
         && resource.data.status == 'pending'
-        && request.resource.data.status in ['approved', 'rejected']
-        && request.resource.data.diff(resource.data).affectedKeys()
-             .hasOnly(['status', 'shopId', 'reviewedBy', 'reviewedAt'])
         && request.resource.data.reviewedBy == request.auth.uid
-        && (request.resource.data.status == 'rejected' || request.resource.data.shopId is string);
+        && request.resource.data.reviewedAt == request.time
+        && (
+          (request.resource.data.status == 'rejected'
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['status', 'reviewedBy', 'reviewedAt']))
+          ||
+          (request.resource.data.status == 'approved'
+            && request.resource.data.diff(resource.data).affectedKeys()
+                 .hasOnly(['status', 'shopId', 'reviewedBy', 'reviewedAt'])
+            && request.resource.data.shopId is string
+            && hubOk(uid, request.resource.data.shopId, resource.data))
+        );
 
       allow delete: if false;
     }
 
-    // ------------------------------------------------------------- shops/{shopId}
-    // Phase 2.4 only provisions the shop. Full shop management is Phase 4.
+    // ----------------------------------------------------------------- shops/{shopId}
+    // PUBLIC marketplace data only: name, city, status. Nothing about the owner.
+    // status is 'active' (listed) or 'suspended' (hidden from the public).
     match /shops/{shopId} {
-      allow read: if true; // public marketplace data (name, city, phone)
+      // Rules are not filters: marketplace queries MUST include where('status', '==', 'active').
+      // Owners can `get` their own shop and administrators can read/list everything.
+      allow read: if (resource != null && resource.data.status == 'active')
+        || isOwnerOf(shopId)
+        || isPlatformAdmin();
 
-      // Created only by the admin, inside the approval batch of a PENDING application.
-      allow create: if isAdmin()
-        && request.resource.data.keys().hasOnly(['name', 'city', 'phone', 'ownerId', 'createdAt'])
-        && request.resource.data.ownerId is string
+      // Created by an administrator inside the approval batch of a pending application.
+      allow create: if isPlatformAdmin()
+        && request.resource.data.keys().hasOnly(['name', 'city', 'status', 'createdAt'])
+        && request.resource.data.keys().hasAll(['name', 'city', 'status', 'createdAt'])
+        && request.resource.data.status == 'active'
+        && request.resource.data.createdAt == request.time
         && validText(request.resource.data.name, 2, 80)
-        && get(/databases/$(database)/documents/ownerApplications/$(request.resource.data.ownerId)).data.status == 'pending'
-        && getAfter(/databases/$(database)/documents/ownerApplications/$(request.resource.data.ownerId)).data.status == 'approved';
+        && validText(request.resource.data.city, 2, 60)
+        && shopSpokeOk(shopId, request.resource.data);
 
-      // The owner may edit the public details, never the ownership.
-      allow update: if signedIn()
-        && resource.data.ownerId == request.auth.uid
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'city', 'phone'])
-        && validText(request.resource.data.name, 2, 80);
+      // The verified owner may edit the public name and city, never anything else.
+      allow update: if isOwnerOf(shopId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'city'])
+        && validText(request.resource.data.name, 2, 80)
+        && validText(request.resource.data.city, 2, 60);
+
+      // Suspend / reactivate: platform administrators only, and ONLY the status field.
+      // (Owner identity lives in the private profile, which is immutable.)
+      allow update: if isPlatformAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['active', 'suspended']
+        && resource.data.status in ['active', 'suspended'];
 
       allow delete: if false;
+
+      // PRIVATE profile: owner identity and contact. Readable by the shop's verified owner
+      // and by administrators only. Never writable by clients after creation.
+      match /private/profile {
+        allow read: if isOwnerOf(shopId) || isPlatformAdmin();
+
+        allow create: if isPlatformAdmin()
+          && request.resource.data.keys().hasOnly(['ownerId', 'applicationUid', 'phone', 'createdAt'])
+          && request.resource.data.keys().hasAll(['ownerId', 'applicationUid', 'phone', 'createdAt'])
+          && request.resource.data.ownerId == request.resource.data.applicationUid
+          && request.resource.data.createdAt == request.time
+          && privSpokeOk(shopId, request.resource.data);
+
+        allow update, delete: if false;
+      }
+
+      // Explicit employee memberships. Privacy: an employee reads ONLY their own record
+      // (also when suspended, so they can see their status), never a colleague's. The shop's
+      // verified owner reads the whole roster; administrators read across shops.
+      // Created ONLY by the invitation-acceptance batch (by the employee themselves).
+      // Nobody can update or delete a membership yet (suspend/remove arrives with Phase 4).
+      match /employees/{empId} {
+        allow read: if isSelf(empId)
+          || isOwnerOf(shopId)
+          || isPlatformAdmin();
+
+        allow create: if isSelf(empId)
+          && request.resource.data.keys().hasOnly(['userId', 'status', 'invitationId', 'createdAt'])
+          && request.resource.data.keys().hasAll(['userId', 'status', 'invitationId', 'createdAt'])
+          && request.resource.data.userId == empId
+          && request.resource.data.status == 'active'
+          && request.resource.data.invitationId is string
+          && request.resource.data.createdAt == request.time
+          && memberSpokeOk(shopId, request.resource.data);
+
+        allow update, delete: if false;
+      }
+
+      // Employee invitations. The owner of an active shop invites an e-mail address.
+      // Statuses: 'pending' -> 'accepted' (by the invitee) | 'revoked' (by the owner); both final.
+      // Expiry: 7 days after the server-set createdAt (no client-supplied expiry to trust).
+      match /invitations/{inviteId} {
+        allow read: if isOwnerOf(shopId) || isPlatformAdmin();
+
+        allow create: if isOwnerOf(shopId)
+          && get(/databases/$(database)/documents/shops/$(shopId)).data.status == 'active'
+          && request.resource.data.keys().hasOnly(['shopId', 'email', 'role', 'status', 'createdBy', 'createdAt'])
+          && request.resource.data.keys().hasAll(['shopId', 'email', 'role', 'status', 'createdBy', 'createdAt'])
+          && request.resource.data.shopId == shopId
+          && request.resource.data.role == 'employee'
+          && request.resource.data.status == 'pending'
+          && request.resource.data.createdBy == request.auth.uid
+          && request.resource.data.createdAt == request.time
+          && validInviteEmail(request.resource.data.email)
+          && request.resource.data.email != request.auth.token.email;
+
+        // Owner revokes a pending invitation.
+        allow update: if isOwnerOf(shopId)
+          && resource.data.status == 'pending'
+          && request.resource.data.status == 'revoked'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'revokedAt'])
+          && request.resource.data.revokedAt == request.time;
+
+        // Invitee accepts: verified matching e-mail, not expired, with the membership and the
+        // employee promotion in the SAME batch (acceptHubOk).
+        allow update: if verifiedEmail()
+          && resource.data.status == 'pending'
+          && resource.data.email == request.auth.token.email
+          && request.time < resource.data.createdAt + duration.value(7, 'd')
+          && request.resource.data.status == 'accepted'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status', 'acceptedBy', 'acceptedAt'])
+          && request.resource.data.acceptedBy == request.auth.uid
+          && request.resource.data.acceptedAt == request.time
+          && acceptHubOk(shopId, inviteId, resource.data);
+
+        allow delete: if false;
+      }
+    }
+
+    // ---------------------------------------------------- invitee discovery (collection group)
+    // An invitee finds their invitations with
+    //   collectionGroup('invitations').where('email', '==', <own e-mail>).where('status', '==', 'pending')
+    // Read only; every write goes through the shop-scoped rules above.
+    match /{path=**}/invitations/{inviteId} {
+      allow read: if verifiedEmail()
+        && resource.data.email == request.auth.token.email;
     }
   }
 }

@@ -264,5 +264,21 @@
   "platformDemoNote": "Compte de démonstration : aucune demande réelle à examiner.",
   "fieldInvalidPhone": "Numéro de téléphone invalide.",
   "errPermissionDenied": "Action non autorisée pour ce compte.",
-  "errAlreadyApplied": "Une demande existe déjà pour ce compte."
+  "errAlreadyApplied": "Une demande existe déjà pour ce compte.",
+  "inviteEmployeeTitle": "Inviter un employé",
+  "inviteEmailHint": "E-mail de l’employé",
+  "inviteSend": "Envoyer l’invitation",
+  "inviteSent": "Invitation envoyée.",
+  "inviteNoShop": "Aucun salon n’est associé à ce compte.",
+  "invStatusPending": "En attente",
+  "invStatusAccepted": "Acceptée",
+  "invStatusRevoked": "Révoquée",
+  "invStatusExpired": "Expirée",
+  "inviteRevoke": "Révoquer",
+  "invitesEmpty": "Aucune invitation envoyée.",
+  "myInvitationsTitle": "Mes invitations",
+  "myInvitationsEmpty": "Aucune invitation en attente.",
+  "inviteAccept": "Accepter",
+  "inviteVerifyFirst": "Vérifiez d’abord votre e-mail pour voir et accepter vos invitations.",
+  "errInvitationUnavailable": "Cette invitation n’est plus disponible."
 }

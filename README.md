@@ -46,32 +46,49 @@ Real Firebase e-mail/password sign-in, registration (customers only), password r
 reminder and persistent sessions. Passwords: 8+ characters with a letter and a digit. Every real account is a
 **customer** unless their `users/{uid}` profile says otherwise (Phase 2.3, below).
 
-## Profiles, roles and owner provisioning (Phase 2.3 / 2.4)
+## Profiles, roles and owner provisioning (Phase 2.3 / 2.4 / 2.5)
 
-Data (Firestore, Spark plan, no Cloud Functions):
+Full model: [`docs/security-model.md`](docs/security-model.md). Summary (Firestore, Spark plan):
 
-- `users/{uid}` name, email, `role`, `shopId`. Created by the app as **customer** only.
-- `ownerApplications/{uid}` one application per account (`pending` / `approved` / `rejected`).
-- `shops/{shopId}` created at approval (full shop management is Phase 4).
+- `platformAdmins/{uid}` the ONLY source of administrator power. Console-only; no client can write it.
+- `users/{uid}` name, email, `role` and `shopId` (UI hints), created by the app as **customer** only.
+- `ownerApplications/{uid}` one application per account (`pending` / `approved` / `rejected`, the last two terminal).
+- `shops/{shopId}` PUBLIC (name, city, status) and `shops/{shopId}/private/profile` (ownerId, phone).
+- `shops/{shopId}/employees/{uid}` explicit employee membership, created only by accepting an invitation.
+- `shops/{shopId}/invitations/{id}` employee invitations (owner invites an e-mail; valid 7 days; single use).
 
-Flow: "Vous gérez un salon ?" on the login screen creates the account + a pending application
-(the user is still a customer and sees a status screen). A platform admin approves in the admin
-screen; one atomic batch creates the shop, sets `role: owner` + `shopId`, and marks the application
-approved. The applicant taps "Actualiser le statut" (or signs in again) and lands in the owner app.
+Flow: "Vous gérez un salon ?" creates the account + a pending application (the user is still a
+customer and sees a status screen). A platform admin approves in the admin screen; ONE atomic
+batch writes the application, the public shop, the private profile and the user's owner role, and
+`firestore.rules` accepts it only if all four agree. The applicant taps "Actualiser le statut"
+(or signs in again) and lands in the owner app.
 
-`firestore.rules` enforces all of this: the app can never self-assign a role, and `role`/`shopId`
-change only inside the admin's approval batch tied to a pending application. Roles in the UI are
-only a convenience; the rules are the security.
+**One-time setup (platform administrator, Firebase Console only)**
 
-**One-time setup**
+1. Create Firestore in the console, then deploy the rules and indexes yourself after review:
+   `firebase deploy --only firestore:rules,firestore:indexes`
+2. Register your CEO account in the app (normal customer sign-up), and copy its **User UID**
+   (Console > Authentication > Users).
+3. Console > Firestore Database > **Start collection** `platformAdmins` > Document ID = that UID,
+   add any one field (for example `createdAt` of type timestamp) > Save. Do this BEFORE
+   deploying the Phase 2.5 rules, otherwise the CEO loses the admin screen.
+4. Sign out and in again. The app now shows the platform admin screen. A `users.role` of
+   `platformAdmin` (from the earlier setup instructions) is ignored and can stay or be reset to `customer`.
 
-1. Deploy the rules and indexes: `firebase deploy --only firestore:rules,firestore:indexes`
-   (Firestore must be created in the console first).
-2. Create the platform admin (the CEO). It cannot be done from the app by design:
-   register normally, then in the Firebase console open Firestore > `users/{that uid}` and set
-   `role` to `platformAdmin`.
+To revoke administrator power, delete that `platformAdmins/{uid}` document.
 
-Employee invitations are not part of 2.3/2.4 (next step). Emulator tests for the rules arrive in Phase 3.
+**Security tests** (Firebase Emulator Suite, disposable project `demo-gobarber`):
+
+```
+cd security-tests && npm install && cd ..
+firebase emulators:exec --only firestore --project demo-gobarber "npm --prefix security-tests test"
+```
+
+**Employee invitations (Phase 2.6):** an owner taps the person-add icon, enters an e-mail and sends
+the invitation. The invitee (signed in with that VERIFIED e-mail) opens the envelope icon, accepts,
+and becomes an employee of that shop through one atomic batch. Deploy `firestore.indexes.json`
+together with the rules: the invitee lookup is a collection-group query that needs it.
+Removing or suspending an employee is not implemented yet (Phase 4).
 
 ## Demo mode (debug builds only)
 One-tap demo accounts appear on the login screen only in Flutter **debug** builds (`AppConfig.demoEnabled` is

@@ -83,9 +83,10 @@ class LanguageMenu extends StatelessWidget {
       );
 }
 
-AppBar bar(BuildContext c, String title) => AppBar(
+AppBar bar(BuildContext c, String title, {List<Widget> actions = const []}) => AppBar(
       title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
       actions: [
+        ...actions,
         const LanguageMenu(),
         IconButton(
             tooltip: c.l10n.signOut,

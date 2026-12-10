@@ -13,6 +13,7 @@ enum ErrorCode {
   slotTaken,
   permissionDenied,
   alreadyApplied,
+  invitationUnavailable,
   unknown,
 }
 
@@ -37,5 +38,6 @@ String errorText(AppLocalizations l, ErrorCode code) => switch (code) {
       ErrorCode.slotTaken => l.errSlotTaken,
       ErrorCode.permissionDenied => l.errPermissionDenied,
       ErrorCode.alreadyApplied => l.errAlreadyApplied,
+      ErrorCode.invitationUnavailable => l.errInvitationUnavailable,
       ErrorCode.unknown => l.errUnknown,
     };

@@ -30,13 +30,19 @@ class BackendAuthRepository implements AuthRepository {
     final store = _store;
     if (store != null) {
       try {
+        // Administrator authority comes ONLY from platformAdmins/{uid}. A `platformAdmin` value
+        // in users.role is just an (untrusted) hint and is ignored without that record.
+        final isAdmin = await store.isPlatformAdmin(a.uid);
         final p = await store.profile(a.uid);
-        if (p != null) {
-          role = p.role;
-          shopId = p.shopId;
-          if (p.name.trim().isNotEmpty) name = p.name.trim();
+        if (p != null && p.name.trim().isNotEmpty) name = p.name.trim();
+        if (isAdmin) {
+          role = Role.platformAdmin;
+        } else {
+          final hinted = p?.role ?? Role.customer;
+          role = hinted == Role.platformAdmin ? Role.customer : hinted;
+          shopId = role == Role.customer ? null : p?.shopId;
+          if (role == Role.customer) application = (await store.application(a.uid))?.status;
         }
-        if (role == Role.customer) application = (await store.application(a.uid))?.status;
       } catch (_) {
         role = Role.customer;
         shopId = null;

@@ -52,10 +52,46 @@ void main() {
       expect(u.name, 'The Owner');
     });
 
-    test('employees and platform admins resolve from their profiles', () async {
+    test('employees resolve from their profiles', () async {
+      backend.seed(email: 'emp@example.com', password: 'Passw0rd1');
+      store.seedProfile(const UserProfile(
+          uid: 'uid-1', name: 'Emp', email: 'emp@example.com', role: Role.employee, shopId: 'shop-9'));
+      final u = await repo.signIn('emp@example.com', 'Passw0rd1');
+      expect(u.role, Role.employee);
+      expect(u.shopId, 'shop-9');
+    });
+
+    test('platform admin comes ONLY from the platformAdmins record', () async {
       backend.seed(email: 'ceo@example.com', password: 'Passw0rd1');
-      store.seedProfile(const UserProfile(uid: 'uid-1', name: 'CEO', email: 'ceo@example.com', role: Role.platformAdmin));
-      expect((await repo.signIn('ceo@example.com', 'Passw0rd1')).role, Role.platformAdmin);
+      store.seedAdmin('uid-1');
+      // even when the users.role hint says customer, the record wins
+      store.seedProfile(const UserProfile(uid: 'uid-1', name: 'CEO', email: 'ceo@example.com', role: Role.customer));
+      final u = await repo.signIn('ceo@example.com', 'Passw0rd1');
+      expect(u.role, Role.platformAdmin);
+      expect(u.ownerApplication, isNull);
+    });
+
+    test('an admin record without a users profile still resolves as platform admin', () async {
+      backend.seed(email: 'ceo@example.com', password: 'Passw0rd1');
+      store.seedAdmin('uid-1');
+      final u = await repo.signIn('ceo@example.com', 'Passw0rd1');
+      expect(u.role, Role.platformAdmin);
+    });
+
+    test('users.role == platformAdmin WITHOUT a platformAdmins record grants nothing', () async {
+      backend.seed(email: 'fake@example.com', password: 'Passw0rd1');
+      store.seedProfile(const UserProfile(
+          uid: 'uid-1', name: 'Fake', email: 'fake@example.com', role: Role.platformAdmin, shopId: 'shop-9'));
+      final u = await repo.signIn('fake@example.com', 'Passw0rd1');
+      expect(u.role, Role.customer);
+      expect(u.shopId, isNull);
+    });
+
+    test('if the admin record cannot be checked the user stays a customer', () async {
+      backend.seed(email: 'ceo@example.com', password: 'Passw0rd1');
+      store.seedAdmin('uid-1');
+      store.offline = true;
+      expect((await repo.signIn('ceo@example.com', 'Passw0rd1')).role, Role.customer);
     });
 
     test('sign-in heals an account that has no profile yet, as a customer', () async {

@@ -404,7 +404,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get ownerRegisterTitle => 'Inscrire mon salon';
 
   @override
-  String get ownerRegisterIntro => 'Créez votre compte propriétaire. Votre salon sera activé après validation par l’équipe GoBarber.';
+  String get ownerRegisterIntro =>
+      'Créez votre compte propriétaire. Votre salon sera activé après validation par l’équipe GoBarber.';
 
   @override
   String get shopName => 'Nom du salon';
@@ -422,13 +423,15 @@ class AppLocalizationsFr extends AppLocalizations {
   String get ownerPendingTitle => 'Demande en cours d’examen';
 
   @override
-  String get ownerPendingBody => 'Votre salon sera activé dès sa validation par l’équipe GoBarber. Revenez ici ensuite pour actualiser le statut.';
+  String get ownerPendingBody =>
+      'Votre salon sera activé dès sa validation par l’équipe GoBarber. Revenez ici ensuite pour actualiser le statut.';
 
   @override
   String get ownerRejectedTitle => 'Demande refusée';
 
   @override
-  String get ownerRejectedBody => 'Votre demande n’a pas été acceptée. Contactez le support pour en savoir plus.';
+  String get ownerRejectedBody =>
+      'Votre demande n’a pas été acceptée. Contactez le support pour en savoir plus.';
 
   @override
   String get ownerCheckStatus => 'Actualiser le statut';
@@ -449,7 +452,8 @@ class AppLocalizationsFr extends AppLocalizations {
   String get reject => 'Refuser';
 
   @override
-  String get platformDemoNote => 'Compte de démonstration : aucune demande réelle à examiner.';
+  String get platformDemoNote =>
+      'Compte de démonstration : aucune demande réelle à examiner.';
 
   @override
   String get fieldInvalidPhone => 'Numéro de téléphone invalide.';
@@ -459,4 +463,54 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get errAlreadyApplied => 'Une demande existe déjà pour ce compte.';
+
+  @override
+  String get inviteEmployeeTitle => 'Inviter un employé';
+
+  @override
+  String get inviteEmailHint => 'E-mail de l’employé';
+
+  @override
+  String get inviteSend => 'Envoyer l’invitation';
+
+  @override
+  String get inviteSent => 'Invitation envoyée.';
+
+  @override
+  String get inviteNoShop => 'Aucun salon n’est associé à ce compte.';
+
+  @override
+  String get invStatusPending => 'En attente';
+
+  @override
+  String get invStatusAccepted => 'Acceptée';
+
+  @override
+  String get invStatusRevoked => 'Révoquée';
+
+  @override
+  String get invStatusExpired => 'Expirée';
+
+  @override
+  String get inviteRevoke => 'Révoquer';
+
+  @override
+  String get invitesEmpty => 'Aucune invitation envoyée.';
+
+  @override
+  String get myInvitationsTitle => 'Mes invitations';
+
+  @override
+  String get myInvitationsEmpty => 'Aucune invitation en attente.';
+
+  @override
+  String get inviteAccept => 'Accepter';
+
+  @override
+  String get inviteVerifyFirst =>
+      'Vérifiez d’abord votre e-mail pour voir et accepter vos invitations.';
+
+  @override
+  String get errInvitationUnavailable =>
+      'Cette invitation n’est plus disponible.';
 }

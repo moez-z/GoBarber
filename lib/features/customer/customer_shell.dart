@@ -1,4 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import 'package:gobarber/features/customer/invitations_screen.dart';
+import 'package:gobarber/providers/auth_provider.dart';
 import 'package:gobarber/core/l10n_ext.dart';
 import 'package:gobarber/core/widgets/ui.dart';
 import 'package:gobarber/features/customer/appointments_screen.dart';
@@ -16,7 +19,14 @@ class _CShellState extends State<CustomerShell> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     return Scaffold(
-      appBar: bar(context, i == 0 ? 'GoBarber' : l.titleAppointments),
+      appBar: bar(context, i == 0 ? 'GoBarber' : l.titleAppointments, actions: [
+        if (context.watch<AuthProvider>().user?.isDemo == false)
+          IconButton(
+              tooltip: l.myInvitationsTitle,
+              icon: const Icon(Icons.mail_outline),
+              onPressed: () => Navigator.push(
+                  context, MaterialPageRoute(builder: (_) => const MyInvitationsScreen()))),
+      ]),
       body: i == 0 ? const ExploreScreen() : const AppointmentsScreen(),
       bottomNavigationBar: NavigationBar(
         selectedIndex: i,

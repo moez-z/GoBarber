@@ -264,5 +264,21 @@
   "platformDemoNote": "حساب تجريبي: ما فما حتى طلب حقيقي للمراجعة.",
   "fieldInvalidPhone": "نمرة التلفون موش صحيحة.",
   "errPermissionDenied": "العملية هاذي موش مسموحة لحسابك.",
-  "errAlreadyApplied": "فما طلب موجود من قبل لهذا الحساب."
+  "errAlreadyApplied": "فما طلب موجود من قبل لهذا الحساب.",
+  "inviteEmployeeTitle": "ادعو موظف",
+  "inviteEmailHint": "إيميل الموظف",
+  "inviteSend": "ابعث الدعوة",
+  "inviteSent": "الدعوة تبعثت.",
+  "inviteNoShop": "ما فما حتى صالون مرتبط بهذا الحساب.",
+  "invStatusPending": "في الانتظار",
+  "invStatusAccepted": "مقبولة",
+  "invStatusRevoked": "ملغاة",
+  "invStatusExpired": "منتهية",
+  "inviteRevoke": "إلغاء",
+  "invitesEmpty": "ما بعثت حتى دعوة.",
+  "myInvitationsTitle": "دعواتي",
+  "myInvitationsEmpty": "ما فما حتى دعوة في الانتظار.",
+  "inviteAccept": "اقبل",
+  "inviteVerifyFirst": "أكّد الإيميل متاعك أول باش تشوف الدعوات وتقبلها.",
+  "errInvitationUnavailable": "الدعوة هاذي ما عادش موجودة."
 }

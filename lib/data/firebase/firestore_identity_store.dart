@@ -5,9 +5,11 @@ import 'package:gobarber/models/owner_application.dart';
 import 'package:gobarber/models/user.dart';
 
 /// Firestore implementation of [IdentityStore]. Collections:
-///   users/{uid}               profile + role (role is only ever changed by the approval batch)
-///   ownerApplications/{uid}   one application per account
-///   shops/{shopId}            created at approval (full shop management arrives in Phase 4)
+///   platformAdmins/{uid}      administrator record, console-only (the sole admin authority)
+///   users/{uid}               profile + role/shopId hints (changed only by the approval batch)
+///   ownerApplications/{uid}   one application per account; approved/rejected are terminal
+///   shops/{shopId}            PUBLIC data: name, city, status (created at approval)
+///   shops/{shopId}/private/profile   ownerId, applicationUid, phone (owner + admin only)
 /// Authorization lives in firestore.rules; this class only reads/writes and maps errors.
 class FirestoreIdentityStore implements IdentityStore {
   FirestoreIdentityStore([FirebaseFirestore? db]) : _db = db ?? FirebaseFirestore.instance;
@@ -30,6 +32,13 @@ class FirestoreIdentityStore implements IdentityStore {
       throw AppException(mapCode(e.code));
     }
   }
+
+  @override
+  Future<bool> isPlatformAdmin(String uid) => _guard(() async {
+        // Readable by the signed-in user for their own uid only; absent for everyone else.
+        final s = await _db.collection('platformAdmins').doc(uid).get();
+        return s.exists;
+      });
 
   @override
   Future<UserProfile?> profile(String uid) => _guard(() async {
@@ -97,14 +106,20 @@ class FirestoreIdentityStore implements IdentityStore {
         if (a == null || a['status'] != ApplicationStatus.pending.name) {
           throw const AppException(ErrorCode.permissionDenied);
         }
-        // One atomic batch: either the shop exists, the user is an owner AND the application is
-        // approved, or nothing changed. The rules check all three writes belong together.
+        // ONE atomic batch of four writes. firestore.rules checks each write against the
+        // post-batch state of the others (same shopId, same applicant, same details), so the
+        // batch commits only if all four are present and consistent.
         final batch = _db.batch()
           ..set(shop, {
             'name': a['shopName'],
             'city': a['city'],
-            'phone': a['phone'],
+            'status': 'active',
+            'createdAt': FieldValue.serverTimestamp(),
+          })
+          ..set(shop.collection('private').doc('profile'), {
             'ownerId': uid,
+            'applicationUid': uid,
+            'phone': a['phone'],
             'createdAt': FieldValue.serverTimestamp(),
           })
           ..update(_user(uid), {'role': Role.owner.name, 'shopId': shop.id})

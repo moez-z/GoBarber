@@ -54,3 +54,9 @@ lib/firebase_options.dart
 key.properties
 *.jks
 *.keystore
+
+# --- GoBarber: Firestore emulator security tests ---
+security-tests/node_modules/
+firebase-debug.log
+firestore-debug.log
+ui-debug.log

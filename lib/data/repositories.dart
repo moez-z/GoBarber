@@ -1,5 +1,6 @@
 import 'package:gobarber/models/appointment.dart';
 import 'package:gobarber/models/barber.dart';
+import 'package:gobarber/models/employee_invitation.dart';
 import 'package:gobarber/models/owner_application.dart';
 import 'package:gobarber/models/service.dart';
 import 'package:gobarber/models/user.dart';
@@ -67,4 +68,23 @@ abstract class OwnerApplicationRepository {
 
   /// Approving creates the shop and promotes the applicant to owner atomically.
   Future<void> review(String uid, {required bool approve, required String reviewerUid});
+}
+
+/// Employee invitations (Phase 2.6). Authorization is enforced by Firestore rules, not here.
+abstract class InvitationRepository {
+  /// Owner: invitations of their shop (newest first).
+  Future<List<EmployeeInvitation>> forShop(String shopId);
+
+  /// Owner: invites [email] (already validated and lower-cased by the caller).
+  Future<void> invite({required String shopId, required String email, required String ownerUid});
+
+  /// Owner: revokes a pending invitation. Final.
+  Future<void> revoke({required String shopId, required String invitationId});
+
+  /// Invitee: usable (pending, not expired) invitations addressed to [email].
+  Future<List<EmployeeInvitation>> pendingFor(String email);
+
+  /// Invitee: accepts atomically (invitation, membership, user promotion). Throws
+  /// `ErrorCode.invitationUnavailable` if it is no longer usable.
+  Future<void> accept(EmployeeInvitation invitation, {required String uid, required String email});
 }

@@ -8,6 +8,9 @@ import 'package:gobarber/data/auth/backend_auth_repository.dart';
 import 'package:gobarber/data/auth/disabled_auth_repository.dart';
 import 'package:gobarber/data/firebase/firebase_auth_backend.dart';
 import 'package:gobarber/data/firebase/firestore_identity_store.dart';
+import 'package:gobarber/data/firebase/firestore_invitation_repository.dart';
+import 'package:gobarber/data/memory/memory_invitation_repository.dart';
+import 'package:gobarber/providers/invitation_provider.dart';
 import 'package:gobarber/data/identity/identity_store.dart';
 import 'package:gobarber/data/identity/store_owner_application_repository.dart';
 import 'package:gobarber/data/memory/memory_identity_store.dart';
@@ -34,21 +37,26 @@ class AppDependencies {
     required this.catalog,
     required this.appointments,
     required this.ownerApplications,
+    required this.invitations,
   });
   final AuthRepository auth;
   final CatalogRepository catalog;
   final AppointmentRepository appointments;
   final OwnerApplicationRepository ownerApplications;
+  final InvitationRepository invitations;
 
   /// In-memory catalog/appointments. Auth defaults to "disabled" (tests / unsupported platforms).
   /// [identity] backs owner applications; by default a private in-memory store.
-  factory AppDependencies.memory({AuthRepository? auth, IdentityStore? identity}) {
+  factory AppDependencies.memory({AuthRepository? auth, IdentityStore? identity, InvitationRepository? invitations}) {
     final db = MemoryDb();
+    final store = identity ?? MemoryIdentityStore();
     return AppDependencies(
         auth: auth ?? const DisabledAuthRepository(),
         catalog: MemoryCatalogRepository(db),
         appointments: MemoryAppointmentRepository(db),
-        ownerApplications: StoreOwnerApplicationRepository(identity ?? MemoryIdentityStore()));
+        ownerApplications: StoreOwnerApplicationRepository(store),
+        invitations: invitations ??
+            MemoryInvitationRepository(store is MemoryIdentityStore ? store : MemoryIdentityStore()));
   }
 
   /// Real Firebase authentication + Firestore identity data (profiles, roles, owner applications)
@@ -60,7 +68,9 @@ class AppDependencies {
     if (!firebaseReady) return AppDependencies.memory();
     final identity = FirestoreIdentityStore();
     return AppDependencies.memory(
-        auth: BackendAuthRepository(FirebaseAuthBackend(), identity), identity: identity);
+        auth: BackendAuthRepository(FirebaseAuthBackend(), identity),
+        identity: identity,
+        invitations: FirestoreInvitationRepository());
   }
 }
 
@@ -80,6 +90,7 @@ class GoBarberApp extends StatelessWidget {
           ChangeNotifierProvider(create: (_) => CatalogProvider(deps.catalog)..load()),
           ChangeNotifierProvider(create: (_) => AppointmentProvider(deps.appointments)..load()),
           ChangeNotifierProvider(create: (_) => OwnerApplicationProvider(deps.ownerApplications)),
+          ChangeNotifierProvider(create: (_) => InvitationProvider(deps.invitations)),
         ],
         child: _AppView(useGoogleFonts: useGoogleFonts),
       );

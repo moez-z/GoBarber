@@ -907,6 +907,102 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Une demande existe déjà pour ce compte.'**
   String get errAlreadyApplied;
+
+  /// No description provided for @inviteEmployeeTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Inviter un employé'**
+  String get inviteEmployeeTitle;
+
+  /// No description provided for @inviteEmailHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'E-mail de l’employé'**
+  String get inviteEmailHint;
+
+  /// No description provided for @inviteSend.
+  ///
+  /// In fr, this message translates to:
+  /// **'Envoyer l’invitation'**
+  String get inviteSend;
+
+  /// No description provided for @inviteSent.
+  ///
+  /// In fr, this message translates to:
+  /// **'Invitation envoyée.'**
+  String get inviteSent;
+
+  /// No description provided for @inviteNoShop.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun salon n’est associé à ce compte.'**
+  String get inviteNoShop;
+
+  /// No description provided for @invStatusPending.
+  ///
+  /// In fr, this message translates to:
+  /// **'En attente'**
+  String get invStatusPending;
+
+  /// No description provided for @invStatusAccepted.
+  ///
+  /// In fr, this message translates to:
+  /// **'Acceptée'**
+  String get invStatusAccepted;
+
+  /// No description provided for @invStatusRevoked.
+  ///
+  /// In fr, this message translates to:
+  /// **'Révoquée'**
+  String get invStatusRevoked;
+
+  /// No description provided for @invStatusExpired.
+  ///
+  /// In fr, this message translates to:
+  /// **'Expirée'**
+  String get invStatusExpired;
+
+  /// No description provided for @inviteRevoke.
+  ///
+  /// In fr, this message translates to:
+  /// **'Révoquer'**
+  String get inviteRevoke;
+
+  /// No description provided for @invitesEmpty.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune invitation envoyée.'**
+  String get invitesEmpty;
+
+  /// No description provided for @myInvitationsTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mes invitations'**
+  String get myInvitationsTitle;
+
+  /// No description provided for @myInvitationsEmpty.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune invitation en attente.'**
+  String get myInvitationsEmpty;
+
+  /// No description provided for @inviteAccept.
+  ///
+  /// In fr, this message translates to:
+  /// **'Accepter'**
+  String get inviteAccept;
+
+  /// No description provided for @inviteVerifyFirst.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vérifiez d’abord votre e-mail pour voir et accepter vos invitations.'**
+  String get inviteVerifyFirst;
+
+  /// No description provided for @errInvitationUnavailable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette invitation n’est plus disponible.'**
+  String get errInvitationUnavailable;
 }
 
 class _AppLocalizationsDelegate

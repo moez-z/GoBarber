@@ -26,6 +26,10 @@ class UserProfile {
 abstract class IdentityStore {
   Future<UserProfile?> profile(String uid);
 
+  /// Whether `platformAdmins/{uid}` exists. This record is the ONLY source of platform-admin
+  /// privilege (it can be created only in the Firebase Console). `users.role` is just a hint.
+  Future<bool> isPlatformAdmin(String uid);
+
   /// Creates `users/{uid}` as a CUSTOMER. There is no way to request another role here.
   Future<void> createCustomerProfile({
     required String uid,
@@ -41,8 +45,9 @@ abstract class IdentityStore {
 
   Future<List<OwnerApplication>> pendingApplications();
 
-  /// Platform admin only (rules): atomically creates the shop, promotes the applicant to owner
-  /// and marks the application approved. Returns the new shop id.
+  /// Platform admin only (rules): one atomic batch that creates the public shop, its private
+  /// profile, promotes the applicant to owner and marks the application approved. Returns the
+  /// new shop id.
   Future<String> approveApplication(String uid, {required String reviewerUid});
 
   /// Platform admin only (rules): marks the application rejected.

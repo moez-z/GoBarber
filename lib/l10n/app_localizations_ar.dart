@@ -402,7 +402,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get ownerRegisterTitle => 'سجّل صالونك';
 
   @override
-  String get ownerRegisterIntro => 'اعمل حساب صاحب صالون. الصالون يتفعّل بعد ما فريق GoBarber يراجعو.';
+  String get ownerRegisterIntro =>
+      'اعمل حساب صاحب صالون. الصالون يتفعّل بعد ما فريق GoBarber يراجعو.';
 
   @override
   String get shopName => 'اسم الصالون';
@@ -420,7 +421,8 @@ class AppLocalizationsAr extends AppLocalizations {
   String get ownerPendingTitle => 'طلبك تحت المراجعة';
 
   @override
-  String get ownerPendingBody => 'الصالون متاعك يتفعّل كي يراجعو فريق GoBarber. ارجع هنا بعد شوية وحدّث الحالة.';
+  String get ownerPendingBody =>
+      'الصالون متاعك يتفعّل كي يراجعو فريق GoBarber. ارجع هنا بعد شوية وحدّث الحالة.';
 
   @override
   String get ownerRejectedTitle => 'الطلب ترفض';
@@ -457,4 +459,53 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get errAlreadyApplied => 'فما طلب موجود من قبل لهذا الحساب.';
+
+  @override
+  String get inviteEmployeeTitle => 'ادعو موظف';
+
+  @override
+  String get inviteEmailHint => 'إيميل الموظف';
+
+  @override
+  String get inviteSend => 'ابعث الدعوة';
+
+  @override
+  String get inviteSent => 'الدعوة تبعثت.';
+
+  @override
+  String get inviteNoShop => 'ما فما حتى صالون مرتبط بهذا الحساب.';
+
+  @override
+  String get invStatusPending => 'في الانتظار';
+
+  @override
+  String get invStatusAccepted => 'مقبولة';
+
+  @override
+  String get invStatusRevoked => 'ملغاة';
+
+  @override
+  String get invStatusExpired => 'منتهية';
+
+  @override
+  String get inviteRevoke => 'إلغاء';
+
+  @override
+  String get invitesEmpty => 'ما بعثت حتى دعوة.';
+
+  @override
+  String get myInvitationsTitle => 'دعواتي';
+
+  @override
+  String get myInvitationsEmpty => 'ما فما حتى دعوة في الانتظار.';
+
+  @override
+  String get inviteAccept => 'اقبل';
+
+  @override
+  String get inviteVerifyFirst =>
+      'أكّد الإيميل متاعك أول باش تشوف الدعوات وتقبلها.';
+
+  @override
+  String get errInvitationUnavailable => 'الدعوة هاذي ما عادش موجودة.';
 }

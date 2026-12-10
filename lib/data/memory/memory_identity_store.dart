@@ -8,8 +8,14 @@ import 'package:gobarber/models/user.dart';
 /// only pending applications can be reviewed).
 class MemoryIdentityStore implements IdentityStore {
   final profiles = <String, UserProfile>{};
+
+  /// uids that have a `platformAdmins/{uid}` record (provisioned in the Firebase Console).
+  final admins = <String>{};
   final applications = <String, OwnerApplication>{};
   final shops = <String, OwnerApplication>{}; // shopId -> the approved application
+
+  /// shopId -> uid -> membership status (`shops/{shopId}/employees/{uid}`).
+  final employees = <String, Map<String, String>>{};
   int _shopSeq = 0;
 
   /// Simulates a Firestore outage.
@@ -19,8 +25,26 @@ class MemoryIdentityStore implements IdentityStore {
     if (offline) throw const AppException(ErrorCode.network);
   }
 
-  /// Test helper: how the CEO account is bootstrapped in the Firebase console.
   void seedProfile(UserProfile p) => profiles[p.uid] = p;
+
+  /// Mirrors the invitation-acceptance batch: membership + customer -> employee promotion.
+  /// Refuses anyone who is not a plain customer (one shop per person).
+  void promoteToEmployee(String uid, String shopId) {
+    final p = profiles[uid];
+    if (p == null || p.role != Role.customer) throw const AppException(ErrorCode.permissionDenied);
+    employees.putIfAbsent(shopId, () => {})[uid] = 'active';
+    profiles[uid] = UserProfile(
+        uid: p.uid, name: p.name, email: p.email, role: Role.employee, shopId: shopId, languageCode: p.languageCode);
+  }
+
+  /// Test helper: how the CEO is bootstrapped (a `platformAdmins/{uid}` document in the console).
+  void seedAdmin(String uid) => admins.add(uid);
+
+  @override
+  Future<bool> isPlatformAdmin(String uid) async {
+    _check();
+    return admins.contains(uid);
+  }
 
   @override
   Future<UserProfile?> profile(String uid) async {

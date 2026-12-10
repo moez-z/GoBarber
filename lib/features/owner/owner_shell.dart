@@ -6,6 +6,7 @@ import 'package:gobarber/core/format/money.dart';
 import 'package:gobarber/core/l10n_ext.dart';
 import 'package:gobarber/core/theme/app_theme.dart';
 import 'package:gobarber/core/widgets/ui.dart';
+import 'package:gobarber/features/owner/employee_invitations_screen.dart';
 import 'package:gobarber/models/appointment.dart';
 import 'package:gobarber/models/user.dart';
 import 'package:gobarber/providers/appointment_provider.dart';
@@ -150,7 +151,14 @@ class _OwnerState extends State<OwnerShell> {
       ]),
     ];
     return Scaffold(
-      appBar: bar(context, auth.user?.role == Role.owner ? l.ownerTitle : 'GoBarber'),
+      appBar: bar(context, auth.user?.role == Role.owner ? l.ownerTitle : 'GoBarber', actions: [
+        if (auth.user != null && !auth.user!.isDemo)
+          IconButton(
+              tooltip: l.inviteEmployeeTitle,
+              icon: const Icon(Icons.person_add_alt_1),
+              onPressed: () => Navigator.push(
+                  context, MaterialPageRoute(builder: (_) => const EmployeeInvitationsScreen()))),
+      ]),
       body: pages[i],
       floatingActionButton: i == 0
           ? null
