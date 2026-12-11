@@ -4,6 +4,7 @@ import 'package:gobarber/core/errors/app_exception.dart';
 import 'package:gobarber/core/l10n_ext.dart';
 import 'package:gobarber/core/theme/app_theme.dart';
 import 'package:gobarber/core/widgets/ui.dart';
+import 'package:gobarber/models/employee_invitation.dart';
 import 'package:gobarber/providers/auth_provider.dart';
 import 'package:gobarber/providers/invitation_provider.dart';
 
@@ -73,30 +74,44 @@ class _MyInvitationsState extends State<MyInvitationsScreen> {
                       ? const Center(child: CircularProgressIndicator())
                       : invitations.isEmpty
                           ? Center(child: Text(l.myInvitationsEmpty, style: muted))
-                          : ListView.separated(
-                              itemCount: invitations.length,
-                              separatorBuilder: (_, __) => const SizedBox(height: 0),
-                              itemBuilder: (context, index) {
-                                final invitation = invitations[index];
-                                return box(Row(children: [
-                                  Expanded(
-                                      child: Text(
-                                          invitation.shopName.isEmpty ? 'GoBarber' : invitation.shopName,
-                                          style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16))),
-                                  SizedBox(
-                                    width: 120,
-                                    child: ElevatedButton(
-                                        style: ElevatedButton.styleFrom(
-                                            minimumSize: const Size(0, 48)),
-                                        onPressed: p.busy ? null : () => accept(index),
-                                        child: Text(l.inviteAccept)),
-                                  ),
-                                ]));
-                              },
+                          : SingleChildScrollView(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  for (var index = 0; index < invitations.length; index++)
+                                    _invitationCard(context, invitations[index], index, p.busy, l),
+                                ],
+                              ),
                             ),
                 ),
               ]),
             ),
     );
   }
+
+  Widget _invitationCard(
+    BuildContext context,
+    EmployeeInvitation invitation,
+    int index,
+    bool busy,
+    AppLocalizations l,
+  ) => box(
+        Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              invitation.shopName.isEmpty ? 'GoBarber' : invitation.shopName,
+              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              height: 48,
+              child: ElevatedButton(
+                onPressed: busy ? null : () => accept(index),
+                child: Text(l.inviteAccept),
+              ),
+            ),
+          ],
+        ),
+      );
 }

@@ -458,6 +458,21 @@ class AppLocalizationsAr extends AppLocalizations {
   String get errPermissionDenied => 'العملية هاذي موش مسموحة لحسابك.';
 
   @override
+  String get errProfileMissing =>
+      'ملف الحساب موش موجود. تثبّت من إعدادات الحساب.';
+
+  @override
+  String get errProfileInvalid => 'ملف الحساب ناقص أو غير صالح.';
+
+  @override
+  String get errEmployeeMembershipMissing =>
+      'ما لقيناش عضوية موظف نشيطة في الصالون هذا.';
+
+  @override
+  String get errEmployeeMembershipInactive =>
+      'عضوية الموظف في الصالون هذا ما عادش نشيطة.';
+
+  @override
   String get errAlreadyApplied => 'فما طلب موجود من قبل لهذا الحساب.';
 
   @override
@@ -505,6 +520,9 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get inviteVerifyFirst =>
       'أكّد الإيميل متاعك أول باش تشوف الدعوات وتقبلها.';
+
+  @override
+  String get bookingUnavailable => 'الحجز عبر الإنترنت معطّل مؤقتًا.';
 
   @override
   String get errInvitationUnavailable => 'الدعوة هاذي ما عادش موجودة.';

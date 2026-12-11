@@ -12,7 +12,7 @@ import {
 } from '@firebase/rules-unit-testing';
 import {
   doc, getDoc, getDocs, setDoc, updateDoc, deleteDoc,
-  collection, collectionGroup, query, where, writeBatch, serverTimestamp,
+  collection, collectionGroup, query, where, orderBy, writeBatch, serverTimestamp,
 } from 'firebase/firestore';
 
 const PROJECT_ID = 'demo-gobarber';
@@ -107,6 +107,57 @@ async function seed() {
       setDoc(doc(db, 'shops', 'shopA', 'employees', U.empA), { userId: U.empA, status: 'active' }),
       setDoc(doc(db, 'shops', 'shopA', 'employees', U.empSusp), { userId: U.empSusp, status: 'suspended' }),
       setDoc(doc(db, 'shops', 'shopB', 'employees', U.empB), { userId: U.empB, status: 'active' }),
+
+      setDoc(doc(db, 'shops', 'shopA', 'barbers', 'barberA'), {
+        name: 'Barber A', specialty: 'Fade', active: true, rating: 4.8, reviews: 20,
+        open: 9, close: 19, createdAt: new Date(),
+      }),
+      setDoc(doc(db, 'shops', 'shopB', 'barbers', 'barberB'), {
+        name: 'Barber B', specialty: 'Classic', active: true, rating: 4.9, reviews: 30,
+        open: 9, close: 19, createdAt: new Date(),
+      }),
+      setDoc(doc(db, 'shops', 'shopA', 'barbers', 'barberInactive'), {
+        name: 'Inactive Barber', specialty: 'Fade', active: false, rating: 5, reviews: 0,
+        open: 9, close: 19, createdAt: new Date(),
+      }),
+      setDoc(doc(db, 'shops', 'shopA', 'services', 'serviceA'), {
+        name: 'Cut', minutes: 30, priceMillimes: 25000, desc: '', active: true, createdAt: new Date(),
+      }),
+      setDoc(doc(db, 'shops', 'shopA', 'services', 'serviceInactive'), {
+        name: 'Inactive service', minutes: 30, priceMillimes: 25000, desc: '', active: false, createdAt: new Date(),
+      }),
+      setDoc(doc(db, 'shops', 'shopB', 'services', 'serviceB'), {
+        name: 'Cut B', minutes: 40, priceMillimes: 30000, desc: '', active: true, createdAt: new Date(),
+      }),
+      setDoc(doc(db, 'shops', 'shopSusp', 'services', 'serviceSusp'), {
+        name: 'Suspended service', minutes: 30, priceMillimes: 20000, desc: '', active: true, createdAt: new Date(),
+      }),
+
+      setDoc(doc(db, 'appointments', 'apptCust'), {
+        customerId: U.customer, customerName: 'Customer', shopId: 'shopA', employeeId: U.empA,
+        barberId: 'barberA', barberName: 'Barber A', serviceId: 'serviceA', serviceName: 'Cut',
+        start: new Date(Date.now() + 86400000), minutes: 30, priceMillimes: 25000, status: 'confirmed',
+      }),
+      setDoc(doc(db, 'appointments', 'apptOther'), {
+        customerId: U.stranger, customerName: 'Stranger', shopId: 'shopA', employeeId: U.empA,
+        barberId: 'barberA', barberName: 'Barber A', serviceId: 'serviceA', serviceName: 'Cut',
+        start: new Date(Date.now() + 90000000), minutes: 30, priceMillimes: 25000, status: 'confirmed',
+      }),
+      setDoc(doc(db, 'appointments', 'apptEmp'), {
+        customerId: U.stranger, customerName: 'Stranger', shopId: 'shopA', employeeId: U.empA,
+        barberId: 'barberA', barberName: 'Barber A', serviceId: 'serviceA', serviceName: 'Cut',
+        start: new Date(Date.now() + 91000000), minutes: 30, priceMillimes: 25000, status: 'confirmed',
+      }),
+      setDoc(doc(db, 'appointments', 'apptColleague'), {
+        customerId: U.stranger, customerName: 'Stranger', shopId: 'shopA', employeeId: U.empSusp,
+        barberId: 'barberA', barberName: 'Barber A', serviceId: 'serviceA', serviceName: 'Cut',
+        start: new Date(Date.now() + 92000000), minutes: 30, priceMillimes: 25000, status: 'confirmed',
+      }),
+      setDoc(doc(db, 'appointments', 'apptB'), {
+        customerId: U.stranger, customerName: 'Stranger', shopId: 'shopB', employeeId: U.empB,
+        barberId: 'barberB', barberName: 'Barber B', serviceId: 'serviceB', serviceName: 'Cut B',
+        start: new Date(Date.now() + 100000000), minutes: 40, priceMillimes: 30000, status: 'confirmed',
+      }),
 
       setDoc(doc(db, 'ownerApplications', U.applicant), { ...APP, createdAt: new Date() }),
 
@@ -530,6 +581,98 @@ describe('public shop visibility (active vs suspended)', () => {
     await assertSucceeds(getDoc(doc(as(U.ownerS), 'shops', 'shopSusp', 'private', 'profile')));
     await assertFails(getDoc(doc(anon(), 'shops', 'shopSusp', 'private', 'profile')));
     await assertFails(getDoc(doc(as(U.ownerA), 'shops', 'shopSusp', 'private', 'profile')));
+  });
+});
+
+describe('shop-scoped public catalog', () => {
+  it('anonymous and signed-in visitors can read active shop catalogs only', async () => {
+    const services = (db, shopId) => getDocs(query(
+      collection(db, 'shops', shopId, 'services'), where('active', '==', true)));
+    const barbers = (db, shopId) => getDocs(query(
+      collection(db, 'shops', shopId, 'barbers'), where('active', '==', true)));
+    assert((await assertSucceeds(services(anon(), 'shopA'))).size === 1);
+    assert((await assertSucceeds(barbers(as(U.customer), 'shopA'))).size === 1);
+    await assertFails(services(anon(), 'shopSusp'));
+  });
+  it('only an active shop owner can add or deactivate catalog records in that shop', async () => {
+    await assertSucceeds(setDoc(doc(as(U.ownerA), 'shops', 'shopA', 'services', 'newService'), {
+      name: 'Trim', minutes: 25, priceMillimes: 12000, desc: '', active: true, createdAt: serverTimestamp(),
+    }));
+    await assertSucceeds(setDoc(doc(as(U.ownerA), 'shops', 'shopA', 'barbers', 'newBarber'), {
+      name: 'New Barber', specialty: 'Fade', active: true, rating: 5, reviews: 0,
+      open: 9, close: 19, createdAt: serverTimestamp(),
+    }));
+    await assertFails(setDoc(doc(as(U.ownerA), 'shops', 'shopB', 'services', 'forged'), {
+      name: 'Nope', minutes: 30, priceMillimes: 1, desc: '', active: true, createdAt: serverTimestamp(),
+    }));
+    await assertFails(setDoc(doc(as(U.customer), 'shops', 'shopA', 'services', 'forged'), {
+      name: 'Nope', minutes: 30, priceMillimes: 1, desc: '', active: true, createdAt: serverTimestamp(),
+    }));
+    await assertFails(updateDoc(doc(as(U.ownerA), 'shops', 'shopA', 'services', 'serviceA'), { priceMillimes: 1 }));
+    await assertSucceeds(updateDoc(doc(as(U.ownerA), 'shops', 'shopA', 'services', 'serviceA'), { active: false }));
+  });
+});
+
+describe('appointments: privacy and status changes', () => {
+  const ref = (db, id = 'apptCust') => doc(db, 'appointments', id);
+
+  it('customers read only their own appointments; owners and employees are tenant-scoped', async () => {
+    await assertSucceeds(getDoc(ref(as(U.customer))));
+    await assertFails(getDoc(ref(as(U.customer), 'apptOther')));
+    const own = await assertSucceeds(getDocs(query(collection(as(U.customer), 'appointments'),
+      where('customerId', '==', U.customer), orderBy('start'))));
+    assert(own.size === 1);
+    await assertSucceeds(getDoc(ref(as(U.ownerA))));
+    await assertFails(getDoc(ref(as(U.ownerA), 'apptB')));
+    const ownerList = await assertSucceeds(getDocs(query(collection(as(U.ownerA), 'appointments'),
+      where('shopId', '==', 'shopA'), orderBy('start'))));
+    assert(ownerList.size === 4);
+    await assertSucceeds(getDoc(ref(as(U.empA))));
+    await assertFails(getDoc(ref(as(U.empA), 'apptB')));
+    await assertFails(getDoc(ref(as(U.empA), 'apptColleague')));
+    const employeeList = await assertSucceeds(getDocs(query(collection(as(U.empA), 'appointments'),
+      where('shopId', '==', 'shopA'), where('employeeId', '==', U.empA), orderBy('start'))));
+    assert(employeeList.size === 3);
+  });
+
+  it('allows only the customer to cancel their own confirmed booking or the shop team to advance status', async () => {
+    await assertSucceeds(updateDoc(ref(as(U.customer)), { status: 'cancelled' }));
+    await assertFails(updateDoc(ref(as(U.stranger)), { status: 'cancelled' }));
+    await assertSucceeds(updateDoc(ref(as(U.ownerA), 'apptOther'), { status: 'checkedIn' }));
+    await assertSucceeds(updateDoc(ref(as(U.empA), 'apptEmp'), { status: 'checkedIn' }));
+  });
+
+  it('rejects tampering with immutable fields, invalid transitions, and deletes', async () => {
+    await assertFails(updateDoc(ref(as(U.customer)), { status: 'completed' }));
+    await assertFails(updateDoc(ref(as(U.ownerA)), { status: 'confirmed' }));
+    await assertFails(updateDoc(ref(as(U.empB)), { status: 'checkedIn' }));
+    await assertFails(updateDoc(ref(as(U.ownerA)), { priceMillimes: 1, status: 'checkedIn' }));
+    await assertFails(updateDoc(ref(as(U.customer)), { customerId: U.stranger }));
+    await assertFails(deleteDoc(ref(as(U.ownerA))));
+  });
+
+  it('keeps all client booking creation disabled until atomic slot reservations are verified', async () => {
+    const draft = (id, customerId, start, override = {}) => setDoc(ref(as(customerId), id), {
+      customerId, customerName: customerId, shopId: 'shopA', employeeId: U.empA,
+      barberId: 'barberA', barberName: 'Barber A', serviceId: 'serviceA', serviceName: 'Cut',
+      start, minutes: 30, priceMillimes: 25000, status: 'confirmed', ...override,
+    });
+    const t = Date.now() + 2 * 86400000;
+    await assertFails(draft('ownBooking', U.customer, new Date(t)));
+    await assertFails(draft('forgedCustomer', U.stranger, new Date(t + 30 * 60000)));
+    await assertFails(draft('inactiveShop', U.customer, new Date(t), { shopId: 'shopSusp', serviceId: 'serviceSusp' }));
+    await assertFails(draft('inactiveService', U.customer, new Date(t), { serviceId: 'serviceInactive' }));
+    await assertFails(draft('inactiveBarber', U.customer, new Date(t), { barberId: 'barberInactive' }));
+    await assertFails(draft('crossShopService', U.customer, new Date(t), { serviceId: 'serviceB' }));
+    await assertFails(draft('crossShopBarber', U.customer, new Date(t), { barberId: 'barberB' }));
+    await assertFails(draft('tamperedPrice', U.customer, new Date(t + 60 * 60000), { priceMillimes: 1 }));
+    await assertFails(draft('tamperedDuration', U.customer, new Date(t + 90 * 60000), { minutes: 999 }));
+    const concurrent = await Promise.all([
+      assertFails(draft('raceOne', U.customer, new Date(t + 2 * 60 * 60000))),
+      assertFails(draft('raceTwo', U.stranger, new Date(t + 2 * 60 * 60000))),
+    ]);
+    assert(concurrent.length === 2);
+    await assertFails(draft('nonOverlapping', U.customer, new Date(t + 4 * 60 * 60000)));
   });
 });
 

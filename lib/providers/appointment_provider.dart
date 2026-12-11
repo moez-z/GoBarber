@@ -14,21 +14,41 @@ class AppointmentProvider extends ChangeNotifier {
   List<Appointment> _items = const [];
   bool _loaded = false;
   ErrorCode? _error;
+  AppUser? _user;
+  int _generation = 0;
 
   List<Appointment> get all => _items;
   bool get loaded => _loaded;
   ErrorCode? get error => _error;
 
-  Future<void> load() async {
+  Future<void> load(AppUser user) async {
+    final generation = ++_generation;
+    _user = user;
+    _loaded = false;
+    _error = null;
+    _items = const [];
     try {
-      _items = await _repo.all();
+      final items = await _repo.allFor(user);
+      if (generation != _generation) return;
+      _items = items;
       _error = null;
       _loaded = true;
     } on AppException catch (e) {
+      if (generation != _generation) return;
       _error = e.code;
     } catch (_) {
+      if (generation != _generation) return;
       _error = ErrorCode.unknown;
     }
+    notifyListeners();
+  }
+
+  void clear() {
+    _generation++;
+    _user = null;
+    _items = const [];
+    _error = null;
+    _loaded = true;
     notifyListeners();
   }
 
@@ -37,6 +57,12 @@ class AppointmentProvider extends ChangeNotifier {
 
   List<Appointment> forBarberDay(String barberId, DateTime d) => _items
       .where((a) => a.barberId == barberId && a.status != Status.cancelled &&
+          a.start.year == d.year && a.start.month == d.month && a.start.day == d.day)
+      .toList()
+    ..sort((a, b) => a.start.compareTo(b.start));
+
+  List<Appointment> forEmployeeDay(String employeeId, DateTime d) => _items
+      .where((a) => a.employeeId == employeeId && a.status != Status.cancelled &&
           a.start.year == d.year && a.start.month == d.month && a.start.day == d.day)
       .toList()
     ..sort((a, b) => a.start.compareTo(b.start));
@@ -57,12 +83,14 @@ class AppointmentProvider extends ChangeNotifier {
     await _repo.book(Appointment(
         id: '', customerId: customer.id, customerName: customer.name, barberId: barber.id,
         barberName: barber.name, serviceId: service.id, serviceName: service.name,
-        start: start, minutes: service.minutes, priceMillimes: service.priceMillimes));
-    await load();
+        start: start, minutes: service.minutes, priceMillimes: service.priceMillimes,
+        shopId: barber.shopId, employeeId: barber.userId));
+    await load(customer);
   }
 
   Future<void> setStatus(Appointment a, Status s) async {
     await _repo.setStatus(a.id, s);
-    await load();
+    final user = _user;
+    if (user != null) await load(user);
   }
 }

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gobarber/core/errors/app_exception.dart';
 import 'package:gobarber/data/memory/memory_repositories.dart';
 import 'package:gobarber/models/appointment.dart';
+import 'package:gobarber/models/user.dart';
 
 void main() {
   late MemoryDb db;
@@ -22,6 +23,10 @@ void main() {
       expect(e.code, code);
     }
   }
+
+  final owner = const AppUser(
+    id: 'owner', name: 'Owner', email: 'owner@example.com', role: Role.owner, shopId: 'shop',
+  );
 
   Appointment draft(DateTime start, {String barberId = 'b1'}) => Appointment(
       id: '', customerId: 'u4', customerName: 'Alex', barberId: barberId, barberName: 'B',
@@ -48,9 +53,9 @@ void main() {
   group('catalog', () {
     test('removing a barber keeps history and cancels upcoming appointments', () async {
       final a = await appts.book(draft(future()));
-      final before = (await appts.all()).length;
+      final before = (await appts.allFor(owner)).length;
       await catalog.removeBarber('b1');
-      final all = await appts.all();
+      final all = await appts.allFor(owner);
       expect(all.length, before);
       expect(all.firstWhere((x) => x.id == a.id).status, Status.cancelled);
       expect((await catalog.barbers()).any((b) => b.id == 'b1'), isFalse);

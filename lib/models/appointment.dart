@@ -13,8 +13,12 @@ class Appointment {
     required this.minutes,
     required this.priceMillimes,
     this.status = Status.confirmed,
+    this.shopId = '',
+    this.employeeId = '',
   });
   final String id, customerId, customerName, barberId, barberName, serviceId, serviceName;
+  /// Tenant id and assigned employee id used by Firestore rules. Empty only for legacy demo data.
+  final String shopId, employeeId;
   final DateTime start;
   final int minutes, priceMillimes;
   Status status;
@@ -33,5 +37,7 @@ class Appointment {
         minutes: minutes,
         priceMillimes: priceMillimes,
         status: status,
+        shopId: shopId,
+        employeeId: employeeId,
       );
 }

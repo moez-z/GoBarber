@@ -25,7 +25,7 @@ class BackendAuthRepository implements AuthRepository {
 
   Future<AppUser> _toUser(AuthAccount a) async {
     var role = Role.customer;
-    String? shopId, name;
+    String? shopId, name, barberId;
     ApplicationStatus? application;
     final store = _store;
     if (store != null) {
@@ -38,15 +38,29 @@ class BackendAuthRepository implements AuthRepository {
         if (isAdmin) {
           role = Role.platformAdmin;
         } else {
-          final hinted = p?.role ?? Role.customer;
-          role = hinted == Role.platformAdmin ? Role.customer : hinted;
-          shopId = role == Role.customer ? null : p?.shopId;
+          if (p == null) throw const AppException(ErrorCode.profileMissing);
+          role = p.role == Role.platformAdmin ? Role.customer : p.role;
+          shopId = role == Role.customer ? null : p.shopId;
+          barberId = role == Role.employee ? p.barberId : null;
+          if (role == Role.employee) {
+            final employeeShopId = shopId;
+            if (employeeShopId == null || employeeShopId.isEmpty) {
+              throw const AppException(ErrorCode.profileInvalid);
+            }
+            final membership = await store.employeeMembershipStatus(a.uid, employeeShopId);
+            if (membership == null) {
+              throw const AppException(ErrorCode.employeeMembershipMissing);
+            }
+            if (membership != 'active') {
+              throw const AppException(ErrorCode.employeeMembershipInactive);
+            }
+          }
           if (role == Role.customer) application = (await store.application(a.uid))?.status;
         }
+      } on AppException {
+        rethrow;
       } catch (_) {
-        role = Role.customer;
-        shopId = null;
-        application = null;
+        throw const AppException(ErrorCode.unknown);
       }
     }
     return AppUser(
@@ -56,6 +70,7 @@ class BackendAuthRepository implements AuthRepository {
         role: role,
         emailVerified: a.emailVerified,
         shopId: shopId,
+        barberId: barberId,
         ownerApplication: application);
   }
 

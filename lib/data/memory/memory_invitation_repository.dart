@@ -48,7 +48,7 @@ class MemoryInvitationRepository implements InvitationRepository {
     if (inv.email != email.toLowerCase() || !inv.isUsable(_now())) {
       throw const AppException(ErrorCode.invitationUnavailable);
     }
-    _identity.promoteToEmployee(uid, inv.shopId); // throws permissionDenied for owners/employees
+    _identity.promoteToEmployee(uid, inv.shopId, barberId: inv.barberId); // throws permissionDenied for owners/employees
     invitations[n] = inv.copyWith(status: InvitationStatus.accepted);
   }
 }

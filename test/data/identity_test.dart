@@ -56,6 +56,7 @@ void main() {
       backend.seed(email: 'emp@example.com', password: 'Passw0rd1');
       store.seedProfile(const UserProfile(
           uid: 'uid-1', name: 'Emp', email: 'emp@example.com', role: Role.employee, shopId: 'shop-9'));
+      store.employees['shop-9'] = {'uid-1': 'active'};
       final u = await repo.signIn('emp@example.com', 'Passw0rd1');
       expect(u.role, Role.employee);
       expect(u.shopId, 'shop-9');
@@ -87,11 +88,11 @@ void main() {
       expect(u.shopId, isNull);
     });
 
-    test('if the admin record cannot be checked the user stays a customer', () async {
+    test('if the admin record cannot be checked the identity load reports the network error', () async {
       backend.seed(email: 'ceo@example.com', password: 'Passw0rd1');
       store.seedAdmin('uid-1');
       store.offline = true;
-      expect((await repo.signIn('ceo@example.com', 'Passw0rd1')).role, Role.customer);
+      await expectLater(repo.signIn('ceo@example.com', 'Passw0rd1'), failsWith(ErrorCode.network));
     });
 
     test('sign-in heals an account that has no profile yet, as a customer', () async {
@@ -109,13 +110,11 @@ void main() {
       expect(store.profiles['u']!.name, 'Boss');
     });
 
-    test('if the profile cannot be read the user stays a customer (least privilege)', () async {
+    test('if the profile cannot be read the identity load reports the network error', () async {
       backend.seed(email: 'boss@example.com', password: 'Passw0rd1');
       store.seedProfile(const UserProfile(uid: 'uid-1', name: 'Boss', email: 'boss@example.com', role: Role.owner, shopId: 's'));
       store.offline = true;
-      final u = await repo.signIn('boss@example.com', 'Passw0rd1');
-      expect(u.role, Role.customer);
-      expect(u.shopId, isNull);
+      await expectLater(repo.signIn('boss@example.com', 'Passw0rd1'), failsWith(ErrorCode.network));
     });
 
     test('unknown role strings in the database become customer', () {

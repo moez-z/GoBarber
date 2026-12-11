@@ -11,7 +11,7 @@ import 'package:gobarber/models/user.dart';
 ///  * a debug-only demo user that never touches the repository or Firebase.
 class AuthProvider extends ChangeNotifier {
   AuthProvider(this._repo, {bool? demoEnabled}) : demoEnabled = demoEnabled ?? AppConfig.demoEnabled {
-    _sub = _repo.authStateChanges().listen(_onRemote, onError: (Object _) => _onRemote(null));
+    _sub = _repo.authStateChanges().listen(_onRemote, onError: _onRemoteError);
   }
 
   final AuthRepository _repo;
@@ -35,6 +35,14 @@ class AuthProvider extends ChangeNotifier {
   void _onRemote(AppUser? u) {
     _remoteUser = u;
     _initializing = false;
+    _error = null;
+    notifyListeners();
+  }
+
+  void _onRemoteError(Object error) {
+    _remoteUser = null;
+    _initializing = false;
+    _error = error is AppException ? error.code : ErrorCode.unknown;
     notifyListeners();
   }
 

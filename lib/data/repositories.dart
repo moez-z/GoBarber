@@ -3,6 +3,7 @@ import 'package:gobarber/models/barber.dart';
 import 'package:gobarber/models/employee_invitation.dart';
 import 'package:gobarber/models/owner_application.dart';
 import 'package:gobarber/models/service.dart';
+import 'package:gobarber/models/shop.dart';
 import 'package:gobarber/models/user.dart';
 
 /// Repository interfaces: the UI and Providers depend only on these, so the in-memory
@@ -40,21 +41,28 @@ abstract class AuthRepository {
 }
 
 abstract class CatalogRepository {
-  Future<List<Barber>> barbers();
-  Future<List<Service>> services();
+  Future<List<Barber>> barbers({String? shopId});
+  Future<List<Service>> services({String? shopId});
   Future<Barber> addBarber({
     required String name,
     required String email,
     required String specialty,
     required String shop,
+    String? shopId,
   });
-  Future<void> removeBarber(String id);
-  Future<Service> addService({required String name, required int minutes, required int priceMillimes});
-  Future<void> removeService(String id);
+  Future<void> removeBarber(String id, {String? shopId});
+  Future<Service> addService({required String name, required int minutes, required int priceMillimes, String? shopId});
+  Future<void> removeService(String id, {String? shopId});
+}
+
+/// Public marketplace shops. Implementations must only return active, discoverable shops.
+abstract class ShopRepository {
+  Future<List<Shop>> activeShops();
 }
 
 abstract class AppointmentRepository {
-  Future<List<Appointment>> all();
+  /// Returns only data for the authenticated application's verified role/context.
+  Future<List<Appointment>> allFor(AppUser user);
 
   /// Throws AppException(ErrorCode.slotTaken) when the slot overlaps another appointment.
   Future<Appointment> book(Appointment draft);

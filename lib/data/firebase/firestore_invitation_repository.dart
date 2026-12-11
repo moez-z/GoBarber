@@ -38,6 +38,7 @@ class FirestoreInvitationRepository implements InvitationRepository {
       // createdAt is null only in the instant after our own write, before the server answers.
       createdAt: createdAt is Timestamp ? createdAt.toDate() : DateTime.now(),
       shopName: shopName,
+        barberId: m['barberId'] is String ? m['barberId'] as String : null,
     );
   }
 
@@ -49,14 +50,27 @@ class FirestoreInvitationRepository implements InvitationRepository {
 
   @override
   Future<void> invite({required String shopId, required String email, required String ownerUid}) =>
-      _guard(() => _invites(shopId).doc().set({
+      _guard(() async {
+        final normalizedEmail = email.trim().toLowerCase();
+        final staff = await _db
+            .collection('shops')
+            .doc(shopId)
+            .collection('privateStaff')
+            .where('email', isEqualTo: normalizedEmail)
+            .limit(1)
+            .get()
+            .timeout(const Duration(seconds: 15));
+        final data = <String, dynamic>{
             'shopId': shopId,
-            'email': email,
+            'email': normalizedEmail,
             'role': Role.employee.name,
             'status': InvitationStatus.pending.name,
             'createdBy': ownerUid,
             'createdAt': FieldValue.serverTimestamp(),
-          }));
+        };
+        if (staff.docs.isNotEmpty) data['barberId'] = staff.docs.first.id;
+        await _invites(shopId).doc().set(data);
+      });
 
   @override
   Future<void> revoke({required String shopId, required String invitationId}) =>
@@ -106,16 +120,22 @@ class FirestoreInvitationRepository implements InvitationRepository {
           throw const AppException(ErrorCode.invitationUnavailable);
         }
         final shopId = invitation.shopId;
+        final membership = <String, dynamic>{
+          'userId': uid,
+          'status': 'active',
+          'invitationId': invitation.id,
+          'createdAt': FieldValue.serverTimestamp(),
+        };
+        final userUpdate = <String, dynamic>{'role': Role.employee.name, 'shopId': shopId};
+        if (invitation.barberId != null) {
+          membership['barberId'] = invitation.barberId;
+          userUpdate['barberId'] = invitation.barberId;
+        }
         // ONE atomic batch of three writes. firestore.rules checks each write against the
         // post-batch state of the others (same invitation, shop, user and verified e-mail).
         final batch = _db.batch()
-          ..set(_db.collection('shops').doc(shopId).collection('employees').doc(uid), {
-            'userId': uid,
-            'status': 'active',
-            'invitationId': invitation.id,
-            'createdAt': FieldValue.serverTimestamp(),
-          })
-          ..update(_db.collection('users').doc(uid), {'role': Role.employee.name, 'shopId': shopId})
+          ..set(_db.collection('shops').doc(shopId).collection('employees').doc(uid), membership)
+          ..update(_db.collection('users').doc(uid), userUpdate)
           ..update(_invites(shopId).doc(invitation.id), {
             'status': InvitationStatus.accepted.name,
             'acceptedBy': uid,

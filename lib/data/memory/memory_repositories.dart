@@ -5,6 +5,7 @@ import 'package:gobarber/data/repositories.dart';
 import 'package:gobarber/models/appointment.dart';
 import 'package:gobarber/models/barber.dart';
 import 'package:gobarber/models/service.dart';
+import 'package:gobarber/models/shop.dart';
 import 'package:gobarber/models/user.dart';
 
 final _emailRe = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$');
@@ -39,7 +40,7 @@ class MemoryDb {
   void _seed(Barber b, Service s, DateTime at) => appointments.add(Appointment(
       id: nextId(), customerId: 'u4', customerName: 'Alex Wright', barberId: b.id,
       barberName: b.name, serviceId: s.id, serviceName: s.name, start: at,
-      minutes: s.minutes, priceMillimes: s.priceMillimes));
+      minutes: s.minutes, priceMillimes: s.priceMillimes, employeeId: b.userId));
 }
 
 class MemoryCatalogRepository implements CatalogRepository {
@@ -47,10 +48,16 @@ class MemoryCatalogRepository implements CatalogRepository {
   final MemoryDb _db;
 
   @override
-  Future<List<Barber>> barbers() async => List.of(_db.barbers);
+  Future<List<Barber>> barbers({String? shopId}) async => [
+        for (final b in _db.barbers)
+          if (shopId == null || b.shopId.isEmpty || b.shopId == shopId) b,
+      ];
 
   @override
-  Future<List<Service>> services() async => List.of(_db.services);
+  Future<List<Service>> services({String? shopId}) async => [
+        for (final s in _db.services)
+          if (shopId == null || s.shopId.isEmpty || s.shopId == shopId) s,
+      ];
 
   @override
   Future<Barber> addBarber({
@@ -58,6 +65,7 @@ class MemoryCatalogRepository implements CatalogRepository {
     required String email,
     required String specialty,
     required String shop,
+    String? shopId,
   }) async {
     final e = email.trim().toLowerCase();
     if (name.trim().isEmpty || !_emailRe.hasMatch(e) || _db.users.any((u) => u.email == e)) {
@@ -66,15 +74,16 @@ class MemoryCatalogRepository implements CatalogRepository {
     final user = AppUser(id: _db.nextId(), name: name.trim(), email: e, role: Role.employee);
     _db.users.add(user);
     final b = Barber(id: _db.nextId(), userId: user.id, name: user.name,
-        specialty: specialty.trim(), shop: shop.trim());
+        specialty: specialty.trim(), shop: shop.trim(), shopId: shopId ?? '');
     _db.barbers.add(b);
     return b;
   }
 
   /// Removing a barber keeps appointment history; upcoming active appointments are cancelled.
   @override
-  Future<void> removeBarber(String id) async {
-    final matches = _db.barbers.where((b) => b.id == id).toList();
+  Future<void> removeBarber(String id, {String? shopId}) async {
+    final matches = _db.barbers.where((b) => b.id == id &&
+        (shopId == null || b.shopId.isEmpty || b.shopId == shopId)).toList();
     if (matches.isEmpty) return;
     _db.barbers.remove(matches.first);
     _db.users.removeWhere((u) => u.id == matches.first.userId);
@@ -88,17 +97,29 @@ class MemoryCatalogRepository implements CatalogRepository {
   }
 
   @override
-  Future<Service> addService({required String name, required int minutes, required int priceMillimes}) async {
+  Future<Service> addService({required String name, required int minutes, required int priceMillimes, String? shopId}) async {
     if (name.trim().isEmpty || minutes <= 0 || priceMillimes < 0) {
       throw const AppException(ErrorCode.invalidInput);
     }
-    final s = Service(id: _db.nextId(), name: name.trim(), minutes: minutes, priceMillimes: priceMillimes);
+    final s = Service(id: _db.nextId(), name: name.trim(), minutes: minutes,
+        priceMillimes: priceMillimes, shopId: shopId ?? '');
     _db.services.add(s);
     return s;
   }
 
   @override
-  Future<void> removeService(String id) async => _db.services.removeWhere((s) => s.id == id);
+  Future<void> removeService(String id, {String? shopId}) async => _db.services.removeWhere((s) =>
+      s.id == id && (shopId == null || s.shopId.isEmpty || s.shopId == shopId));
+}
+
+class MemoryShopRepository implements ShopRepository {
+  const MemoryShopRepository();
+
+  @override
+  Future<List<Shop>> activeShops() async => const [
+        Shop(id: 'demo-downtown', name: 'Downtown Barber Co.', city: 'Tunis'),
+        Shop(id: 'demo-atelier', name: 'Atelier Blades', city: 'Sfax'),
+      ];
 }
 
 class MemoryAppointmentRepository implements AppointmentRepository {
@@ -106,7 +127,11 @@ class MemoryAppointmentRepository implements AppointmentRepository {
   final MemoryDb _db;
 
   @override
-  Future<List<Appointment>> all() async => List.of(_db.appointments);
+  Future<List<Appointment>> allFor(AppUser user) async => switch (user.role) {
+        Role.customer => _db.appointments.where((a) => a.customerId == user.id).toList(),
+        Role.employee => _db.appointments.where((a) => a.employeeId == user.id).toList(),
+        Role.owner || Role.platformAdmin => List.of(_db.appointments),
+      };
 
   @override
   Future<Appointment> book(Appointment draft) async {

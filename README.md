@@ -1,97 +1,90 @@
-# GoBarber (Flutter)
+# GoBarber
 
-Roles: **customer**, **employee** (barber), **owner** (shop owner), **platformAdmin** (CEO).
-Languages: French and Tunisian Arabic (derja, RTL). Currency: TND (stored as millimes).
+GoBarber is a Flutter barbershop booking marketplace. Roles are customer, employee (barber), owner, and platform administrator. The interface supports French and Tunisian Arabic (RTL); prices are stored in TND millimes.
 
-## Run
-```bash
+## Current implementation
+
+- Provider remains the application state architecture. Firebase Authentication and Firestore are selected through `AppDependencies`.
+- Mock mode is enabled by default. It uses in-memory catalog, shops, and appointments; demo accounts are debug-only.
+- Firebase mode uses Firebase Authentication, Firestore identity and invitation workflows, active public shops, shop-scoped barber/service catalogs, and scoped appointment reads/status changes. It does not silently switch to mock repositories if Firebase is unavailable; the UI reports an unavailable error.
+- Owner applications are reviewed by a platform administrator. Employees join through a verified-email invitation and an atomic invitation/membership/profile batch.
+- Firebase client booking is deliberately disabled. Appointment creation is denied by both the repository and Firestore rules until a trusted atomic reservation service prevents overlapping bookings. Do not enable customer booking or advertise production booking as ready.
+- Employee suspension/removal and additional scheduling/availability features remain unimplemented.
+
+## Run in mock mode
+
+```powershell
 flutter pub get
-flutter gen-l10n            # generates lib/l10n/app_localizations*.dart
-flutter run                 # or: flutter run -d chrome
+flutter gen-l10n
+flutter run
 ```
-Optional config (never commit real values; `env/*.json` is git-ignored):
-```bash
-copy env\dev.example.json env\dev.json
+
+`USE_MOCK_DATA` defaults to `true`. Optional compile-time configuration can be passed with `--dart-define-from-file`:
+
+```powershell
+Copy-Item env/dev.example.json env/dev.json
 flutter run --dart-define-from-file=env/dev.json
 ```
 
-## Firebase (project `barbershop-7b59b`, Spark plan)
-`lib/firebase_options.dart` and `android/app/google-services.json` are generated and git-ignored.
-After a fresh clone run once:
-```bash
+Keep real configuration values out of version control. Debug demo accounts are enabled only when `ENABLE_DEMO` is true; use `--dart-define=ENABLE_DEMO=false` to hide them.
+
+## Run with Firebase
+
+The project uses Firebase project `barbershop-7b59b` on the Spark plan. `lib/firebase_options.dart` and `android/app/google-services.json` are generated and ignored. After cloning, configure Firebase for the existing Android application ID `tn.gobarber.app` (do not create another Firebase project):
+
+```powershell
 dart pub global activate flutterfire_cli
 flutterfire configure --project=barbershop-7b59b --platforms=android,web --android-package-name=tn.gobarber.app
+flutter run --dart-define=USE_MOCK_DATA=false
 ```
-Firebase is initialized at startup (`lib/core/firebase/firebase_bootstrap.dart`). In debug builds the log shows
-`Firebase initialized: project=barbershop-7b59b` and a Firestore probe that must report
-`permission-denied` (rules locked). The app still runs on mock data until Phase 2.2.
 
-## Check
-```bash
+Firebase initialization is required for Firebase mode. If its configuration or initialization fails, the app presents unavailable errors instead of using mock data. Create Firestore and review `firestore.rules` and `firestore.indexes.json` before any deployment. The invitation collection-group query and appointment list queries require the composites recorded in `firestore.indexes.json`; local emulator tests do not publish or validate production indexes. The rules and indexes have not been deployed by this work.
+
+### First administrator and owner approval
+
+See [`docs/security-model.md`](docs/security-model.md) for the authority model. `platformAdmins/{uid}` is console-managed and is the only source of administrator authority. An owner applies in the app; a platform administrator approves the application through the app. The approval is a single atomic Firestore batch that creates the active shop/private owner profile and promotes the applicant. Owners can then manage public barbers/services and invite staff. The invitation is addressed to a verified email and acceptance atomically promotes the invitee and creates the employee membership.
+
+## Firebase Emulator Suite
+
+`firebase.json` configures Firestore on port `8185`, Auth on `9099`, and the Emulator UI. Security tests use the isolated demo project and Firestore emulator; they never target the production project:
+
+```powershell
+npm --prefix security-tests install
+firebase emulators:exec --config firebase.json --only firestore --project demo-gobarber "npm --prefix security-tests test"
+```
+
+The Flutter app is not automatically redirected to the emulators. Do not sign the app into production while expecting emulator data or emulator rule coverage.
+
+## Validation commands
+
+```powershell
+flutter pub get
+flutter gen-l10n
 flutter analyze
 flutter test
+npm --prefix security-tests install
+firebase emulators:exec --config firebase.json --only firestore --project demo-gobarber "npm --prefix security-tests test"
 flutter build apk --debug
 ```
 
-## Structure
-- `lib/core` config, errors, formatting (TND/date), theme, shared widgets, availability logic
-- `lib/models` plain data classes (no passwords anywhere)
-- `lib/data` repository interfaces + in-memory demo implementation (Firebase comes in Phase 2/3)
-- `lib/providers` one ChangeNotifier per concern (auth, catalog, appointments, locale)
-- `lib/features` screens per role
-- `lib/l10n` ARB translation files (fr, ar)
+Validate Firebase JSON files with PowerShell:
 
-## Authentication (Phase 2.2)
-Real Firebase e-mail/password sign-in, registration (customers only), password reset, e-mail verification
-reminder and persistent sessions. Passwords: 8+ characters with a letter and a digit. Every real account is a
-**customer** unless their `users/{uid}` profile says otherwise (Phase 2.3, below).
-
-## Profiles, roles and owner provisioning (Phase 2.3 / 2.4 / 2.5)
-
-Full model: [`docs/security-model.md`](docs/security-model.md). Summary (Firestore, Spark plan):
-
-- `platformAdmins/{uid}` the ONLY source of administrator power. Console-only; no client can write it.
-- `users/{uid}` name, email, `role` and `shopId` (UI hints), created by the app as **customer** only.
-- `ownerApplications/{uid}` one application per account (`pending` / `approved` / `rejected`, the last two terminal).
-- `shops/{shopId}` PUBLIC (name, city, status) and `shops/{shopId}/private/profile` (ownerId, phone).
-- `shops/{shopId}/employees/{uid}` explicit employee membership, created only by accepting an invitation.
-- `shops/{shopId}/invitations/{id}` employee invitations (owner invites an e-mail; valid 7 days; single use).
-
-Flow: "Vous gérez un salon ?" creates the account + a pending application (the user is still a
-customer and sees a status screen). A platform admin approves in the admin screen; ONE atomic
-batch writes the application, the public shop, the private profile and the user's owner role, and
-`firestore.rules` accepts it only if all four agree. The applicant taps "Actualiser le statut"
-(or signs in again) and lands in the owner app.
-
-**One-time setup (platform administrator, Firebase Console only)**
-
-1. Create Firestore in the console, then deploy the rules and indexes yourself after review:
-   `firebase deploy --only firestore:rules,firestore:indexes`
-2. Register your CEO account in the app (normal customer sign-up), and copy its **User UID**
-   (Console > Authentication > Users).
-3. Console > Firestore Database > **Start collection** `platformAdmins` > Document ID = that UID,
-   add any one field (for example `createdAt` of type timestamp) > Save. Do this BEFORE
-   deploying the Phase 2.5 rules, otherwise the CEO loses the admin screen.
-4. Sign out and in again. The app now shows the platform admin screen. A `users.role` of
-   `platformAdmin` (from the earlier setup instructions) is ignored and can stay or be reset to `customer`.
-
-To revoke administrator power, delete that `platformAdmins/{uid}` document.
-
-**Security tests** (Firebase Emulator Suite, disposable project `demo-gobarber`):
-
-```
-cd security-tests && npm install && cd ..
-firebase emulators:exec --only firestore --project demo-gobarber "npm --prefix security-tests test"
+```powershell
+Get-Content firebase.json -Raw | ConvertFrom-Json | Out-Null
+Get-Content firestore.indexes.json -Raw | ConvertFrom-Json | Out-Null
 ```
 
-**Employee invitations (Phase 2.6):** an owner taps the person-add icon, enters an e-mail and sends
-the invitation. The invitee (signed in with that VERIFIED e-mail) opens the envelope icon, accepts,
-and becomes an employee of that shop through one atomic batch. Deploy `firestore.indexes.json`
-together with the rules: the invitee lookup is a collection-group query that needs it.
-Removing or suspending an employee is not implemented yet (Phase 4).
+## Project layout
 
-## Demo mode (debug builds only)
-One-tap demo accounts appear on the login screen only in Flutter **debug** builds (`AppConfig.demoEnabled` is
-`kDebugMode && ENABLE_DEMO`, a compile-time constant, so release builds cannot enable it). Demo users have no
-Firebase identity and no password: they only see in-memory demo data and can never access real Firestore data.
-Disable them in debug with `--dart-define=ENABLE_DEMO=false`. Catalog and appointments are still in-memory until Phase 3.
+- `lib/core`: configuration, errors, formatting, theme, and shared widgets
+- `lib/models`: domain data classes
+- `lib/data`: repository interfaces and memory/Firebase implementations
+- `lib/providers`: Provider state holders
+- `lib/features`: customer, employee, owner, admin, and authentication screens
+- `lib/l10n`: French and Arabic localization resources
+- `firestore.rules`, `firestore.indexes.json`: backend authorization and query indexes
+- `security-tests`: Firestore Emulator rules tests
+
+## Deployment restrictions
+
+Review the rules/indexes and Firebase project before deploying. No Firebase rules, indexes, application build, or app release are deployed by this repository change. Booking remains disabled; the Firestore emulator tests intentionally verify that overlapping and non-overlapping client booking attempts are both rejected until atomic server-side reservation is implemented and verified.

@@ -45,14 +45,34 @@ class FirestoreIdentityStore implements IdentityStore {
         final s = await _user(uid).get();
         final m = s.data();
         if (m == null) return null;
+        final wireRole = m['role'];
+        final name = m['name'];
+        final email = m['email'];
+        if (wireRole is! String || !Role.values.any((role) => role.name == wireRole) ||
+            name is! String || name.trim().isEmpty || email is! String || email.trim().isEmpty) {
+          throw const AppException(ErrorCode.profileInvalid);
+        }
+        final role = roleFromWire(wireRole);
+        final shopId = m['shopId'];
+        if ((role == Role.owner || role == Role.employee) && (shopId is! String || shopId.isEmpty)) {
+          throw const AppException(ErrorCode.profileInvalid);
+        }
+        if (shopId != null && shopId is! String) throw const AppException(ErrorCode.profileInvalid);
         return UserProfile(
           uid: uid,
-          name: (m['name'] as String?) ?? '',
-          email: (m['email'] as String?) ?? '',
-          role: roleFromWire(m['role']),
-          shopId: m['shopId'] as String?,
+          name: name,
+          email: email,
+          role: role,
+          shopId: shopId as String?,
           languageCode: m['languageCode'] as String?,
+          barberId: m['barberId'] as String?,
         );
+      });
+
+  @override
+  Future<String?> employeeMembershipStatus(String uid, String shopId) => _guard(() async {
+        final snapshot = await _db.collection('shops').doc(shopId).collection('employees').doc(uid).get();
+        return snapshot.data()?['status'] as String?;
       });
 
   @override

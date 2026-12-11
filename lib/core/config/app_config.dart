@@ -8,8 +8,12 @@ class AppConfig {
 
   static const environment = String.fromEnvironment('APP_ENV', defaultValue: 'dev');
 
-  /// Catalog/appointment data still runs on in-memory demo data until Phase 3 (Firestore).
+  /// Select in-memory demo repositories instead of Firebase-backed catalog/appointment data.
   static const useMockData = bool.fromEnvironment('USE_MOCK_DATA', defaultValue: true);
+
+  /// Firebase booking stays off until server-enforced atomic slot reservation is implemented.
+  /// Firestore rules independently deny all client appointment creation.
+  static const firestoreBookingEnabled = false;
 
   /// One-tap demo accounts. `kDebugMode` is a compile-time constant, so in release/profile
   /// builds this is `false` and no define can switch it on.

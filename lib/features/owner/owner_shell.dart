@@ -65,10 +65,11 @@ class _OwnerState extends State<OwnerShell> {
   Future<void> add() async {
     final l = context.l10n;
     final cat = context.read<CatalogProvider>();
+    final shopId = context.read<AuthProvider>().user?.shopId;
     if (i == 1) {
       final v = await ask(context, l.newBarber, [l.fieldName, l.email, l.fieldSpecialty, l.fieldShop]);
       if (v == null) return;
-      await run(() => cat.addBarber(name: v[0], email: v[1], specialty: v[2], shop: v[3]));
+      await run(() => cat.addBarber(name: v[0], email: v[1], specialty: v[2], shop: v[3], shopId: shopId));
     } else {
       final v = await ask(context, l.newService, [l.fieldName, l.fieldMinutes, l.fieldPrice]);
       if (v == null) return;
@@ -77,7 +78,7 @@ class _OwnerState extends State<OwnerShell> {
         await run(() async => throw const AppException(ErrorCode.invalidInput));
         return;
       }
-      await run(() => cat.addService(name: v[0], minutes: minutes, priceMillimes: price));
+      await run(() => cat.addService(name: v[0], minutes: minutes, priceMillimes: price, shopId: shopId));
     }
   }
 
@@ -87,6 +88,7 @@ class _OwnerState extends State<OwnerShell> {
     final cat = context.watch<CatalogProvider>();
     final ap = context.watch<AppointmentProvider>();
     final auth = context.watch<AuthProvider>();
+    final currentUser = auth.user;
     String money(int v) => formatTnd(v, l.localeName);
     final live = ap.all.where((a) => a.status != Status.cancelled);
     final revenue = ap.all.where((a) => a.status == Status.completed).fold<int>(0, (a, x) => a + x.priceMillimes);
@@ -131,7 +133,7 @@ class _OwnerState extends State<OwnerShell> {
                 icon: const Icon(Icons.delete_outline, color: C.err),
                 onPressed: () => run(() async {
                       await cat.removeBarber(b);
-                      await ap.load();
+                      if (currentUser != null) await ap.load(currentUser);
                     })),
           ])),
       ]),

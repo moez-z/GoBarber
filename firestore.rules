@@ -56,6 +56,29 @@ service cloud.firestore {
         && get(/databases/$(database)/documents/shops/$(shopId)/private/profile).data.ownerId == request.auth.uid;
     }
 
+    function isActiveEmployeeOf(shopId) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/shops/$(shopId)/employees/$(request.auth.uid))
+        && get(/databases/$(database)/documents/shops/$(shopId)/employees/$(request.auth.uid)).data.status == 'active'
+        && exists(/databases/$(database)/documents/users/$(request.auth.uid))
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role == 'employee'
+        && get(/databases/$(database)/documents/users/$(request.auth.uid)).data.shopId == shopId;
+    }
+
+    function canReadAppointment(a) {
+      return signedIn() && (
+        a.customerId == request.auth.uid
+        || isPlatformAdmin()
+        || isOwnerOf(a.shopId)
+        || (a.employeeId == request.auth.uid && isActiveEmployeeOf(a.shopId))
+      );
+    }
+
+    function validAppointmentTransition(before, after) {
+      return (before == 'confirmed' && after in ['cancelled', 'checkedIn', 'completed'])
+        || (before == 'checkedIn' && after in ['cancelled', 'completed']);
+    }
+
     // ---------------------------------------- approval batch: cross-document checks
     // `app` is the application BEFORE the batch (resource.data of the application write).
     // Hub: the application update verifies shop, private profile and user (after the batch).
@@ -137,7 +160,8 @@ service cloud.firestore {
         && mem.status == 'active'
         && usr.role == 'employee'
         && usr.shopId == shopId
-        && usr.email == inv.email;
+        && usr.email == inv.email
+        && usr.get('barberId', null) == inv.get('barberId', null);
     }
 
     // Spoke: the membership is created only for a pending invitation accepted in the same batch,
@@ -155,7 +179,9 @@ service cloud.firestore {
         && request.time < before.createdAt + duration.value(7, 'd')
         && usr.role == 'employee'
         && usr.shopId == shopId
-        && usr.email == before.email;
+        && usr.email == before.email
+        && mem.get('barberId', null) == before.get('barberId', null)
+        && usr.get('barberId', null) == before.get('barberId', null);
     }
 
     // Spoke: the user becomes an employee only through a membership + invitation accepted in
@@ -164,6 +190,7 @@ service cloud.firestore {
       let mem = getAfter(/databases/$(database)/documents/shops/$(shopId)/employees/$(uid)).data;
       let before = get(/databases/$(database)/documents/shops/$(shopId)/invitations/$(mem.invitationId)).data;
       let after = getAfter(/databases/$(database)/documents/shops/$(shopId)/invitations/$(mem.invitationId)).data;
+      let usr = getAfter(/databases/$(database)/documents/users/$(uid)).data;
       return verifiedEmail()
         && mem.userId == uid
         && mem.status == 'active'
@@ -171,7 +198,8 @@ service cloud.firestore {
         && after.status == 'accepted'
         && after.acceptedBy == uid
         && before.shopId == shopId
-        && before.email == request.auth.token.email;
+        && before.email == request.auth.token.email
+        && usr.get('barberId', null) == before.get('barberId', null);
     }
 
     // ------------------------------------------------------------ platformAdmins/{uid}
@@ -219,7 +247,7 @@ service cloud.firestore {
       // Employee provisioning leg of the invitation-acceptance batch (the user, themselves):
       // customer -> employee of ONE shop, only together with an accepted invitation + membership.
       allow update: if isSelf(uid)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'shopId'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'shopId', 'barberId'])
         && resource.data.role == 'customer'
         && request.resource.data.role == 'employee'
         && request.resource.data.shopId is string
@@ -323,6 +351,74 @@ service cloud.firestore {
         allow update, delete: if false;
       }
 
+      // Public catalog documents contain only storefront information. Tenant scope is inherited
+      // from this path; all writes are limited to the verified owner of an active shop.
+      match /barbers/{barberId} {
+        allow read: if (get(/databases/$(database)/documents/shops/$(shopId)).data.status == 'active')
+          || isOwnerOf(shopId) || isPlatformAdmin();
+
+        allow create: if isOwnerOf(shopId)
+          && get(/databases/$(database)/documents/shops/$(shopId)).data.status == 'active'
+          && request.resource.data.keys().hasOnly(
+               ['name', 'specialty', 'active', 'rating', 'reviews', 'open', 'close', 'createdAt'])
+          && request.resource.data.keys().hasAll(
+               ['name', 'specialty', 'active', 'rating', 'reviews', 'open', 'close', 'createdAt'])
+          && validText(request.resource.data.name, 2, 80)
+          && validText(request.resource.data.specialty, 1, 80)
+          && request.resource.data.active == true
+          && request.resource.data.rating is number
+          && request.resource.data.reviews is int
+          && request.resource.data.open is int
+          && request.resource.data.close is int
+          && request.resource.data.open >= 0 && request.resource.data.close <= 24
+          && request.resource.data.open < request.resource.data.close
+          && request.resource.data.createdAt == request.time;
+
+        allow update: if isOwnerOf(shopId)
+          && get(/databases/$(database)/documents/shops/$(shopId)).data.status == 'active'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['active'])
+          && resource.data.active == true && request.resource.data.active == false;
+        allow delete: if false;
+      }
+
+      match /services/{serviceId} {
+        allow read: if (get(/databases/$(database)/documents/shops/$(shopId)).data.status == 'active')
+          || isOwnerOf(shopId) || isPlatformAdmin();
+
+        allow create: if isOwnerOf(shopId)
+          && get(/databases/$(database)/documents/shops/$(shopId)).data.status == 'active'
+          && request.resource.data.keys().hasOnly(
+               ['name', 'minutes', 'priceMillimes', 'desc', 'active', 'createdAt'])
+          && request.resource.data.keys().hasAll(
+               ['name', 'minutes', 'priceMillimes', 'desc', 'active', 'createdAt'])
+          && validText(request.resource.data.name, 2, 80)
+          && request.resource.data.minutes is int && request.resource.data.minutes > 0
+          && request.resource.data.priceMillimes is int && request.resource.data.priceMillimes >= 0
+          && request.resource.data.desc is string
+          && request.resource.data.active == true
+          && request.resource.data.createdAt == request.time;
+
+        allow update: if isOwnerOf(shopId)
+          && get(/databases/$(database)/documents/shops/$(shopId)).data.status == 'active'
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['active'])
+          && resource.data.active == true && request.resource.data.active == false;
+        allow delete: if false;
+      }
+
+      // Private staff e-mails are separated from public barber cards.
+      match /privateStaff/{staffId} {
+        allow read: if isOwnerOf(shopId) || isPlatformAdmin();
+        allow create: if isOwnerOf(shopId)
+          && get(/databases/$(database)/documents/shops/$(shopId)).data.status == 'active'
+          && request.resource.data.keys().hasOnly(['barberId', 'email', 'createdAt'])
+          && request.resource.data.keys().hasAll(['barberId', 'email', 'createdAt'])
+          && request.resource.data.barberId == staffId
+          && validInviteEmail(request.resource.data.email)
+          && request.resource.data.createdAt == request.time
+          && getAfter(/databases/$(database)/documents/shops/$(shopId)/barbers/$(staffId)).data.active == true;
+        allow update, delete: if false;
+      }
+
       // Explicit employee memberships. Privacy: an employee reads ONLY their own record
       // (also when suspended, so they can see their status), never a colleague's. The shop's
       // verified owner reads the whole roster; administrators read across shops.
@@ -334,12 +430,14 @@ service cloud.firestore {
           || isPlatformAdmin();
 
         allow create: if isSelf(empId)
-          && request.resource.data.keys().hasOnly(['userId', 'status', 'invitationId', 'createdAt'])
+          && request.resource.data.keys().hasOnly(['userId', 'status', 'invitationId', 'createdAt', 'barberId'])
           && request.resource.data.keys().hasAll(['userId', 'status', 'invitationId', 'createdAt'])
           && request.resource.data.userId == empId
           && request.resource.data.status == 'active'
           && request.resource.data.invitationId is string
           && request.resource.data.createdAt == request.time
+          && (request.resource.data.get('barberId', null) == null
+            || request.resource.data.get('barberId', null) is string)
           && memberSpokeOk(shopId, request.resource.data);
 
         allow update, delete: if false;
@@ -353,7 +451,7 @@ service cloud.firestore {
 
         allow create: if isOwnerOf(shopId)
           && get(/databases/$(database)/documents/shops/$(shopId)).data.status == 'active'
-          && request.resource.data.keys().hasOnly(['shopId', 'email', 'role', 'status', 'createdBy', 'createdAt'])
+          && request.resource.data.keys().hasOnly(['shopId', 'email', 'role', 'status', 'createdBy', 'createdAt', 'barberId'])
           && request.resource.data.keys().hasAll(['shopId', 'email', 'role', 'status', 'createdBy', 'createdAt'])
           && request.resource.data.shopId == shopId
           && request.resource.data.role == 'employee'
@@ -361,6 +459,9 @@ service cloud.firestore {
           && request.resource.data.createdBy == request.auth.uid
           && request.resource.data.createdAt == request.time
           && validInviteEmail(request.resource.data.email)
+          && (request.resource.data.get('barberId', null) == null
+            || (exists(/databases/$(database)/documents/shops/$(shopId)/privateStaff/$(request.resource.data.barberId))
+              && get(/databases/$(database)/documents/shops/$(shopId)/privateStaff/$(request.resource.data.barberId)).data.email == request.resource.data.email))
           && request.resource.data.email != request.auth.token.email;
 
         // Owner revokes a pending invitation.
@@ -393,6 +494,30 @@ service cloud.firestore {
     match /{path=**}/invitations/{inviteId} {
       allow read: if verifiedEmail()
         && resource.data.email == request.auth.token.email;
+    }
+
+    // Appointment documents carry customer-private details. A customer sees only their own;
+    // owners see their tenant; an employee sees only appointments assigned to their membership.
+    // Client creation is intentionally closed until a transaction-backed reservation design is
+    // implemented. Rules cannot safely validate arbitrary overlapping intervals on their own.
+    match /appointments/{appointmentId} {
+      allow get, list: if canReadAppointment(resource.data);
+
+      allow create: if false;
+
+      allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && validAppointmentTransition(resource.data.status, request.resource.data.status)
+        && (
+          (resource.data.customerId == request.auth.uid
+            && resource.data.status == 'confirmed'
+            && request.resource.data.status == 'cancelled')
+          || isPlatformAdmin()
+          || isOwnerOf(resource.data.shopId)
+          || (isActiveEmployeeOf(resource.data.shopId)
+            && resource.data.employeeId == request.auth.uid)
+        );
+
+      allow delete: if false;
     }
   }
 }

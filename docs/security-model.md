@@ -3,19 +3,20 @@
 The source of truth is `firestore.rules`. Screens that are hidden in the app are a convenience,
 never security. Tests: `security-tests/` (Firebase Emulator Suite, project `demo-gobarber`).
 
-## Who can do what (Phase 2.5)
+## Who can do what
 
 | Actor | Authority source | Can |
 |---|---|---|
-| Anonymous | none | read ACTIVE shop documents only (query with `status == 'active'`) |
+| Anonymous | none | read ACTIVE shop documents and active public barber/service catalogs only |
 | Customer | signed in, `users/{uid}` | create/read own profile, edit own name and language, submit ONE owner application, read own application |
-| Shop owner | `users/{uid}` says owner of `shopId` **and** `shops/{shopId}/private/profile.ownerId == uid` | everything a customer can; read their own shop even if suspended; edit own shop's public name/city (never status); read own shop's private profile and the whole employee roster; invite employees by e-mail and revoke pending invitations (active shops only) |
-| Employee | explicit `shops/{shopId}/employees/{uid}` membership document, created only by accepting an invitation | read ONLY their own membership document (also when suspended, to see their status). Never a colleague's. No other data access yet |
+| Shop owner | `users/{uid}` says owner of `shopId` **and** `shops/{shopId}/private/profile.ownerId == uid` | read their own shop even if suspended; edit own shop's public name/city; manage that active shop's public barber/service catalog; read its private employee roster; invite employees and revoke pending invitations |
+| Employee | explicit active `shops/{shopId}/employees/{uid}` membership plus matching employee user profile | read their own membership and appointments assigned to themselves in their shop; no colleague membership access |
 | Platform administrator | existence of `platformAdmins/{uid}` | read users, applications, private profiles, every shop (active or suspended) and employee records across shops; review applications; suspend/reactivate shops |
 
 `users.role` and `users.shopId` are **UI/navigation hints** read by the Flutter app to choose a
 screen. The rules never grant platform-admin power from them, and owner power additionally needs
-the private profile to agree. Employee power needs the membership document.
+the private profile to agree. Employee power needs an active membership document and matching
+employee role/shop profile.
 
 ## Platform administrators
 
@@ -34,6 +35,10 @@ shops/{shopId}                         PUBLIC: name, city, status ('active' | 's
 shops/{shopId}/private/profile         PRIVATE: ownerId, applicationUid, phone, createdAt
 shops/{shopId}/employees/{uid}         membership: userId, status, invitationId, createdAt (created only by invitation acceptance)
 shops/{shopId}/invitations/{id}         email, role ('employee'), status, createdBy, createdAt (server time)
+shops/{shopId}/barbers/{barberId}      PUBLIC active barber profile; no email address
+shops/{shopId}/services/{serviceId}    PUBLIC active service name, duration and price
+shops/{shopId}/privateStaff/{staffId}  PRIVATE owner-only email-to-barber mapping
+appointments/{appointmentId}            private booking record; customer, owner, assigned employee, or admin reads
 ```
 
 ## Shop status values and visibility
@@ -99,28 +104,33 @@ themselves an employee by editing their own role; only plain customers can accep
 employees and admins cannot), so a person belongs to **one shop** for now; memberships cannot be
 updated or deleted by any client yet (suspending/removing employees arrives with Phase 4).
 
-## Pattern for Phase 3 and later (planned, NOT implemented yet)
+## Catalog and appointments
 
-* **Tenant data lives under the shop**: `shops/{shopId}/services/...`, `.../schedules/...`.
-  Top-level collections shared across shops (e.g. `appointments`) carry a `shopId` field and rules
-  compare it with the caller's verified membership, never with a client-supplied value alone.
-* **Check membership with helpers**: `isOwnerOf(shopId)` exists today. An `isActiveEmployeeOf(shopId)`
-  helper (membership document with `status == 'active'`) will be added together with the first
-  employee-accessible data; it is deliberately absent now. Add a field-level whitelist
-  (`affectedKeys().hasOnly([...])`) for each role.
-* **Customers** read/write only documents whose `customerId == request.auth.uid`; they never read
-  other customers' data. Public marketplace documents hold no private fields.
-* **Employee membership** is created by the invitation-acceptance batch (Phase 2.6). Employee-facing
-  data should check the membership document, not `users.role`.
-* **Anything that needs a server secret** (payments, push notifications) needs Cloud Functions,
-  i.e. the Blaze plan. The Spark plan cannot enforce it.
+* Active public catalogs are nested under `shops/{shopId}`. Owner writes are shop-scoped and
+  deactivation is a soft update; public barber records never contain email addresses. The owner's
+  email-to-barber mapping is kept under `privateStaff`.
+* Appointment reads are scoped by the authenticated customer's uid, verified shop owner, assigned
+  active employee membership, or platform-admin authority. Clients can only update status using
+  allowed transitions. Appointment creation and deletion are denied.
+* **Booking is intentionally disabled.** Firestore rules cannot safely prevent arbitrary overlapping
+  time intervals by checking existing documents, and the app has no trusted transaction-backed
+  reservation service. Both Firebase repository and rules deny customer booking. A read-then-write
+  availability check is not safe against concurrent requests. Do not enable booking until a
+  server-authoritative atomic slot reservation is designed and concurrency-tested.
+* Appointment indexes are listed in `firestore.indexes.json`. Emulator rules tests validate
+  authorization behavior, not production index deployment.
+* Features still not implemented include employee suspension/removal, trusted atomic booking,
+  schedule management, payments, and push notifications. Features needing server secrets or
+  trusted coordination require a server-side component (Cloud Functions would require Blaze).
 
 ## Running the security tests
 
 ```
-cd security-tests && npm install && cd ..
-firebase emulators:exec --only firestore --project demo-gobarber "npm --prefix security-tests test"
+npm --prefix security-tests install
+firebase emulators:exec --config firebase.json --only firestore --project demo-gobarber "npm --prefix security-tests test"
 ```
 
-Requires the Firebase CLI and a Java runtime (the CLI downloads the Firestore emulator on first
-use). Nothing here touches the real project.
+`firebase.json` uses Firestore port 8185, Auth port 9099, and the Emulator UI. Requires Firebase
+CLI and Java (first run downloads the Firestore emulator). Tests use only `demo-gobarber`; they do
+not deploy rules/indexes or touch production data. The Flutter app itself is not redirected to the
+emulator automatically.

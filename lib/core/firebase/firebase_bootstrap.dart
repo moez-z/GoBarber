@@ -33,8 +33,10 @@ Future<bool> bootstrapFirebase() async {
     }
     return true;
   } on UnsupportedError catch (e) {
-    if (!AppConfig.useMockData) rethrow;
-    debugPrint('Firebase not available on this platform, continuing in mock mode: ${e.message}');
+    debugPrint('Firebase is not available on this platform: ${e.message}');
+    return false;
+  } catch (e) {
+    debugPrint('Firebase initialization failed: $e');
     return false;
   }
 }

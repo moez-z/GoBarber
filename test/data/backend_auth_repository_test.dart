@@ -1,6 +1,8 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gobarber/core/errors/app_exception.dart';
 import 'package:gobarber/data/auth/backend_auth_repository.dart';
+import 'package:gobarber/data/identity/identity_store.dart';
+import 'package:gobarber/data/memory/memory_identity_store.dart';
 import 'package:gobarber/models/user.dart';
 import '../support/fake_auth_backend.dart';
 
@@ -81,6 +83,47 @@ void main() {
       await repo.signIn('ali@example.com', 'Passw0rd1');
       final restarted = BackendAuthRepository(backend); // new repository, same persisted session
       expect((await restarted.authStateChanges().first)?.email, 'ali@example.com');
+    });
+  });
+
+  group('Firebase identity role loading', () {
+    test('an employee without an active membership gets a specific error, not customer fallback', () async {
+      backend.seed(email: 'staff@example.com', password: 'Passw0rd1', verified: true);
+      final identity = MemoryIdentityStore()
+        ..seedProfile(const UserProfile(
+          uid: 'uid-1', name: 'Staff', email: 'staff@example.com', role: Role.employee, shopId: 'shop-1',
+        ));
+      final authenticated = BackendAuthRepository(backend, identity);
+
+      await expectLater(
+        authenticated.signIn('staff@example.com', 'Passw0rd1'),
+        failsWith(ErrorCode.employeeMembershipMissing),
+      );
+    });
+
+    test('an employee with active membership loads as employee', () async {
+      backend.seed(email: 'staff@example.com', password: 'Passw0rd1', verified: true);
+      final identity = MemoryIdentityStore()
+        ..seedProfile(const UserProfile(
+          uid: 'uid-1', name: 'Staff', email: 'staff@example.com', role: Role.employee, shopId: 'shop-1',
+        ));
+      identity.employees['shop-1'] = {'uid-1': 'active'};
+      final authenticated = BackendAuthRepository(backend, identity);
+
+      final user = await authenticated.signIn('staff@example.com', 'Passw0rd1');
+      expect(user.role, Role.employee);
+      expect(user.shopId, 'shop-1');
+    });
+
+    test('a missing Firestore user profile is not silently downgraded to customer', () async {
+      backend.seed(email: 'missing@example.com', password: 'Passw0rd1', verified: true);
+      await backend.signIn('missing@example.com', 'Passw0rd1');
+      final authenticated = BackendAuthRepository(backend, MemoryIdentityStore());
+
+      await expectLater(
+        authenticated.authStateChanges().first,
+        failsWith(ErrorCode.profileMissing),
+      );
     });
   });
 

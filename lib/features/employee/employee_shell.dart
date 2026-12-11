@@ -8,7 +8,6 @@ import 'package:gobarber/core/widgets/ui.dart';
 import 'package:gobarber/models/appointment.dart';
 import 'package:gobarber/providers/appointment_provider.dart';
 import 'package:gobarber/providers/auth_provider.dart';
-import 'package:gobarber/providers/catalog_provider.dart';
 
 /// Employee / barber: their own daily schedule.
 class EmployeeShell extends StatefulWidget {
@@ -25,14 +24,8 @@ class _EmployeeShellState extends State<EmployeeShell> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final me = context.watch<AuthProvider>().user!;
-    final b = context.watch<CatalogProvider>().barberForUser(me.id);
     final ap = context.watch<AppointmentProvider>();
-    if (b == null) {
-      return Scaffold(
-          appBar: bar(context, l.mySchedule),
-          body: Center(child: Text(l.noBarberProfile, style: muted)));
-    }
-    final list = ap.forBarberDay(b.id, day);
+    final list = ap.forEmployeeDay(me.id, day);
     final total = list.fold<int>(0, (a, x) => a + x.priceMillimes);
     final next = list
         .where((a) => a.status == Status.confirmed || a.status == Status.checkedIn)
@@ -48,7 +41,6 @@ class _EmployeeShellState extends State<EmployeeShell> {
                   child: Column(children: [
                 Text(fmtDate('EEEE d MMMM', day, l.localeName),
                     style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-                Text(b.name, style: muted),
               ])),
               IconButton(icon: Icon(chevronForward(context)), onPressed: () => shift(1)),
             ]),
@@ -57,8 +49,6 @@ class _EmployeeShellState extends State<EmployeeShell> {
           stat(l.statBooked, l.nClients(list.length)),
           const SizedBox(width: 8),
           stat(l.statEstDaily, money(total)),
-          const SizedBox(width: 8),
-          stat(l.statOpenings, '${ap.slots(b, day, 30).length}'),
         ]),
         if (next != null)
           box(

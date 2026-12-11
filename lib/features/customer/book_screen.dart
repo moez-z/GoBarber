@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:gobarber/core/errors/app_exception.dart';
+import 'package:gobarber/core/config/app_config.dart';
 import 'package:gobarber/core/format/date_format.dart';
 import 'package:gobarber/core/format/money.dart';
 import 'package:gobarber/core/l10n_ext.dart';
@@ -73,14 +74,16 @@ class _BookState extends State<BookScreen> {
     final cat = context.watch<CatalogProvider>();
     final ap = context.watch<AppointmentProvider>();
     final b = widget.barber;
-    svc ??= cat.services.isEmpty ? null : cat.services.first;
+    final bookingEnabled = AppConfig.useMockData || AppConfig.firestoreBookingEnabled;
+    final shopServices = cat.servicesForShop(b.shopId);
+    svc ??= shopServices.isEmpty ? null : shopServices.first;
     final free = svc == null ? <DateTime>[] : ap.slots(b, day, svc!.minutes);
     final n = DateTime.now();
     return Scaffold(
       appBar: AppBar(title: Text(b.name)),
       body: ListView(padding: const EdgeInsets.symmetric(horizontal: 16), children: [
         step(1, l.selectService),
-        for (final v in cat.services)
+        for (final v in shopServices)
           box(
               Row(children: [
                 Expanded(
@@ -123,6 +126,7 @@ class _BookState extends State<BookScreen> {
           ),
         ),
         step(3, l.availableTime),
+        if (!bookingEnabled) Text(l.bookingUnavailable, style: const TextStyle(color: C.err)),
         if (free.isEmpty)
           Text(l.noOpenings, style: muted)
         else
@@ -144,10 +148,12 @@ class _BookState extends State<BookScreen> {
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: ElevatedButton(
-            onPressed: slot == null || svc == null || saving ? null : confirm,
+            onPressed: !bookingEnabled || slot == null || svc == null || saving ? null : confirm,
             child: Text(slot == null || svc == null
                 ? l.pickATime
-                : l.confirmBooking(formatTnd(svc!.priceMillimes, l.localeName), whenLabel(l, slot!))),
+                : !bookingEnabled
+                    ? l.bookingUnavailable
+                    : l.confirmBooking(formatTnd(svc!.priceMillimes, l.localeName), whenLabel(l, slot!))),
           ),
         ),
       ),

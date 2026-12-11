@@ -902,6 +902,30 @@ abstract class AppLocalizations {
   /// **'Action non autorisée pour ce compte.'**
   String get errPermissionDenied;
 
+  /// No description provided for @errProfileMissing.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le profil de ce compte est introuvable. Vérifiez la configuration du compte.'**
+  String get errProfileMissing;
+
+  /// No description provided for @errProfileInvalid.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le profil de ce compte est incomplet ou invalide.'**
+  String get errProfileInvalid;
+
+  /// No description provided for @errEmployeeMembershipMissing.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune adhésion employé active n’a été trouvée pour ce salon.'**
+  String get errEmployeeMembershipMissing;
+
+  /// No description provided for @errEmployeeMembershipInactive.
+  ///
+  /// In fr, this message translates to:
+  /// **'L’adhésion employé pour ce salon n’est plus active.'**
+  String get errEmployeeMembershipInactive;
+
   /// No description provided for @errAlreadyApplied.
   ///
   /// In fr, this message translates to:
@@ -997,6 +1021,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Vérifiez d’abord votre e-mail pour voir et accepter vos invitations.'**
   String get inviteVerifyFirst;
+
+  /// No description provided for @bookingUnavailable.
+  ///
+  /// In fr, this message translates to:
+  /// **'La réservation en ligne est temporairement désactivée.'**
+  String get bookingUnavailable;
 
   /// No description provided for @errInvitationUnavailable.
   ///

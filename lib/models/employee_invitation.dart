@@ -18,6 +18,7 @@ class EmployeeInvitation {
     required this.createdAt,
     this.status = InvitationStatus.pending,
     this.shopName = '',
+    this.barberId,
   });
 
   static const validity = Duration(days: 7);
@@ -26,6 +27,8 @@ class EmployeeInvitation {
 
   /// Public name of the shop (looked up for the invitee's screen; empty if unknown).
   final String shopName;
+  /// Optional catalog profile this invitee will operate when their address matches a barber.
+  final String? barberId;
   final InvitationStatus status;
   final DateTime createdAt;
 
@@ -42,5 +45,6 @@ class EmployeeInvitation {
         createdAt: createdAt,
         status: status ?? this.status,
         shopName: shopName ?? this.shopName,
+        barberId: barberId,
       );
 }

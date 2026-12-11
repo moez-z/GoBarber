@@ -462,6 +462,22 @@ class AppLocalizationsFr extends AppLocalizations {
   String get errPermissionDenied => 'Action non autorisée pour ce compte.';
 
   @override
+  String get errProfileMissing =>
+      'Le profil de ce compte est introuvable. Vérifiez la configuration du compte.';
+
+  @override
+  String get errProfileInvalid =>
+      'Le profil de ce compte est incomplet ou invalide.';
+
+  @override
+  String get errEmployeeMembershipMissing =>
+      'Aucune adhésion employé active n’a été trouvée pour ce salon.';
+
+  @override
+  String get errEmployeeMembershipInactive =>
+      'L’adhésion employé pour ce salon n’est plus active.';
+
+  @override
   String get errAlreadyApplied => 'Une demande existe déjà pour ce compte.';
 
   @override
@@ -509,6 +525,10 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get inviteVerifyFirst =>
       'Vérifiez d’abord votre e-mail pour voir et accepter vos invitations.';
+
+  @override
+  String get bookingUnavailable =>
+      'La réservation en ligne est temporairement désactivée.';
 
   @override
   String get errInvitationUnavailable =>

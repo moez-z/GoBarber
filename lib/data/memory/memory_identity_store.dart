@@ -29,12 +29,18 @@ class MemoryIdentityStore implements IdentityStore {
 
   /// Mirrors the invitation-acceptance batch: membership + customer -> employee promotion.
   /// Refuses anyone who is not a plain customer (one shop per person).
-  void promoteToEmployee(String uid, String shopId) {
+  void promoteToEmployee(String uid, String shopId, {String? barberId}) {
     final p = profiles[uid];
     if (p == null || p.role != Role.customer) throw const AppException(ErrorCode.permissionDenied);
     employees.putIfAbsent(shopId, () => {})[uid] = 'active';
     profiles[uid] = UserProfile(
-        uid: p.uid, name: p.name, email: p.email, role: Role.employee, shopId: shopId, languageCode: p.languageCode);
+        uid: p.uid,
+        name: p.name,
+        email: p.email,
+        role: Role.employee,
+        shopId: shopId,
+        languageCode: p.languageCode,
+        barberId: barberId);
   }
 
   /// Test helper: how the CEO is bootstrapped (a `platformAdmins/{uid}` document in the console).
@@ -50,6 +56,12 @@ class MemoryIdentityStore implements IdentityStore {
   Future<UserProfile?> profile(String uid) async {
     _check();
     return profiles[uid];
+  }
+
+  @override
+  Future<String?> employeeMembershipStatus(String uid, String shopId) async {
+    _check();
+    return employees[shopId]?[uid];
   }
 
   @override
