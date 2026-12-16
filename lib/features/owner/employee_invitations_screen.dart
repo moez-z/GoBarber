@@ -18,6 +18,7 @@ class EmployeeInvitationsScreen extends StatefulWidget {
 
 class _EmployeeInvitationsState extends State<EmployeeInvitationsScreen> {
   final email = TextEditingController();
+  EmployeeType employeeType = EmployeeType.barber;
 
   String? get shopId => context.read<AuthProvider>().user?.shopId;
 
@@ -26,7 +27,8 @@ class _EmployeeInvitationsState extends State<EmployeeInvitationsScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final id = shopId;
-      if (mounted && id != null) context.read<InvitationProvider>().loadShop(id);
+      if (mounted && id != null)
+        context.read<InvitationProvider>().loadShop(id);
     });
   }
 
@@ -43,7 +45,12 @@ class _EmployeeInvitationsState extends State<EmployeeInvitationsScreen> {
     final l = context.l10n;
     final m = ScaffoldMessenger.of(context);
     final p = context.read<InvitationProvider>();
-    final ok = await p.invite(shopId: id, email: email.text, ownerUid: user.id, ownerEmail: user.email);
+    final ok = await p.invite(
+        shopId: id,
+        email: email.text,
+        ownerUid: user.id,
+        ownerEmail: user.email,
+        employeeType: employeeType);
     if (!mounted) return;
     if (ok) {
       email.clear();
@@ -61,7 +68,8 @@ class _EmployeeInvitationsState extends State<EmployeeInvitationsScreen> {
     String label(EmployeeInvitation i) => switch (i.status) {
           InvitationStatus.accepted => l.invStatusAccepted,
           InvitationStatus.revoked => l.invStatusRevoked,
-          InvitationStatus.pending => i.isExpired(now) ? l.invStatusExpired : l.invStatusPending,
+          InvitationStatus.pending =>
+            i.isExpired(now) ? l.invStatusExpired : l.invStatusPending,
         };
     Color color(EmployeeInvitation i) => switch (i.status) {
           InvitationStatus.accepted => C.ok,
@@ -72,7 +80,10 @@ class _EmployeeInvitationsState extends State<EmployeeInvitationsScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(l.inviteEmployeeTitle)),
       body: id == null
-          ? Center(child: Padding(padding: const EdgeInsets.all(32), child: Text(l.inviteNoShop, style: muted)))
+          ? Center(
+              child: Padding(
+                  padding: const EdgeInsets.all(32),
+                  child: Text(l.inviteNoShop, style: muted)))
           : ListView(padding: const EdgeInsets.all(16), children: [
               TextField(
                   controller: email,
@@ -80,12 +91,32 @@ class _EmployeeInvitationsState extends State<EmployeeInvitationsScreen> {
                   autocorrect: false,
                   textDirection: TextDirection.ltr,
                   decoration: InputDecoration(hintText: l.inviteEmailHint)),
+              const SizedBox(height: 12),
+              DropdownButtonFormField<EmployeeType>(
+                initialValue: employeeType,
+                decoration: InputDecoration(labelText: l.inviteEmployeeType),
+                items: [
+                  DropdownMenuItem(
+                      value: EmployeeType.barber,
+                      child: Text(l.employeeTypeBarber)),
+                  DropdownMenuItem(
+                      value: EmployeeType.nonBarber,
+                      child: Text(l.employeeTypeNonBarber)),
+                ],
+                onChanged: p.busy
+                    ? null
+                    : (value) {
+                        if (value != null) setState(() => employeeType = value);
+                      },
+              ),
               if (p.error != null)
                 Padding(
                     padding: const EdgeInsets.only(top: 8),
-                    child: Text(errorText(l, p.error!), style: const TextStyle(color: C.err))),
+                    child: Text(errorText(l, p.error!),
+                        style: const TextStyle(color: C.err))),
               const SizedBox(height: 12),
-              ElevatedButton(onPressed: p.busy ? null : send, child: Text(l.inviteSend)),
+              ElevatedButton(
+                  onPressed: p.busy ? null : send, child: Text(l.inviteSend)),
               const SizedBox(height: 20),
               if (p.loading && p.shopInvitations.isEmpty)
                 const Center(child: CircularProgressIndicator())
@@ -94,14 +125,22 @@ class _EmployeeInvitationsState extends State<EmployeeInvitationsScreen> {
               for (final i in p.shopInvitations)
                 box(Row(children: [
                   Expanded(
-                      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                    Text(i.email, textDirection: TextDirection.ltr, style: const TextStyle(fontWeight: FontWeight.w600)),
-                    Text(fmtDate('d MMM yyyy', i.createdAt, l.localeName), style: muted),
-                  ])),
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                        Text(i.email,
+                            textDirection: TextDirection.ltr,
+                            style:
+                                const TextStyle(fontWeight: FontWeight.w600)),
+                        Text(fmtDate('d MMM yyyy', i.createdAt, l.localeName),
+                            style: muted),
+                      ])),
                   pill(label(i), color(i)),
                   if (i.isUsable(now))
                     TextButton(
-                        onPressed: p.busy ? null : () => p.revoke(shopId: id, invitationId: i.id),
+                        onPressed: p.busy
+                            ? null
+                            : () => p.revoke(shopId: id, invitationId: i.id),
                         child: Text(l.inviteRevoke)),
                 ])),
             ]),

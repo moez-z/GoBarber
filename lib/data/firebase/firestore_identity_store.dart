@@ -12,11 +12,14 @@ import 'package:gobarber/models/user.dart';
 ///   shops/{shopId}/private/profile   ownerId, applicationUid, phone (owner + admin only)
 /// Authorization lives in firestore.rules; this class only reads/writes and maps errors.
 class FirestoreIdentityStore implements IdentityStore {
-  FirestoreIdentityStore([FirebaseFirestore? db]) : _db = db ?? FirebaseFirestore.instance;
+  FirestoreIdentityStore([FirebaseFirestore? db])
+      : _db = db ?? FirebaseFirestore.instance;
   final FirebaseFirestore _db;
 
-  DocumentReference<Map<String, dynamic>> _user(String uid) => _db.collection('users').doc(uid);
-  DocumentReference<Map<String, dynamic>> _app(String uid) => _db.collection('ownerApplications').doc(uid);
+  DocumentReference<Map<String, dynamic>> _user(String uid) =>
+      _db.collection('users').doc(uid);
+  DocumentReference<Map<String, dynamic>> _app(String uid) =>
+      _db.collection('ownerApplications').doc(uid);
 
   static ErrorCode mapCode(String code) => switch (code) {
         'permission-denied' || 'unauthenticated' => ErrorCode.permissionDenied,
@@ -48,16 +51,22 @@ class FirestoreIdentityStore implements IdentityStore {
         final wireRole = m['role'];
         final name = m['name'];
         final email = m['email'];
-        if (wireRole is! String || !Role.values.any((role) => role.name == wireRole) ||
-            name is! String || name.trim().isEmpty || email is! String || email.trim().isEmpty) {
+        if (wireRole is! String ||
+            !Role.values.any((role) => role.name == wireRole) ||
+            name is! String ||
+            name.trim().isEmpty ||
+            email is! String ||
+            email.trim().isEmpty) {
           throw const AppException(ErrorCode.profileInvalid);
         }
         final role = roleFromWire(wireRole);
         final shopId = m['shopId'];
-        if ((role == Role.owner || role == Role.employee) && (shopId is! String || shopId.isEmpty)) {
+        if ((role == Role.owner || role == Role.employee) &&
+            (shopId is! String || shopId.isEmpty)) {
           throw const AppException(ErrorCode.profileInvalid);
         }
-        if (shopId != null && shopId is! String) throw const AppException(ErrorCode.profileInvalid);
+        if (shopId != null && shopId is! String)
+          throw const AppException(ErrorCode.profileInvalid);
         return UserProfile(
           uid: uid,
           name: name,
@@ -70,8 +79,14 @@ class FirestoreIdentityStore implements IdentityStore {
       });
 
   @override
-  Future<String?> employeeMembershipStatus(String uid, String shopId) => _guard(() async {
-        final snapshot = await _db.collection('shops').doc(shopId).collection('employees').doc(uid).get();
+  Future<String?> employeeMembershipStatus(String uid, String shopId) =>
+      _guard(() async {
+        final snapshot = await _db
+            .collection('shops')
+            .doc(shopId)
+            .collection('employees')
+            .doc(uid)
+            .get();
         return snapshot.data()?['status'] as String?;
       });
 
@@ -104,8 +119,10 @@ class FirestoreIdentityStore implements IdentityStore {
         // a previous (e.g. rejected) application. The rules also forbid updates by the applicant.
         await _db.runTransaction((tx) async {
           final ref = _app(a.uid);
-          if ((await tx.get(ref)).exists) throw const AppException(ErrorCode.alreadyApplied);
-          tx.set(ref, {...a.toSubmitMap(), 'createdAt': FieldValue.serverTimestamp()});
+          if ((await tx.get(ref)).exists)
+            throw const AppException(ErrorCode.alreadyApplied);
+          tx.set(ref,
+              {...a.toSubmitMap(), 'createdAt': FieldValue.serverTimestamp()});
         });
       });
 
@@ -115,11 +132,15 @@ class FirestoreIdentityStore implements IdentityStore {
             .collection('ownerApplications')
             .where('status', isEqualTo: ApplicationStatus.pending.name)
             .get();
-        return [for (final d in q.docs) OwnerApplication.fromMap(d.id, d.data())];
+        return [
+          for (final d in q.docs) OwnerApplication.fromMap(d.id, d.data())
+        ];
       });
 
   @override
-  Future<String> approveApplication(String uid, {required String reviewerUid}) => _guard(() async {
+  Future<String> approveApplication(String uid,
+          {required String reviewerUid}) =>
+      _guard(() async {
         final shop = _db.collection('shops').doc();
         final appSnap = await _app(uid).get();
         final a = appSnap.data();
@@ -154,9 +175,10 @@ class FirestoreIdentityStore implements IdentityStore {
       });
 
   @override
-  Future<void> rejectApplication(String uid, {required String reviewerUid}) => _guard(() => _app(uid).update({
-        'status': ApplicationStatus.rejected.name,
-        'reviewedBy': reviewerUid,
-        'reviewedAt': FieldValue.serverTimestamp(),
-      }));
+  Future<void> rejectApplication(String uid, {required String reviewerUid}) =>
+      _guard(() => _app(uid).update({
+            'status': ApplicationStatus.rejected.name,
+            'reviewedBy': reviewerUid,
+            'reviewedAt': FieldValue.serverTimestamp(),
+          }));
 }

@@ -15,17 +15,58 @@ class MemoryDb {
   MemoryDb() {
     users.addAll(demoUsers);
     barbers.addAll(const [
-      Barber(id: 'b1', userId: 'u2', name: 'Marcus Vance', specialty: 'Fade', shop: 'Downtown Barber Co.', rating: 4.9, reviews: 184),
-      Barber(id: 'b2', userId: 'u3', name: 'Devon Taylor', specialty: 'Barbier maître', shop: 'Atelier Blades', rating: 5.0, reviews: 312),
+      Barber(
+          id: 'b1',
+          userId: 'u2',
+          name: 'Marcus Vance',
+          specialty: 'Fade',
+          shop: 'Downtown Barber Co.',
+          shopId: 'demo-downtown',
+          rating: 4.9,
+          reviews: 184),
+      Barber(
+          id: 'b2',
+          userId: 'u3',
+          name: 'Devon Taylor',
+          specialty: 'Barbier maître',
+          shop: 'Atelier Blades',
+          shopId: 'demo-atelier',
+          rating: 5.0,
+          reviews: 312),
     ]);
     services.addAll(const [
-      Service(id: 's1', name: 'Coupe & coiffage', minutes: 40, priceMillimes: 35000, desc: 'Consultation incluse'),
-      Service(id: 's2', name: 'Barbe & taille', minutes: 25, priceMillimes: 20000, desc: 'Serviette chaude et finition au rasoir'),
-      Service(id: 's3', name: 'Coupe + barbe', minutes: 60, priceMillimes: 50000, desc: 'Soin signature complet'),
-      Service(id: 's4', name: 'Contours express', minutes: 15, priceMillimes: 18000, desc: 'Contours et nuque'),
+      Service(
+          id: 's1',
+          name: 'Coupe & coiffage',
+          minutes: 40,
+          priceMillimes: 35000,
+          desc: 'Consultation incluse',
+          shopId: 'demo-downtown'),
+      Service(
+          id: 's2',
+          name: 'Barbe & taille',
+          minutes: 25,
+          priceMillimes: 20000,
+          desc: 'Serviette chaude et finition au rasoir',
+          shopId: 'demo-atelier'),
+      Service(
+          id: 's3',
+          name: 'Coupe + barbe',
+          minutes: 60,
+          priceMillimes: 50000,
+          desc: 'Soin signature complet',
+          shopId: 'demo-downtown'),
+      Service(
+          id: 's4',
+          name: 'Contours express',
+          minutes: 15,
+          priceMillimes: 18000,
+          desc: 'Contours et nuque',
+          shopId: 'demo-atelier'),
     ]);
     final t = DateTime.now(), d = DateTime(t.year, t.month, t.day);
-    _seed(barbers[0], services[0], d.add(const Duration(hours: 14, minutes: 30)));
+    _seed(
+        barbers[0], services[0], d.add(const Duration(hours: 14, minutes: 30)));
     _seed(barbers[0], services[2], d.add(const Duration(hours: 16)));
     _seed(barbers[1], services[1], d.add(const Duration(hours: 11)));
   }
@@ -38,9 +79,17 @@ class MemoryDb {
   final appointments = <Appointment>[];
 
   void _seed(Barber b, Service s, DateTime at) => appointments.add(Appointment(
-      id: nextId(), customerId: 'u4', customerName: 'Alex Wright', barberId: b.id,
-      barberName: b.name, serviceId: s.id, serviceName: s.name, start: at,
-      minutes: s.minutes, priceMillimes: s.priceMillimes, employeeId: b.userId));
+      id: nextId(),
+      customerId: 'u4',
+      customerName: 'Alex Wright',
+      barberId: b.id,
+      barberName: b.name,
+      serviceId: s.id,
+      serviceName: s.name,
+      start: at,
+      minutes: s.minutes,
+      priceMillimes: s.priceMillimes,
+      employeeId: b.userId));
 }
 
 class MemoryCatalogRepository implements CatalogRepository {
@@ -68,13 +117,21 @@ class MemoryCatalogRepository implements CatalogRepository {
     String? shopId,
   }) async {
     final e = email.trim().toLowerCase();
-    if (name.trim().isEmpty || !_emailRe.hasMatch(e) || _db.users.any((u) => u.email == e)) {
+    if (name.trim().isEmpty ||
+        !_emailRe.hasMatch(e) ||
+        _db.users.any((u) => u.email == e)) {
       throw const AppException(ErrorCode.invalidInput);
     }
-    final user = AppUser(id: _db.nextId(), name: name.trim(), email: e, role: Role.employee);
+    final user = AppUser(
+        id: _db.nextId(), name: name.trim(), email: e, role: Role.employee);
     _db.users.add(user);
-    final b = Barber(id: _db.nextId(), userId: user.id, name: user.name,
-        specialty: specialty.trim(), shop: shop.trim(), shopId: shopId ?? '');
+    final b = Barber(
+        id: _db.nextId(),
+        userId: user.id,
+        name: user.name,
+        specialty: specialty.trim(),
+        shop: shop.trim(),
+        shopId: shopId ?? '');
     _db.barbers.add(b);
     return b;
   }
@@ -82,14 +139,18 @@ class MemoryCatalogRepository implements CatalogRepository {
   /// Removing a barber keeps appointment history; upcoming active appointments are cancelled.
   @override
   Future<void> removeBarber(String id, {String? shopId}) async {
-    final matches = _db.barbers.where((b) => b.id == id &&
-        (shopId == null || b.shopId.isEmpty || b.shopId == shopId)).toList();
+    final matches = _db.barbers
+        .where((b) =>
+            b.id == id &&
+            (shopId == null || b.shopId.isEmpty || b.shopId == shopId))
+        .toList();
     if (matches.isEmpty) return;
     _db.barbers.remove(matches.first);
     _db.users.removeWhere((u) => u.id == matches.first.userId);
     final now = DateTime.now();
     for (final a in _db.appointments) {
-      if (a.barberId == id && a.end.isAfter(now) &&
+      if (a.barberId == id &&
+          a.end.isAfter(now) &&
           (a.status == Status.confirmed || a.status == Status.checkedIn)) {
         a.status = Status.cancelled;
       }
@@ -97,19 +158,29 @@ class MemoryCatalogRepository implements CatalogRepository {
   }
 
   @override
-  Future<Service> addService({required String name, required int minutes, required int priceMillimes, String? shopId}) async {
+  Future<Service> addService(
+      {required String name,
+      required int minutes,
+      required int priceMillimes,
+      String? shopId}) async {
     if (name.trim().isEmpty || minutes <= 0 || priceMillimes < 0) {
       throw const AppException(ErrorCode.invalidInput);
     }
-    final s = Service(id: _db.nextId(), name: name.trim(), minutes: minutes,
-        priceMillimes: priceMillimes, shopId: shopId ?? '');
+    final s = Service(
+        id: _db.nextId(),
+        name: name.trim(),
+        minutes: minutes,
+        priceMillimes: priceMillimes,
+        shopId: shopId ?? '');
     _db.services.add(s);
     return s;
   }
 
   @override
-  Future<void> removeService(String id, {String? shopId}) async => _db.services.removeWhere((s) =>
-      s.id == id && (shopId == null || s.shopId.isEmpty || s.shopId == shopId));
+  Future<void> removeService(String id, {String? shopId}) async =>
+      _db.services.removeWhere((s) =>
+          s.id == id &&
+          (shopId == null || s.shopId.isEmpty || s.shopId == shopId));
 }
 
 class MemoryShopRepository implements ShopRepository {
@@ -117,9 +188,21 @@ class MemoryShopRepository implements ShopRepository {
 
   @override
   Future<List<Shop>> activeShops() async => const [
-        Shop(id: 'demo-downtown', name: 'Downtown Barber Co.', city: 'Tunis'),
-        Shop(id: 'demo-atelier', name: 'Atelier Blades', city: 'Sfax'),
+        Shop(
+            id: 'demo-downtown',
+            name: 'Downtown Barber Co.',
+            city: 'Tunis',
+            description: 'Barber shop in the heart of Tunis.'),
+        Shop(
+            id: 'demo-atelier',
+            name: 'Atelier Blades',
+            city: 'Sfax',
+            description: 'A modern barbershop in Sfax.'),
       ];
+
+  @override
+  Future<Shop?> activeShop(String shopId) async =>
+      (await activeShops()).where((shop) => shop.id == shopId).firstOrNull;
 }
 
 class MemoryAppointmentRepository implements AppointmentRepository {
@@ -128,8 +211,10 @@ class MemoryAppointmentRepository implements AppointmentRepository {
 
   @override
   Future<List<Appointment>> allFor(AppUser user) async => switch (user.role) {
-        Role.customer => _db.appointments.where((a) => a.customerId == user.id).toList(),
-        Role.employee => _db.appointments.where((a) => a.employeeId == user.id).toList(),
+        Role.customer =>
+          _db.appointments.where((a) => a.customerId == user.id).toList(),
+        Role.employee =>
+          _db.appointments.where((a) => a.employeeId == user.id).toList(),
         Role.owner || Role.platformAdmin => List.of(_db.appointments),
       };
 
@@ -141,6 +226,24 @@ class MemoryAppointmentRepository implements AppointmentRepository {
     final a = draft.copyWithId(_db.nextId());
     _db.appointments.add(a);
     return a;
+  }
+
+  @override
+  Future<List<DateTime>> reservedSlotStarts(Barber barber, DateTime day) async {
+    final startOfDay = DateTime(day.year, day.month, day.day);
+    final endOfDay = startOfDay.add(const Duration(days: 1));
+    final starts = <DateTime>[];
+    for (final appointment in _db.appointments) {
+      if (appointment.barberId != barber.id ||
+          appointment.status == Status.cancelled ||
+          appointment.start.isBefore(startOfDay) ||
+          !appointment.start.isBefore(endOfDay)) continue;
+      starts.add(appointment.start);
+      if (appointment.minutes > 30) {
+        starts.add(appointment.start.add(const Duration(minutes: 30)));
+      }
+    }
+    return starts;
   }
 
   @override

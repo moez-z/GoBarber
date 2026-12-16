@@ -11,11 +11,13 @@ import 'package:gobarber/firebase_options.dart';
 Future<FirebaseApp> initializeFirebase() async {
   final app = Firebase.apps.isNotEmpty
       ? Firebase.app()
-      : await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
+      : await Firebase.initializeApp(
+          options: DefaultFirebaseOptions.currentPlatform);
   final expected = AppConfig.firebaseProjectId;
   final actual = app.options.projectId;
   if (expected.isNotEmpty && expected != actual) {
-    throw StateError('Firebase project mismatch: the app is configured for "$actual" but '
+    throw StateError(
+        'Firebase project mismatch: the app is configured for "$actual" but '
         'FIREBASE_PROJECT_ID is "$expected". Re-run flutterfire configure or fix the define.');
   }
   return app;
@@ -28,7 +30,8 @@ Future<bool> bootstrapFirebase() async {
   try {
     final app = await initializeFirebase();
     if (kDebugMode) {
-      debugPrint('Firebase initialized: project=${app.options.projectId} app=${app.name}');
+      debugPrint(
+          'Firebase initialized: project=${app.options.projectId} app=${app.name}');
       unawaited(probeFirestore());
     }
     return true;
@@ -50,7 +53,8 @@ Future<void> probeFirestore() async {
         .doc('ping')
         .get()
         .timeout(const Duration(seconds: 10));
-    debugPrint('Firestore probe: read was ALLOWED - review your security rules!');
+    debugPrint(
+        'Firestore probe: read was ALLOWED - review your security rules!');
   } on FirebaseException catch (e) {
     debugPrint(e.code == 'permission-denied'
         ? 'Firestore probe OK: server reached, rules deny access as expected'

@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:gobarber/core/config/app_config.dart';
-import 'package:gobarber/core/errors/app_exception.dart';
 import 'package:gobarber/core/l10n_ext.dart';
 import 'package:gobarber/core/theme/app_theme.dart';
 import 'package:gobarber/data/auth/backend_auth_repository.dart';
@@ -31,6 +30,7 @@ import 'package:gobarber/models/user.dart';
 import 'package:gobarber/providers/appointment_provider.dart';
 import 'package:gobarber/providers/auth_provider.dart';
 import 'package:gobarber/providers/catalog_provider.dart';
+import 'package:gobarber/providers/shop_provider.dart';
 import 'package:gobarber/providers/locale_provider.dart';
 import 'package:gobarber/providers/owner_application_provider.dart';
 
@@ -53,7 +53,11 @@ class AppDependencies {
 
   /// In-memory catalog/appointments. Auth defaults to "disabled" (tests / unsupported platforms).
   /// [identity] backs owner applications; by default a private in-memory store.
-  factory AppDependencies.memory({AuthRepository? auth, IdentityStore? identity, InvitationRepository? invitations, ShopRepository? shops}) {
+  factory AppDependencies.memory(
+      {AuthRepository? auth,
+      IdentityStore? identity,
+      InvitationRepository? invitations,
+      ShopRepository? shops}) {
     final db = MemoryDb();
     final store = identity ?? MemoryIdentityStore();
     return AppDependencies(
@@ -62,20 +66,26 @@ class AppDependencies {
         appointments: MemoryAppointmentRepository(db),
         ownerApplications: StoreOwnerApplicationRepository(store),
         invitations: invitations ??
-            MemoryInvitationRepository(store is MemoryIdentityStore ? store : MemoryIdentityStore()),
+            MemoryInvitationRepository(
+                store is MemoryIdentityStore ? store : MemoryIdentityStore()),
         shops: shops ?? const MemoryShopRepository());
   }
 
   /// Selects memory repositories for mock mode and Firestore-backed repositories otherwise.
   factory AppDependencies.fromConfig({required bool firebaseReady}) {
-    if (AppConfig.useMockData && !firebaseReady) return AppDependencies.memory();
+    if (AppConfig.useMockData && !firebaseReady) {
+      return AppDependencies.memory();
+    }
     if (!firebaseReady) return AppDependencies.unavailable();
     final identity = FirestoreIdentityStore();
     final shops = FirestoreShopRepository();
     final auth = BackendAuthRepository(FirebaseAuthBackend(), identity);
     if (AppConfig.useMockData) {
       return AppDependencies.memory(
-          auth: auth, identity: identity, invitations: FirestoreInvitationRepository(), shops: shops);
+          auth: auth,
+          identity: identity,
+          invitations: FirestoreInvitationRepository(),
+          shops: shops);
     }
     return AppDependencies(
       auth: auth,
@@ -98,7 +108,11 @@ class AppDependencies {
 }
 
 class GoBarberApp extends StatelessWidget {
-  const GoBarberApp({super.key, required this.deps, this.useGoogleFonts = true, this.demoEnabled});
+  const GoBarberApp(
+      {super.key,
+      required this.deps,
+      this.useGoogleFonts = true,
+      this.demoEnabled});
   final AppDependencies deps;
   final bool useGoogleFonts;
 
@@ -109,11 +123,16 @@ class GoBarberApp extends StatelessWidget {
   Widget build(BuildContext context) => MultiProvider(
         providers: [
           ChangeNotifierProvider(create: (_) => LocaleProvider()),
-          ChangeNotifierProvider(create: (_) => AuthProvider(deps.auth, demoEnabled: demoEnabled)),
+          ChangeNotifierProvider(
+              create: (_) => AuthProvider(deps.auth, demoEnabled: demoEnabled)),
           ChangeNotifierProvider(create: (_) => CatalogProvider(deps.catalog)),
-          ChangeNotifierProvider(create: (_) => AppointmentProvider(deps.appointments)),
-          ChangeNotifierProvider(create: (_) => OwnerApplicationProvider(deps.ownerApplications)),
-          ChangeNotifierProvider(create: (_) => InvitationProvider(deps.invitations)),
+          ChangeNotifierProvider(create: (_) => ShopProvider(deps.shops)),
+          ChangeNotifierProvider(
+              create: (_) => AppointmentProvider(deps.appointments)),
+          ChangeNotifierProvider(
+              create: (_) => OwnerApplicationProvider(deps.ownerApplications)),
+          ChangeNotifierProvider(
+              create: (_) => InvitationProvider(deps.invitations)),
         ],
         child: _AppView(useGoogleFonts: useGoogleFonts),
       );
@@ -126,7 +145,8 @@ class _AppView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final chosen = context.watch<LocaleProvider>().locale;
-    final code = chosen?.languageCode ?? WidgetsBinding.instance.platformDispatcher.locale.languageCode;
+    final code = chosen?.languageCode ??
+        WidgetsBinding.instance.platformDispatcher.locale.languageCode;
     final lang = code == 'ar' ? 'ar' : 'fr';
     return MaterialApp(
       title: 'GoBarber',
@@ -149,7 +169,9 @@ class _AppView extends StatelessWidget {
           const VerificationBanner(),
           Expanded(
               child: MediaQuery.removePadding(
-                  context: context, removeTop: banner, child: child ?? const SizedBox.shrink())),
+                  context: context,
+                  removeTop: banner,
+                  child: child ?? const SizedBox.shrink())),
         ]);
       },
       home: const _Gate(),
@@ -170,22 +192,31 @@ class _GateState extends State<_Gate> {
   String? _dataLoadedFor;
   String? _dataReadyFor;
 
-  String _ensureRoleData(AppUser user, CatalogProvider catalog, AppointmentProvider appointments) {
+  String _ensureRoleData(AppUser user, CatalogProvider catalog,
+      ShopProvider shops, AppointmentProvider appointments) {
     final hasPendingOwnerApplication = user.role == Role.customer &&
-        user.ownerApplication != null && user.ownerApplication != ApplicationStatus.approved;
-    final needsCatalog = !hasPendingOwnerApplication &&
-        (user.role == Role.customer || user.role == Role.owner);
+        user.ownerApplication != null &&
+        user.ownerApplication != ApplicationStatus.approved;
+    final needsCatalog = !hasPendingOwnerApplication && user.role == Role.owner;
+    final needsShops =
+        !hasPendingOwnerApplication && user.role == Role.customer;
     final needsAppointments = !hasPendingOwnerApplication &&
-        (user.role == Role.customer || user.role == Role.employee || user.role == Role.owner);
-    final key = '${user.id}|${user.role.name}|${user.shopId}|${user.ownerApplication}|$needsCatalog|$needsAppointments';
+        (user.role == Role.customer ||
+            user.role == Role.employee ||
+            user.role == Role.owner);
+    final key =
+        '${user.id}|${user.role.name}|${user.shopId}|${user.ownerApplication}|$needsCatalog|$needsShops|$needsAppointments';
     if (_dataLoadedFor == key) return key;
     _dataLoadedFor = key;
     _dataReadyFor = null;
     WidgetsBinding.instance.addPostFrameCallback((_) async {
       if (!mounted) return;
       final activeUser = context.read<AuthProvider>().user;
-      if (activeUser == null || activeUser.id != user.id || activeUser.role != user.role ||
-          activeUser.shopId != user.shopId || activeUser.ownerApplication != user.ownerApplication) {
+      if (activeUser == null ||
+          activeUser.id != user.id ||
+          activeUser.role != user.role ||
+          activeUser.shopId != user.shopId ||
+          activeUser.ownerApplication != user.ownerApplication) {
         return;
       }
       await Future.wait([
@@ -193,6 +224,7 @@ class _GateState extends State<_Gate> {
           catalog.load(shopId: user.role == Role.owner ? user.shopId : null)
         else
           Future<void>.sync(catalog.clear),
+        if (needsShops) shops.load() else Future<void>.sync(shops.clear),
         if (needsAppointments)
           appointments.load(user)
         else
@@ -208,6 +240,7 @@ class _GateState extends State<_Gate> {
     final auth = context.watch<AuthProvider>();
     final user = auth.user;
     final cat = context.watch<CatalogProvider>();
+    final shops = context.watch<ShopProvider>();
     final ap = context.watch<AppointmentProvider>();
     if (auth.initializing) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
@@ -216,33 +249,18 @@ class _GateState extends State<_Gate> {
       return const LoginScreen();
     }
     final pendingOwnerApplication = user.role == Role.customer &&
-        user.ownerApplication != null && user.ownerApplication != ApplicationStatus.approved;
+        user.ownerApplication != null &&
+        user.ownerApplication != ApplicationStatus.approved;
     if (pendingOwnerApplication) {
       return const OwnerStatusScreen();
     }
-    final dataKey = _ensureRoleData(user, cat, ap);
+    final dataKey = _ensureRoleData(user, cat, shops, ap);
 
-    final needsCatalog = user.role == Role.customer || user.role == Role.owner;
-    final needsAppointments = user.role == Role.customer || user.role == Role.owner || user.role == Role.employee;
-    final requiredDataLoaded = (!needsCatalog || cat.loaded) && (!needsAppointments || ap.loaded);
-    if (_dataReadyFor != dataKey || !requiredDataLoaded) {
-      final err = cat.error ?? ap.error;
-      return Scaffold(
-        body: Center(
-          child: err == null
-              ? const CircularProgressIndicator()
-              : Column(mainAxisSize: MainAxisSize.min, children: [
-                  Text(errorText(context.l10n, err)),
-                  const SizedBox(height: 12),
-                  ElevatedButton(
-                      onPressed: () => setState(() {
-                        _dataLoadedFor = null;
-                        _dataReadyFor = null;
-                      }),
-                      child: Text(context.l10n.retry)),
-                ]),
-        ),
-      );
+    // Repository providers catch and retain their own errors. Once the role-scoped load
+    // attempts finish, route to the role shell so an optional data failure cannot lock the app.
+    // Each screen displays and can retry the error for the data it owns.
+    if (_dataReadyFor != dataKey) {
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
     return switch (user.role) {
       Role.customer => const CustomerShell(),

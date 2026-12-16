@@ -23,7 +23,8 @@ class _MyInvitationsState extends State<MyInvitationsScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final u = context.read<AuthProvider>().user;
       // Rules only let a VERIFIED e-mail read its invitations, so do not even ask otherwise.
-      if (mounted && u != null && u.emailVerified) context.read<InvitationProvider>().loadIncoming(u.email);
+      if (mounted && u != null && u.emailVerified)
+        context.read<InvitationProvider>().loadIncoming(u.email);
     });
   }
 
@@ -33,9 +34,11 @@ class _MyInvitationsState extends State<MyInvitationsScreen> {
     final user = auth.user;
     if (user == null) return;
     final navigator = Navigator.of(context);
-    final ok = await p.accept(p.incoming[index], uid: user.id, email: user.email);
+    final ok =
+        await p.accept(p.incoming[index], uid: user.id, email: user.email);
     if (ok) {
-      await auth.refreshUser(); // role is now employee: the app gate switches screens
+      await auth
+          .refreshUser(); // role is now employee: the app gate switches screens
       if (mounted) navigator.popUntil((r) => r.isFirst);
     }
   }
@@ -52,39 +55,58 @@ class _MyInvitationsState extends State<MyInvitationsScreen> {
     return Scaffold(
       appBar: AppBar(title: Text(l.myInvitationsTitle)),
       body: !verified
-          ? Center(child: Padding(padding: const EdgeInsets.all(32), child: Text(l.inviteVerifyFirst, textAlign: TextAlign.center, style: muted)))
+          ? Center(
+              child: Padding(
+                  padding: const EdgeInsets.all(32),
+                  child: Text(l.inviteVerifyFirst,
+                      textAlign: TextAlign.center, style: muted)))
           : Padding(
               padding: const EdgeInsets.all(16),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                if (error != null) ...[
-                  Text(errorText(l, error), style: const TextStyle(color: C.err)),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton.icon(
-                      onPressed: p.loading || email == null
-                          ? null
-                          : () => context.read<InvitationProvider>().loadIncoming(email),
-                      icon: const Icon(Icons.refresh),
-                      label: Text(l.retry),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (error != null) ...[
+                      Text(errorText(l, error),
+                          style: const TextStyle(color: C.err)),
+                      Align(
+                        alignment: Alignment.centerLeft,
+                        child: TextButton.icon(
+                          onPressed: p.loading || email == null
+                              ? null
+                              : () => context
+                                  .read<InvitationProvider>()
+                                  .loadIncoming(email),
+                          icon: const Icon(Icons.refresh),
+                          label: Text(l.retry),
+                        ),
+                      ),
+                    ],
+                    Expanded(
+                      child: p.loading && invitations.isEmpty
+                          ? const Center(child: CircularProgressIndicator())
+                          : invitations.isEmpty
+                              ? Center(
+                                  child:
+                                      Text(l.myInvitationsEmpty, style: muted))
+                              : SingleChildScrollView(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      for (var index = 0;
+                                          index < invitations.length;
+                                          index++)
+                                        _invitationCard(
+                                            context,
+                                            invitations[index],
+                                            index,
+                                            p.busy,
+                                            l),
+                                    ],
+                                  ),
+                                ),
                     ),
-                  ),
-                ],
-                Expanded(
-                  child: p.loading && invitations.isEmpty
-                      ? const Center(child: CircularProgressIndicator())
-                      : invitations.isEmpty
-                          ? Center(child: Text(l.myInvitationsEmpty, style: muted))
-                          : SingleChildScrollView(
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: [
-                                  for (var index = 0; index < invitations.length; index++)
-                                    _invitationCard(context, invitations[index], index, p.busy, l),
-                                ],
-                              ),
-                            ),
-                ),
-              ]),
+                  ]),
             ),
     );
   }
@@ -95,7 +117,8 @@ class _MyInvitationsState extends State<MyInvitationsScreen> {
     int index,
     bool busy,
     AppLocalizations l,
-  ) => box(
+  ) =>
+      box(
         Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
@@ -103,12 +126,25 @@ class _MyInvitationsState extends State<MyInvitationsScreen> {
               invitation.shopName.isEmpty ? 'GoBarber' : invitation.shopName,
               style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
             ),
+            const SizedBox(height: 4),
+            Text(
+              invitation.employeeType == null
+                  ? l.invitationNeedsReview
+                  : invitation.employeeType == EmployeeType.barber
+                      ? l.employeeTypeBarber
+                      : l.employeeTypeNonBarber,
+              style: muted,
+            ),
             const SizedBox(height: 12),
             SizedBox(
               height: 48,
               child: ElevatedButton(
-                onPressed: busy ? null : () => accept(index),
-                child: Text(l.inviteAccept),
+                onPressed: busy || invitation.employeeType == null
+                    ? null
+                    : () => accept(index),
+                child: Text(invitation.employeeType == null
+                    ? l.invitationNeedsReview
+                    : l.inviteAccept),
               ),
             ),
           ],

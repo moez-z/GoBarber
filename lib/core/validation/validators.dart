@@ -1,5 +1,12 @@
 /// Form validation shared by the UI and the auth repository (defense in depth).
-enum FieldError { required, invalidEmail, nameTooShort, passwordTooShort, passwordWeak, invalidPhone }
+enum FieldError {
+  required,
+  invalidEmail,
+  nameTooShort,
+  passwordTooShort,
+  passwordWeak,
+  invalidPhone
+}
 
 final _emailRe = RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]{2,}$');
 final _letter = RegExp(r'\p{L}', unicode: true);
@@ -21,7 +28,8 @@ FieldError? validateName(String v) {
 FieldError? validatePassword(String v) {
   if (v.isEmpty) return FieldError.required;
   if (v.length < 8) return FieldError.passwordTooShort;
-  if (!_letter.hasMatch(v) || !_digit.hasMatch(v)) return FieldError.passwordWeak;
+  if (!_letter.hasMatch(v) || !_digit.hasMatch(v))
+    return FieldError.passwordWeak;
   return null;
 }
 
@@ -29,6 +37,9 @@ FieldError? validatePassword(String v) {
 FieldError? validatePhone(String v) {
   final t = v.trim();
   if (t.isEmpty) return FieldError.required;
-  final digits = t.replaceAll(RegExp(r'[\s\-.]'), '').replaceFirst(RegExp(r'^\+'), '');
-  return RegExp(r'^\p{Nd}{8,15}$', unicode: true).hasMatch(digits) ? null : FieldError.invalidPhone;
+  final digits =
+      t.replaceAll(RegExp(r'[\s\-.]'), '').replaceFirst(RegExp(r'^\+'), '');
+  return RegExp(r'^\p{Nd}{8,15}$', unicode: true).hasMatch(digits)
+      ? null
+      : FieldError.invalidPhone;
 }

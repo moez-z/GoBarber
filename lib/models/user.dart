@@ -46,6 +46,7 @@ class AppUser {
 
   /// Status of this customer's shop-owner application, if they submitted one.
   final ApplicationStatus? ownerApplication;
+
   /// Barber catalog profile linked by the invitation, when the owner invited a listed barber.
   final String? barberId;
 }

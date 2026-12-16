@@ -43,7 +43,8 @@ class _VerificationBannerState extends State<VerificationBanner> {
   @override
   Widget build(BuildContext context) {
     final u = context.watch<AuthProvider>().user;
-    if (u == null || u.isDemo || u.emailVerified) return const SizedBox.shrink();
+    if (u == null || u.isDemo || u.emailVerified)
+      return const SizedBox.shrink();
     final l = context.l10n;
     return Material(
       color: const Color(0xFF2A2110),
@@ -51,16 +52,26 @@ class _VerificationBannerState extends State<VerificationBanner> {
         bottom: false,
         child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-          child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              const Icon(Icons.mark_email_unread_outlined, color: C.amberHi, size: 20),
+              const Icon(Icons.mark_email_unread_outlined,
+                  color: C.amberHi, size: 20),
               const SizedBox(width: 8),
-              Expanded(child: Text(l.verifyBanner(u.email), style: const TextStyle(fontSize: 13))),
+              Expanded(
+                  child: Text(l.verifyBanner(u.email),
+                      style: const TextStyle(fontSize: 13))),
             ]),
-            if (note != null) Padding(padding: const EdgeInsets.only(top: 4), child: Text(note!, style: muted)),
+            if (note != null)
+              Padding(
+                  padding: const EdgeInsets.only(top: 4),
+                  child: Text(note!, style: muted)),
             Wrap(children: [
-              TextButton(onPressed: busy ? null : resend, child: Text(l.verifyResend)),
-              TextButton(onPressed: busy ? null : refresh, child: Text(l.verifyRefresh)),
+              TextButton(
+                  onPressed: busy ? null : resend, child: Text(l.verifyResend)),
+              TextButton(
+                  onPressed: busy ? null : refresh,
+                  child: Text(l.verifyRefresh)),
             ]),
           ]),
         ),

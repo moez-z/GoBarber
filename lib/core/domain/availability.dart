@@ -5,7 +5,8 @@ bool overlaps(DateTime aStart, DateTime aEnd, DateTime bStart, DateTime bEnd) =>
     aStart.isBefore(bEnd) && aEnd.isAfter(bStart);
 
 /// True when no non-cancelled appointment of [barberId] overlaps [start, start+minutes).
-bool isFree(Iterable<Appointment> existing, String barberId, DateTime start, int minutes) {
+bool isFree(Iterable<Appointment> existing, String barberId, DateTime start,
+    int minutes) {
   final end = start.add(Duration(minutes: minutes));
   return !existing.any((a) =>
       a.barberId == barberId &&

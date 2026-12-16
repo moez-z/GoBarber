@@ -260,6 +260,66 @@ abstract class AppLocalizations {
   /// **'Trouvez votre barbier'**
   String get findBarber;
 
+  /// No description provided for @findShops.
+  ///
+  /// In fr, this message translates to:
+  /// **'Découvrez les salons'**
+  String get findShops;
+
+  /// No description provided for @searchShopsHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rechercher un salon par nom ou ville...'**
+  String get searchShopsHint;
+
+  /// No description provided for @noShops.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun salon actif trouvé.'**
+  String get noShops;
+
+  /// No description provided for @shopDetails.
+  ///
+  /// In fr, this message translates to:
+  /// **'Détails du salon'**
+  String get shopDetails;
+
+  /// No description provided for @shopUnavailable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce salon n’est plus disponible.'**
+  String get shopUnavailable;
+
+  /// No description provided for @shopDescriptionUnavailable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune description disponible.'**
+  String get shopDescriptionUnavailable;
+
+  /// No description provided for @services.
+  ///
+  /// In fr, this message translates to:
+  /// **'Services'**
+  String get services;
+
+  /// No description provided for @barbers.
+  ///
+  /// In fr, this message translates to:
+  /// **'Barbiers'**
+  String get barbers;
+
+  /// No description provided for @noActiveServices.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun service actif pour le moment.'**
+  String get noActiveServices;
+
+  /// No description provided for @noActiveBarbers.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun barbier actif pour le moment.'**
+  String get noActiveBarbers;
+
   /// No description provided for @searchHint.
   ///
   /// In fr, this message translates to:
@@ -307,6 +367,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Choisir le service'**
   String get selectService;
+
+  /// No description provided for @bookAppointment.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réserver un rendez-vous'**
+  String get bookAppointment;
 
   /// No description provided for @chooseDate.
   ///
@@ -944,6 +1010,42 @@ abstract class AppLocalizations {
   /// **'E-mail de l’employé'**
   String get inviteEmailHint;
 
+  /// No description provided for @inviteEmployeeType.
+  ///
+  /// In fr, this message translates to:
+  /// **'Type d’employé'**
+  String get inviteEmployeeType;
+
+  /// No description provided for @employeeTypeBarber.
+  ///
+  /// In fr, this message translates to:
+  /// **'Barbier'**
+  String get employeeTypeBarber;
+
+  /// No description provided for @employeeTypeNonBarber.
+  ///
+  /// In fr, this message translates to:
+  /// **'Non-barbier'**
+  String get employeeTypeNonBarber;
+
+  /// No description provided for @employmentInvitation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Invitation d’emploi'**
+  String get employmentInvitation;
+
+  /// No description provided for @invitationAccepted.
+  ///
+  /// In fr, this message translates to:
+  /// **'Acceptée'**
+  String get invitationAccepted;
+
+  /// No description provided for @invitationNeedsReview.
+  ///
+  /// In fr, this message translates to:
+  /// **'Cette ancienne invitation doit être réémise par le salon.'**
+  String get invitationNeedsReview;
+
   /// No description provided for @inviteSend.
   ///
   /// In fr, this message translates to:
@@ -1046,10 +1148,22 @@ abstract class AppLocalizations {
   /// **'Je cherche un salon et je réserve.'**
   String get accountTypeCustomerHint;
 
+  /// No description provided for @accountTypeEmployee.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rejoindre un salon'**
+  String get accountTypeEmployee;
+
+  /// No description provided for @employeeSignupTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rejoindre un salon'**
+  String get employeeSignupTitle;
+
   /// No description provided for @accountTypeBarberHint.
   ///
   /// In fr, this message translates to:
-  /// **'Je travaille dans le salon de quelqu’un.'**
+  /// **'Créez votre compte, puis acceptez l’invitation du propriétaire du salon.'**
   String get accountTypeBarberHint;
 
   /// No description provided for @accountTypeOwner.
@@ -1067,7 +1181,7 @@ abstract class AppLocalizations {
   /// No description provided for @barberRegisterIntro.
   ///
   /// In fr, this message translates to:
-  /// **'Créez votre compte, puis demandez au propriétaire du salon d’inviter cet e-mail. Vérifiez votre e-mail et acceptez l’invitation avec l’icône enveloppe.'**
+  /// **'Votre compte démarre avec le rôle client. Demandez au propriétaire du salon de vous inviter, vérifiez votre adresse e-mail, puis acceptez l’invitation. Votre compte rejoindra l’équipe avec le type choisi par le propriétaire.'**
   String get barberRegisterIntro;
 }
 

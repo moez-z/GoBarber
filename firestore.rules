@@ -79,6 +79,92 @@ service cloud.firestore {
         || (before == 'checkedIn' && after in ['cancelled', 'completed']);
     }
 
+    function bookingSlotPath(shopId, barberId, slotSeconds) {
+      return /databases/$(database)/documents/shops/$(shopId)/barberSlots/$(barberId)/slots/$(string(slotSeconds));
+    }
+
+    function activeBarberMember(shopId, employeeId) {
+      let memberPath = /databases/$(database)/documents/shops/$(shopId)/employees/$(employeeId);
+      return employeeId is string
+        && exists(memberPath)
+        && get(memberPath).data.userId == employeeId
+        && get(memberPath).data.status == 'active'
+        && get(memberPath).data.employeeType == 'barber';
+    }
+
+    function bookingLockMatches(appointmentId, shopId, barberId, slotSeconds) {
+      let lockPath = bookingSlotPath(shopId, barberId, slotSeconds);
+      return existsAfter(lockPath)
+        && getAfter(lockPath).data.appointmentId == appointmentId
+        && getAfter(lockPath).data.shopId == shopId
+        && getAfter(lockPath).data.barberId == barberId
+        && getAfter(lockPath).data.slotStart.seconds() == slotSeconds;
+    }
+
+    function bookingLocksExist(appointmentId, a) {
+      return bookingLockMatches(appointmentId, a.shopId, a.barberId, a.start.seconds())
+        && (a.minutes <= 30
+          || bookingLockMatches(appointmentId, a.shopId, a.barberId, a.start.seconds() + 1800));
+    }
+
+    function validCustomerBooking(appointmentId, a) {
+      let shop = get(/databases/$(database)/documents/shops/$(a.shopId)).data;
+      let barber = get(/databases/$(database)/documents/shops/$(a.shopId)/barbers/$(a.barberId)).data;
+      let service = get(/databases/$(database)/documents/shops/$(a.shopId)/services/$(a.serviceId)).data;
+      let customer = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
+      let startMinute = a.start.hours() * 60 + a.start.minutes();
+      return signedIn()
+        && customer.role == 'customer'
+        && a.customerId == request.auth.uid
+        && a.customerName == customer.name
+        && shop.status == 'active'
+        && barber.active == true
+        && barber.employeeId == a.employeeId
+        && activeBarberMember(a.shopId, a.employeeId)
+        && service.active == true
+        && service.minutes == a.minutes
+        && service.priceMillimes == a.priceMillimes
+        && service.name == a.serviceName
+        && barber.name == a.barberName
+        && a.status == 'confirmed'
+        && a.usesSlotLocks == true
+        && a.start is timestamp
+        && a.start > request.time
+        && a.start.seconds() % 1800 == 0
+        && a.start.nanos() == 0
+        && a.minutes > 0 && a.minutes <= 60
+        && a.priceMillimes >= 0
+        && startMinute >= barber.open * 60
+        && startMinute + a.minutes <= barber.close * 60
+        && a.createdAt == request.time
+        && bookingLocksExist(appointmentId, a);
+    }
+
+    function validBookingSlotCreate(shopId, barberId, slotSeconds, lock) {
+      let appointmentPath = /databases/$(database)/documents/appointments/$(lock.appointmentId);
+      let appointment = getAfter(appointmentPath).data;
+      return slotSeconds.matches('^[0-9]{1,12}$')
+        && int(slotSeconds) == lock.slotStart.seconds()
+        && lock.slotStart.nanos() == 0
+        && lock.shopId == shopId
+        && lock.barberId == barberId
+        && appointment.customerId == request.auth.uid
+        && appointment.shopId == shopId
+        && appointment.barberId == barberId
+        && appointment.status == 'confirmed'
+        && (lock.slotStart == appointment.start
+          || (appointment.minutes > 30
+            && lock.slotStart.seconds() == appointment.start.seconds() + 1800))
+        && lock.createdAt == request.time;
+    }
+
+    function bookingLocksReleased(a) {
+      return !a.get('usesSlotLocks', false)
+        || (!existsAfter(bookingSlotPath(a.shopId, a.barberId, a.start.seconds()))
+          && (a.minutes <= 30
+            || !existsAfter(bookingSlotPath(a.shopId, a.barberId, a.start.seconds() + 1800))));
+    }
+
     // ---------------------------------------- approval batch: cross-document checks
     // `app` is the application BEFORE the batch (resource.data of the application write).
     // Hub: the application update verifies shop, private profile and user (after the batch).
@@ -158,10 +244,10 @@ service cloud.firestore {
         && mem.invitationId == inviteId
         && mem.userId == me
         && mem.status == 'active'
+        && mem.employeeType == inv.employeeType
         && usr.role == 'employee'
         && usr.shopId == shopId
-        && usr.email == inv.email
-        && usr.get('barberId', null) == inv.get('barberId', null);
+        && usr.email == inv.email;
     }
 
     // Spoke: the membership is created only for a pending invitation accepted in the same batch,
@@ -180,8 +266,9 @@ service cloud.firestore {
         && usr.role == 'employee'
         && usr.shopId == shopId
         && usr.email == before.email
-        && mem.get('barberId', null) == before.get('barberId', null)
-        && usr.get('barberId', null) == before.get('barberId', null);
+        && before.get('employeeType', null) in ['barber', 'nonBarber']
+        && mem.employeeType == before.employeeType
+        && !mem.keys().hasAny(['barberId']);
     }
 
     // Spoke: the user becomes an employee only through a membership + invitation accepted in
@@ -190,7 +277,6 @@ service cloud.firestore {
       let mem = getAfter(/databases/$(database)/documents/shops/$(shopId)/employees/$(uid)).data;
       let before = get(/databases/$(database)/documents/shops/$(shopId)/invitations/$(mem.invitationId)).data;
       let after = getAfter(/databases/$(database)/documents/shops/$(shopId)/invitations/$(mem.invitationId)).data;
-      let usr = getAfter(/databases/$(database)/documents/users/$(uid)).data;
       return verifiedEmail()
         && mem.userId == uid
         && mem.status == 'active'
@@ -199,7 +285,8 @@ service cloud.firestore {
         && after.acceptedBy == uid
         && before.shopId == shopId
         && before.email == request.auth.token.email
-        && usr.get('barberId', null) == before.get('barberId', null);
+        && before.get('employeeType', null) in ['barber', 'nonBarber']
+        && mem.employeeType == before.employeeType;
     }
 
     // ------------------------------------------------------------ platformAdmins/{uid}
@@ -247,7 +334,7 @@ service cloud.firestore {
       // Employee provisioning leg of the invitation-acceptance batch (the user, themselves):
       // customer -> employee of ONE shop, only together with an accepted invitation + membership.
       allow update: if isSelf(uid)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'shopId', 'barberId'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'shopId'])
         && resource.data.role == 'customer'
         && request.resource.data.role == 'employee'
         && request.resource.data.shopId is string
@@ -360,7 +447,7 @@ service cloud.firestore {
         allow create: if isOwnerOf(shopId)
           && get(/databases/$(database)/documents/shops/$(shopId)).data.status == 'active'
           && request.resource.data.keys().hasOnly(
-               ['name', 'specialty', 'active', 'rating', 'reviews', 'open', 'close', 'createdAt'])
+               ['name', 'specialty', 'active', 'rating', 'reviews', 'open', 'close', 'createdAt', 'employeeId'])
           && request.resource.data.keys().hasAll(
                ['name', 'specialty', 'active', 'rating', 'reviews', 'open', 'close', 'createdAt'])
           && validText(request.resource.data.name, 2, 80)
@@ -372,6 +459,8 @@ service cloud.firestore {
           && request.resource.data.close is int
           && request.resource.data.open >= 0 && request.resource.data.close <= 24
           && request.resource.data.open < request.resource.data.close
+          && (!request.resource.data.keys().hasAny(['employeeId'])
+            || activeBarberMember(shopId, request.resource.data.employeeId))
           && request.resource.data.createdAt == request.time;
 
         allow update: if isOwnerOf(shopId)
@@ -419,6 +508,29 @@ service cloud.firestore {
         allow update, delete: if false;
       }
 
+      // Occupancy markers contain only barber and time data, never customer details.
+      // A marker is created atomically with its appointment and cannot be overwritten.
+      match /barberSlots/{barberId}/slots/{slotSeconds} {
+        allow get, list: if get(/databases/$(database)/documents/shops/$(shopId)).data.status == 'active';
+
+        allow create: if signedIn()
+          && request.resource.data.keys().hasOnly(
+               ['shopId', 'barberId', 'appointmentId', 'slotStart', 'createdAt'])
+          && request.resource.data.keys().hasAll(
+               ['shopId', 'barberId', 'appointmentId', 'slotStart', 'createdAt'])
+          && request.resource.data.appointmentId is string
+          && request.resource.data.slotStart is timestamp
+          && validBookingSlotCreate(shopId, barberId, slotSeconds, request.resource.data);
+
+        allow delete: if signedIn()
+          && resource.data.shopId == shopId
+          && resource.data.barberId == barberId
+          && existsAfter(/databases/$(database)/documents/appointments/$(resource.data.appointmentId))
+          && getAfter(/databases/$(database)/documents/appointments/$(resource.data.appointmentId)).data.status == 'cancelled';
+
+        allow update: if false;
+      }
+
       // Explicit employee memberships. Privacy: an employee reads ONLY their own record
       // (also when suspended, so they can see their status), never a colleague's. The shop's
       // verified owner reads the whole roster; administrators read across shops.
@@ -430,14 +542,13 @@ service cloud.firestore {
           || isPlatformAdmin();
 
         allow create: if isSelf(empId)
-          && request.resource.data.keys().hasOnly(['userId', 'status', 'invitationId', 'createdAt', 'barberId'])
-          && request.resource.data.keys().hasAll(['userId', 'status', 'invitationId', 'createdAt'])
+          && request.resource.data.keys().hasOnly(['userId', 'status', 'invitationId', 'employeeType', 'createdAt'])
+          && request.resource.data.keys().hasAll(['userId', 'status', 'invitationId', 'employeeType', 'createdAt'])
           && request.resource.data.userId == empId
           && request.resource.data.status == 'active'
           && request.resource.data.invitationId is string
           && request.resource.data.createdAt == request.time
-          && (request.resource.data.get('barberId', null) == null
-            || request.resource.data.get('barberId', null) is string)
+          && request.resource.data.employeeType in ['barber', 'nonBarber']
           && memberSpokeOk(shopId, request.resource.data);
 
         allow update, delete: if false;
@@ -451,17 +562,15 @@ service cloud.firestore {
 
         allow create: if isOwnerOf(shopId)
           && get(/databases/$(database)/documents/shops/$(shopId)).data.status == 'active'
-          && request.resource.data.keys().hasOnly(['shopId', 'email', 'role', 'status', 'createdBy', 'createdAt', 'barberId'])
-          && request.resource.data.keys().hasAll(['shopId', 'email', 'role', 'status', 'createdBy', 'createdAt'])
+          && request.resource.data.keys().hasOnly(['shopId', 'email', 'employeeType', 'role', 'status', 'createdBy', 'createdAt'])
+          && request.resource.data.keys().hasAll(['shopId', 'email', 'employeeType', 'role', 'status', 'createdBy', 'createdAt'])
           && request.resource.data.shopId == shopId
           && request.resource.data.role == 'employee'
           && request.resource.data.status == 'pending'
+          && request.resource.data.employeeType in ['barber', 'nonBarber']
           && request.resource.data.createdBy == request.auth.uid
           && request.resource.data.createdAt == request.time
           && validInviteEmail(request.resource.data.email)
-          && (request.resource.data.get('barberId', null) == null
-            || (exists(/databases/$(database)/documents/shops/$(shopId)/privateStaff/$(request.resource.data.barberId))
-              && get(/databases/$(database)/documents/shops/$(shopId)/privateStaff/$(request.resource.data.barberId)).data.email == request.resource.data.email))
           && request.resource.data.email != request.auth.token.email;
 
         // Owner revokes a pending invitation.
@@ -498,12 +607,19 @@ service cloud.firestore {
 
     // Appointment documents carry customer-private details. A customer sees only their own;
     // owners see their tenant; an employee sees only appointments assigned to their membership.
-    // Client creation is intentionally closed until a transaction-backed reservation design is
-    // implemented. Rules cannot safely validate arbitrary overlapping intervals on their own.
+    // Booking writes must reserve all overlapping 30-minute buckets in the same transaction.
     match /appointments/{appointmentId} {
       allow get, list: if canReadAppointment(resource.data);
 
-      allow create: if false;
+      allow create: if request.resource.data.keys().hasOnly(
+            ['shopId', 'barberId', 'employeeId', 'customerId', 'customerName', 'barberName',
+             'serviceId', 'serviceName', 'start', 'minutes', 'priceMillimes', 'status',
+             'usesSlotLocks', 'createdAt'])
+        && request.resource.data.keys().hasAll(
+            ['shopId', 'barberId', 'employeeId', 'customerId', 'customerName', 'barberName',
+             'serviceId', 'serviceName', 'start', 'minutes', 'priceMillimes', 'status',
+             'usesSlotLocks', 'createdAt'])
+        && validCustomerBooking(appointmentId, request.resource.data);
 
       allow update: if request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
         && validAppointmentTransition(resource.data.status, request.resource.data.status)
@@ -515,7 +631,9 @@ service cloud.firestore {
           || isOwnerOf(resource.data.shopId)
           || (isActiveEmployeeOf(resource.data.shopId)
             && resource.data.employeeId == request.auth.uid)
-        );
+        )
+        && (request.resource.data.status != 'cancelled'
+          || bookingLocksReleased(resource.data));
 
       allow delete: if false;
     }

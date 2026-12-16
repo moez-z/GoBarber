@@ -8,28 +8,39 @@ import 'package:gobarber/providers/auth_provider.dart';
 import 'package:gobarber/providers/locale_provider.dart';
 
 Widget box(Widget child,
-        {EdgeInsets p = const EdgeInsets.all(16), Color? border, VoidCallback? onTap}) =>
+        {EdgeInsets p = const EdgeInsets.all(16),
+        Color? border,
+        VoidCallback? onTap}) =>
     Container(
       margin: const EdgeInsets.only(bottom: 12),
       decoration: BoxDecoration(
-          color: C.card, borderRadius: BorderRadius.circular(16),
+          color: C.card,
+          borderRadius: BorderRadius.circular(16),
           border: Border.all(color: border ?? C.el)),
       child: Material(
           color: Colors.transparent,
           child: InkWell(
-              borderRadius: BorderRadius.circular(16), onTap: onTap,
+              borderRadius: BorderRadius.circular(16),
+              onTap: onTap,
               child: Padding(padding: p, child: child))),
     );
 
 Widget pill(String t, Color c) => Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
-      decoration: BoxDecoration(color: c.withValues(alpha: .15), borderRadius: BorderRadius.circular(99)),
+      decoration: BoxDecoration(
+          color: c.withValues(alpha: .15),
+          borderRadius: BorderRadius.circular(99)),
       child: Text(t.toUpperCase(),
-          style: TextStyle(color: c, fontSize: 11, fontWeight: FontWeight.w600, letterSpacing: .5)),
+          style: TextStyle(
+              color: c,
+              fontSize: 11,
+              fontWeight: FontWeight.w600,
+              letterSpacing: .5)),
     );
 
 Widget avatar(String name, {double r = 24}) => CircleAvatar(
-    radius: r, backgroundColor: C.el,
+    radius: r,
+    backgroundColor: C.el,
     child: Text(name.isEmpty ? '?' : name[0],
         style: const TextStyle(color: C.amberHi, fontWeight: FontWeight.w700)));
 
@@ -38,7 +49,9 @@ Widget stat(String l, String v) => Expanded(
         Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
           Text(l, style: muted),
           const SizedBox(height: 4),
-          Text(v, style: const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
+          Text(v,
+              style:
+                  const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
         ]),
         p: const EdgeInsets.all(12)));
 
@@ -65,9 +78,13 @@ String roleLabel(AppLocalizations l, Role r) => switch (r) {
 
 /// Chevron icons that point the right way in both LTR and RTL layouts.
 IconData chevronBack(BuildContext c) =>
-    Directionality.of(c) == TextDirection.rtl ? Icons.chevron_right : Icons.chevron_left;
+    Directionality.of(c) == TextDirection.rtl
+        ? Icons.chevron_right
+        : Icons.chevron_left;
 IconData chevronForward(BuildContext c) =>
-    Directionality.of(c) == TextDirection.rtl ? Icons.chevron_left : Icons.chevron_right;
+    Directionality.of(c) == TextDirection.rtl
+        ? Icons.chevron_left
+        : Icons.chevron_right;
 
 class LanguageMenu extends StatelessWidget {
   const LanguageMenu({super.key});
@@ -83,7 +100,8 @@ class LanguageMenu extends StatelessWidget {
       );
 }
 
-AppBar bar(BuildContext c, String title, {List<Widget> actions = const []}) => AppBar(
+AppBar bar(BuildContext c, String title, {List<Widget> actions = const []}) =>
+    AppBar(
       title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
       actions: [
         ...actions,

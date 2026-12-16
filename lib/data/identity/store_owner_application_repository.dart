@@ -10,7 +10,8 @@ class StoreOwnerApplicationRepository implements OwnerApplicationRepository {
   Future<List<OwnerApplication>> pending() => _store.pendingApplications();
 
   @override
-  Future<void> review(String uid, {required bool approve, required String reviewerUid}) async {
+  Future<void> review(String uid,
+      {required bool approve, required String reviewerUid}) async {
     if (approve) {
       await _store.approveApplication(uid, reviewerUid: reviewerUid);
     } else {

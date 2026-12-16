@@ -38,6 +38,7 @@ const U = {
   oldInvitee: 'oldinvitee',   // invitation older than 7 days
   revInvitee: 'revinvitee',   // invitation already revoked
   doneInvitee: 'doneinvitee', // invitation already accepted
+  legacyInvitee: 'legacyinvitee', // legacy invitation without employeeType
   suspInvitee: 'suspinvitee', // invitation to a SUSPENDED shop
 };
 
@@ -74,37 +75,40 @@ const privileged = async (fn) => {
 
 const invitation = (db, shopId, id, uid, extra = {}) =>
   setDoc(doc(db, 'shops', shopId, 'invitations', id), {
-    shopId, email: `${uid}@test.com`, role: 'employee', status: 'pending',
+    shopId, email: `${uid}@test.com`, employeeType: 'barber', role: 'employee', status: 'pending',
     createdBy: U.ownerA, createdAt: new Date(), ...extra,
   });
 
 async function seed() {
   await privileged(async (db) => {
-    const user = (uid, role = 'customer', shopId = null) =>
-      setDoc(doc(db, 'users', uid), { name: uid, email: `${uid}@test.com`, role, shopId });
+    const user = (uid, role = 'customer', shopId = null, extra = {}) =>
+      setDoc(doc(db, 'users', uid), { name: uid, email: `${uid}@test.com`, role, shopId, ...extra });
     await Promise.all([
       user(U.customer), user(U.applicant), user(U.stranger),
       user(U.ownerA, 'owner', 'shopA'),
       user(U.ownerB, 'owner', 'shopB'),
       user(U.ownerS, 'owner', 'shopSusp'),
       user(U.forger, 'owner', 'shopA'),
-      user(U.empA, 'employee', 'shopA'),
+      user(U.empA, 'employee', 'shopA', { barberId: 'barberA' }),
       user(U.empSusp, 'employee', 'shopA'),
       user(U.empB, 'employee', 'shopB'),
       user(U.fakeAdmin, 'platformAdmin'),
-      user(U.invitee), user(U.oldInvitee), user(U.revInvitee), user(U.doneInvitee), user(U.suspInvitee),
+      user(U.invitee), user(U.oldInvitee), user(U.revInvitee), user(U.doneInvitee), user(U.suspInvitee), user(U.legacyInvitee),
       setDoc(doc(db, 'platformAdmins', U.admin), { createdAt: new Date() }),
 
       setDoc(doc(db, 'shops', 'shopA'), { name: 'Shop A', city: 'Sfax', status: 'active' }),
       setDoc(doc(db, 'shops', 'shopB'), { name: 'Shop B', city: 'Sousse', status: 'active' }),
+      setDoc(doc(db, 'shops', 'shopPending'), { name: 'Shop Pending', city: 'Tunis', status: 'pending' }),
       setDoc(doc(db, 'shops', 'shopSusp'), { name: 'Shop Susp', city: 'Bizerte', status: 'suspended' }),
       setDoc(doc(db, 'shops', 'shopSusp', 'private', 'profile'),
         { ownerId: U.ownerS, applicationUid: U.ownerS, phone: '+21633333333' }),
       setDoc(doc(db, 'shops', 'shopA', 'private', 'profile'),
         { ownerId: U.ownerA, applicationUid: U.ownerA, phone: '+21611111111' }),
+      setDoc(doc(db, 'shops', 'shopA', 'privateStaff', 'staffA'),
+        { barberId: 'barberA', email: 'private-staff@example.com' }),
       setDoc(doc(db, 'shops', 'shopB', 'private', 'profile'),
         { ownerId: U.ownerB, applicationUid: U.ownerB, phone: '+21622222222' }),
-      setDoc(doc(db, 'shops', 'shopA', 'employees', U.empA), { userId: U.empA, status: 'active' }),
+      setDoc(doc(db, 'shops', 'shopA', 'employees', U.empA), { userId: U.empA, status: 'active', barberId: 'barberA' }),
       setDoc(doc(db, 'shops', 'shopA', 'employees', U.empSusp), { userId: U.empSusp, status: 'suspended' }),
       setDoc(doc(db, 'shops', 'shopB', 'employees', U.empB), { userId: U.empB, status: 'active' }),
 
@@ -168,6 +172,10 @@ async function seed() {
       invitation(db, 'shopSusp', 'inviteSusp', U.suspInvitee, { createdBy: U.ownerS }),
       invitation(db, 'shopA', 'inviteForOwner', U.ownerB),   // addressed to someone who is already an owner
       invitation(db, 'shopA', 'inviteForEmp', U.empB),       // ... or already an employee
+      setDoc(doc(db, 'shops', 'shopA', 'invitations', 'inviteLegacy'), {
+        shopId: 'shopA', email: `${U.legacyInvitee}@test.com`, role: 'employee', status: 'pending',
+        createdBy: U.ownerA, createdAt: new Date(),
+      }),
     ]);
   });
 }
@@ -544,7 +552,8 @@ describe('public shop visibility (active vs suspended)', () => {
     await assertSucceeds(getDoc(doc(anon(), 'shops', 'shopA')));
     await assertSucceeds(getDoc(doc(as(U.customer), 'shops', 'shopA')));
   });
-  it('anonymous users cannot read a SUSPENDED shop', async () => {
+  it('anonymous users cannot read pending or SUSPENDED shops', async () => {
+    await assertFails(getDoc(doc(anon(), 'shops', 'shopPending')));
     await assertFails(getDoc(doc(anon(), 'shops', 'shopSusp')));
   });
   it('authenticated unrelated users cannot read a SUSPENDED shop', async () => {
@@ -573,7 +582,7 @@ describe('public shop visibility (active vs suspended)', () => {
   });
   it('a platform administrator can list every shop and filter by suspended', async () => {
     const all = await assertSucceeds(getDocs(collection(as(U.admin), 'shops')));
-    assert(all.size === 3);
+    assert(all.size === 4);
     const susp = await assertSucceeds(getDocs(query(collection(as(U.admin), 'shops'), where('status', '==', 'suspended'))));
     assert(susp.size === 1);
   });
@@ -591,8 +600,16 @@ describe('shop-scoped public catalog', () => {
     const barbers = (db, shopId) => getDocs(query(
       collection(db, 'shops', shopId, 'barbers'), where('active', '==', true)));
     assert((await assertSucceeds(services(anon(), 'shopA'))).size === 1);
+    assert((await assertSucceeds(barbers(anon(), 'shopA'))).size === 1);
     assert((await assertSucceeds(barbers(as(U.customer), 'shopA'))).size === 1);
     await assertFails(services(anon(), 'shopSusp'));
+    await assertFails(barbers(as(U.customer), 'shopSusp'));
+  });
+  it('customers cannot read private shop profiles, staff records, or employee roster', async () => {
+    await assertFails(getDoc(doc(as(U.customer), 'shops', 'shopA', 'private', 'profile')));
+    await assertFails(getDoc(doc(as(U.customer), 'shops', 'shopA', 'privateStaff', 'staffA')));
+    await assertFails(getDoc(doc(anon(), 'shops', 'shopA', 'privateStaff', 'staffA')));
+    await assertFails(getDoc(doc(as(U.customer), 'shops', 'shopA', 'employees', U.empA)));
   });
   it('only an active shop owner can add or deactivate catalog records in that shop', async () => {
     await assertSucceeds(setDoc(doc(as(U.ownerA), 'shops', 'shopA', 'services', 'newService'), {
@@ -622,6 +639,8 @@ describe('appointments: privacy and status changes', () => {
     const own = await assertSucceeds(getDocs(query(collection(as(U.customer), 'appointments'),
       where('customerId', '==', U.customer), orderBy('start'))));
     assert(own.size === 1);
+    await assertFails(getDocs(query(collection(as(U.customer), 'appointments'),
+      where('customerId', '==', U.stranger), orderBy('start'))));
     await assertSucceeds(getDoc(ref(as(U.ownerA))));
     await assertFails(getDoc(ref(as(U.ownerA), 'apptB')));
     const ownerList = await assertSucceeds(getDocs(query(collection(as(U.ownerA), 'appointments'),
@@ -1039,7 +1058,7 @@ describe('administrator reads', () => {
 
 // =============================================================== Phase 2.6: employee invitations
 const newInvitation = (extra = {}) => ({
-  shopId: 'shopA', email: 'newhire@test.com', role: 'employee', status: 'pending',
+  shopId: 'shopA', email: 'newhire@test.com', employeeType: 'barber', role: 'employee', status: 'pending',
   createdBy: U.ownerA, createdAt: serverTimestamp(), ...extra,
 });
 const inviteRef = (db, id, shop = 'shopA') => doc(db, 'shops', shop, 'invitations', id);
@@ -1054,13 +1073,17 @@ function acceptBatch(db, o = {}) {
   const inviteId = o.inviteId ?? 'inviteOk';
   const b = writeBatch(db);
   if (!o.skipMember) {
-    b.set(doc(db, 'shops', shopId, 'employees', o.memberUid ?? uid), {
+    const member = {
       userId: o.memberUserId ?? uid, status: o.memberStatus ?? 'active',
       invitationId: o.memberInviteId ?? inviteId, createdAt: serverTimestamp(), ...(o.memberExtra ?? {}),
-    });
+    };
+    if (!o.omitMemberType) member.employeeType = o.memberType ?? 'barber';
+    b.set(doc(db, 'shops', shopId, 'employees', o.memberUid ?? uid), member);
   }
   if (!o.skipUser) {
-    b.update(doc(db, 'users', o.userUid ?? uid), { role: o.userRole ?? 'employee', shopId: o.userShopId ?? shopId });
+    b.update(doc(db, 'users', o.userUid ?? uid), {
+      role: o.userRole ?? 'employee', shopId: o.userShopId ?? shopId, ...(o.userExtra ?? {}),
+    });
   }
   if (!o.skipInvite) {
     b.update(inviteRef(db, inviteId, shopId), {
@@ -1075,6 +1098,7 @@ const revocation = (extra = {}) => ({ status: 'revoked', revokedAt: serverTimest
 describe('invitations: creation', () => {
   it('the verified owner of an active shop can invite an e-mail address', async () => {
     await assertSucceeds(setDoc(inviteRef(as(U.ownerA), 'inv1'), newInvitation()));
+    await assertSucceeds(setDoc(inviteRef(as(U.ownerA), 'inv2'), newInvitation({ employeeType: 'nonBarber' })));
   });
   it('cannot invite to another shop (path or data mismatch)', async () => {
     await assertFails(setDoc(inviteRef(as(U.ownerA), 'inv1', 'shopB'), newInvitation({ shopId: 'shopB' })));
@@ -1101,6 +1125,12 @@ describe('invitations: creation', () => {
     await assertFails(setDoc(inviteRef(as(U.ownerA), 'i3'), newInvitation({ role: 'platformAdmin' })));
     await assertFails(setDoc(inviteRef(as(U.ownerA), 'i4'), newInvitation({ createdBy: U.ownerB })));
     await assertFails(setDoc(inviteRef(as(U.ownerA), 'i5'), newInvitation({ createdAt: new Date() })));
+  });
+  it('requires a supported employee type and rejects invalid values', async () => {
+    const { employeeType, ...legacy } = newInvitation();
+    await assertFails(setDoc(inviteRef(as(U.ownerA), 'missingType'), legacy));
+    await assertFails(setDoc(inviteRef(as(U.ownerA), 'badType'), newInvitation({ employeeType: 'manager' })));
+    await assertFails(setDoc(inviteRef(as(U.ownerA), 'prelinkedBarber'), newInvitation({ barberId: 'barberA' })));
   });
   it('cannot carry extra fields (acceptedBy, expiresAt, ...)', async () => {
     await assertFails(setDoc(inviteRef(as(U.ownerA), 'i1'), newInvitation({ acceptedBy: U.customer })));
@@ -1196,9 +1226,37 @@ describe('invitations: acceptance (atomic three-write batch)', () => {
       const mem = (await getDoc(doc(db, 'shops', 'shopA', 'employees', U.invitee))).data();
       const inv = (await getDoc(inviteRef(db, 'inviteOk'))).data();
       assert(user.role === 'employee' && user.shopId === 'shopA');
+      assert(!('barberId' in user));
       assert(mem.userId === U.invitee && mem.status === 'active' && mem.invitationId === 'inviteOk');
+      assert(mem.employeeType === 'barber');
       assert(inv.status === 'accepted' && inv.acceptedBy === U.invitee);
     });
+  });
+  it('accepts a non-barber invitation with the exact type and no barber link', async () => {
+    await privileged(async (db) => invitation(db, 'shopA', 'inviteNonBarber', U.invitee, { employeeType: 'nonBarber' }));
+    await assertSucceeds(acceptBatch(asV(U.invitee), {
+      inviteId: 'inviteNonBarber', memberInviteId: 'inviteNonBarber', memberType: 'nonBarber',
+    }).commit());
+    await privileged(async (db) => {
+      const mem = (await getDoc(doc(db, 'shops', 'shopA', 'employees', U.invitee))).data();
+      assert(mem.employeeType === 'nonBarber' && !('barberId' in mem));
+    });
+  });
+  it('rejects missing or mismatched type, including legacy invitations without a type', async () => {
+    await assertFails(acceptBatch(asV(U.legacyInvitee), {
+      uid: U.legacyInvitee, inviteId: 'inviteLegacy', memberInviteId: 'inviteLegacy',
+    }).commit());
+    await assertFails(acceptBatch(asV(U.invitee), { memberType: 'nonBarber' }).commit());
+    await assertFails(acceptBatch(asV(U.invitee), { memberType: 'manager' }).commit());
+    await assertFails(acceptBatch(asV(U.invitee), { omitMemberType: true }).commit());
+    await assertFails(acceptBatch(asV(U.invitee), { memberExtra: { barberId: 'barberA' } }).commit());
+  });
+  it('a non-barber membership cannot carry a barber profile link', async () => {
+    await privileged(async (db) => invitation(db, 'shopA', 'inviteNonBarber', U.invitee, { employeeType: 'nonBarber' }));
+    await assertFails(acceptBatch(asV(U.invitee), {
+      inviteId: 'inviteNonBarber', memberInviteId: 'inviteNonBarber', memberType: 'nonBarber',
+      memberExtra: { barberId: 'barberA' },
+    }).commit());
   });
   it('the new employee reads their own membership, not colleagues, not the private profile', async () => {
     await assertSucceeds(acceptBatch(asV(U.invitee)).commit());
@@ -1257,11 +1315,15 @@ describe('invitations: acceptance (atomic three-write batch)', () => {
     await assertFails(acceptBatch(asV(U.invitee), { userRole: 'platformAdmin' }).commit());
     await assertFails(acceptBatch(asV(U.invitee), { userShopId: 'shopB' }).commit());
   });
+  it('a customer cannot inject barberId while being promoted', async () => {
+    await assertFails(acceptBatch(asV(U.invitee), { userExtra: { barberId: 'barberA' } }).commit());
+  });
   it('fails when membership and invitation disagree', async () => {
     await assertFails(acceptBatch(asV(U.invitee), { memberInviteId: 'inviteOld' }).commit());
     await assertFails(acceptBatch(asV(U.invitee), { memberUserId: U.customer }).commit());
     await assertFails(acceptBatch(asV(U.invitee), { memberStatus: 'suspended' }).commit());
     await assertFails(acceptBatch(asV(U.invitee), { memberExtra: { role: 'owner' } }).commit());
+    await assertFails(acceptBatch(asV(U.invitee), { memberExtra: { barberId: 'barberA' } }).commit());
   });
   it('fails when the membership is created for someone else', async () => {
     await assertFails(acceptBatch(asV(U.invitee), { memberUid: U.stranger, memberUserId: U.stranger }).commit());
@@ -1277,6 +1339,19 @@ describe('invitations: acceptance (atomic three-write batch)', () => {
     await assertFails(updateDoc(doc(asV(U.invitee), 'users', U.invitee), { role: 'employee', shopId: 'shopA' }));
     await assertFails(setDoc(doc(asV(U.invitee), 'shops', 'shopA', 'employees', U.invitee),
       { userId: U.invitee, status: 'active', invitationId: 'inviteOk', createdAt: serverTimestamp() }));
+    await assertFails(acceptBatch(asV(U.invitee), { skipInvite: true }).commit());
+  });
+  it('legacy employee profiles and barber associations remain intact', async () => {
+    const memberRef = doc(as(U.empA), 'shops', 'shopA', 'employees', U.empA);
+    const userRef = doc(as(U.empA), 'users', U.empA);
+    await assertSucceeds(getDoc(memberRef));
+    await assertSucceeds(updateDoc(userRef, { name: 'Legacy Barber Updated' }));
+    await privileged(async (db) => {
+      const user = (await getDoc(doc(db, 'users', U.empA))).data();
+      const member = (await getDoc(doc(db, 'shops', 'shopA', 'employees', U.empA))).data();
+      assert(user.role === 'employee' && user.shopId === 'shopA' && user.barberId === 'barberA');
+      assert(member.status === 'active' && member.barberId === 'barberA');
+    });
   });
   it('an invitation cannot be used to accept into a different shop', async () => {
     await assertFails(acceptBatch(asV(U.invitee), { shopId: 'shopB' }).commit());

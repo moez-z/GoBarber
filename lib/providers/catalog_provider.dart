@@ -22,12 +22,15 @@ class CatalogProvider extends ChangeNotifier {
   bool get loaded => _loaded;
   ErrorCode? get error => _error;
 
-  int? get shortestServiceMinutes =>
-      _services.isEmpty ? null : _services.map((s) => s.minutes).reduce(math.min);
-  int? get cheapestPriceMillimes =>
-      _services.isEmpty ? null : _services.map((s) => s.priceMillimes).reduce(math.min);
+  int? get shortestServiceMinutes => _services.isEmpty
+      ? null
+      : _services.map((s) => s.minutes).reduce(math.min);
+  int? get cheapestPriceMillimes => _services.isEmpty
+      ? null
+      : _services.map((s) => s.priceMillimes).reduce(math.min);
 
-  Barber? barberById(String id) => _barbers.where((b) => b.id == id).firstOrNull;
+  Barber? barberById(String id) =>
+      _barbers.where((b) => b.id == id).firstOrNull;
 
   Future<void> load({String? shopId}) async {
     final generation = ++_generation;
@@ -64,8 +67,18 @@ class CatalogProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> addBarber({required String name, required String email, required String specialty, required String shop, String? shopId}) async {
-    await _repo.addBarber(name: name, email: email, specialty: specialty, shop: shop, shopId: shopId);
+  Future<void> addBarber(
+      {required String name,
+      required String email,
+      required String specialty,
+      required String shop,
+      String? shopId}) async {
+    await _repo.addBarber(
+        name: name,
+        email: email,
+        specialty: specialty,
+        shop: shop,
+        shopId: shopId);
     await load(shopId: _shopIdScope);
   }
 
@@ -74,8 +87,16 @@ class CatalogProvider extends ChangeNotifier {
     await load(shopId: _shopIdScope);
   }
 
-  Future<void> addService({required String name, required int minutes, required int priceMillimes, String? shopId}) async {
-    await _repo.addService(name: name, minutes: minutes, priceMillimes: priceMillimes, shopId: shopId);
+  Future<void> addService(
+      {required String name,
+      required int minutes,
+      required int priceMillimes,
+      String? shopId}) async {
+    await _repo.addService(
+        name: name,
+        minutes: minutes,
+        priceMillimes: priceMillimes,
+        shopId: shopId);
     await load(shopId: _shopIdScope);
   }
 
@@ -87,10 +108,14 @@ class CatalogProvider extends ChangeNotifier {
   List<Service> servicesForShop(String shopId) {
     final scoped = _services.where((s) => s.shopId == shopId).toList();
     // Legacy mock records predate tenant IDs; they remain available in mock mode.
-    return scoped.isNotEmpty || _services.any((s) => s.shopId.isNotEmpty) ? scoped : _services;
+    return scoped.isNotEmpty || _services.any((s) => s.shopId.isNotEmpty)
+        ? scoped
+        : _services;
   }
 
   Barber? barberForUser(String userId, [String email = '']) => _barbers
-      .where((b) => b.userId == userId || (email.isNotEmpty && b.email.toLowerCase() == email.toLowerCase()))
+      .where((b) =>
+          b.userId == userId ||
+          (email.isNotEmpty && b.email.toLowerCase() == email.toLowerCase()))
       .firstOrNull;
 }

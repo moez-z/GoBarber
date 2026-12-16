@@ -12,7 +12,8 @@ import 'package:gobarber/models/user.dart';
 ///   shops/{shopId}/employees/{uid}    membership created by the acceptance batch
 /// All authorization lives in firestore.rules; this class only reads/writes and maps errors.
 class FirestoreInvitationRepository implements InvitationRepository {
-  FirestoreInvitationRepository([FirebaseFirestore? db]) : _db = db ?? FirebaseFirestore.instance;
+  FirestoreInvitationRepository([FirebaseFirestore? db])
+      : _db = db ?? FirebaseFirestore.instance;
   final FirebaseFirestore _db;
 
   CollectionReference<Map<String, dynamic>> _invites(String shopId) =>
@@ -28,7 +29,8 @@ class FirestoreInvitationRepository implements InvitationRepository {
     }
   }
 
-  EmployeeInvitation _from(String shopId, String id, Map<String, dynamic> m, {String shopName = ''}) {
+  EmployeeInvitation _from(String shopId, String id, Map<String, dynamic> m,
+      {String shopName = ''}) {
     final createdAt = m['createdAt'];
     return EmployeeInvitation(
       id: id,
@@ -38,37 +40,36 @@ class FirestoreInvitationRepository implements InvitationRepository {
       // createdAt is null only in the instant after our own write, before the server answers.
       createdAt: createdAt is Timestamp ? createdAt.toDate() : DateTime.now(),
       shopName: shopName,
-        barberId: m['barberId'] is String ? m['barberId'] as String : null,
+      employeeType: employeeTypeFromWire(m['employeeType']),
+      barberId: m['barberId'] is String ? m['barberId'] as String : null,
+      acceptedBy: m['acceptedBy'] is String ? m['acceptedBy'] as String : null,
     );
   }
 
   @override
   Future<List<EmployeeInvitation>> forShop(String shopId) => _guard(() async {
-        final q = await _invites(shopId).orderBy('createdAt', descending: true).get();
+        final q =
+            await _invites(shopId).orderBy('createdAt', descending: true).get();
         return [for (final d in q.docs) _from(shopId, d.id, d.data())];
       });
 
   @override
-  Future<void> invite({required String shopId, required String email, required String ownerUid}) =>
+  Future<void> invite(
+          {required String shopId,
+          required String email,
+          required String ownerUid,
+          required EmployeeType employeeType}) =>
       _guard(() async {
         final normalizedEmail = email.trim().toLowerCase();
-        final staff = await _db
-            .collection('shops')
-            .doc(shopId)
-            .collection('privateStaff')
-            .where('email', isEqualTo: normalizedEmail)
-            .limit(1)
-            .get()
-            .timeout(const Duration(seconds: 15));
         final data = <String, dynamic>{
-            'shopId': shopId,
-            'email': normalizedEmail,
-            'role': Role.employee.name,
-            'status': InvitationStatus.pending.name,
-            'createdBy': ownerUid,
-            'createdAt': FieldValue.serverTimestamp(),
+          'shopId': shopId,
+          'email': normalizedEmail,
+          'employeeType': employeeType.name,
+          'role': Role.employee.name,
+          'status': InvitationStatus.pending.name,
+          'createdBy': ownerUid,
+          'createdAt': FieldValue.serverTimestamp(),
         };
-        if (staff.docs.isNotEmpty) data['barberId'] = staff.docs.first.id;
         await _invites(shopId).doc().set(data);
       });
 
@@ -94,7 +95,9 @@ class FirestoreInvitationRepository implements InvitationRepository {
           // A collection-group query matches every collection named "invitations", including
           // unexpected or future paths. Only shops/{shopId}/invitations/{id} is a valid invite.
           final path = d.reference.path.split('/');
-          if (path.length != 4 || path[0] != 'shops' || path[2] != 'invitations') continue;
+          if (path.length != 4 ||
+              path[0] != 'shops' ||
+              path[2] != 'invitations') continue;
           final shopId = path[1];
           var inv = _from(shopId, d.id, d.data());
           if (!inv.isUsable(now)) continue;
@@ -104,7 +107,8 @@ class FirestoreInvitationRepository implements InvitationRepository {
                 .doc(shopId)
                 .get() // public while the shop is active
                 .timeout(const Duration(seconds: 15));
-            inv = inv.copyWith(shopName: (shop.data()?['name'] as String?) ?? '');
+            inv =
+                inv.copyWith(shopName: (shop.data()?['name'] as String?) ?? '');
           } on FirebaseException {
             // A suspended shop is not readable by the invitee: show the invitation without a name.
           }
@@ -114,9 +118,76 @@ class FirestoreInvitationRepository implements InvitationRepository {
       });
 
   @override
-  Future<void> accept(EmployeeInvitation invitation, {required String uid, required String email}) =>
+  Future<EmployeeInvitation?> acceptedForEmployee(
+          {required String uid, required String shopId}) =>
+      _guard(() async {
+        // Resolve the invitation through the caller's own membership, never by a client supplied
+        // invitation id. Firestore rules allow employees to read only their own membership.
+        final membership = await _db
+            .collection('shops')
+            .doc(shopId)
+            .collection('employees')
+            .doc(uid)
+            .get()
+            .timeout(const Duration(seconds: 15));
+        final member = membership.data();
+        if (!membership.exists ||
+            member?['userId'] != uid ||
+            member?['status'] != 'active') return null;
+        final inviteId = member?['invitationId'];
+        if (inviteId is! String || inviteId.isEmpty) return null;
+        final invitation = await _invites(shopId)
+            .doc(inviteId)
+            .get()
+            .timeout(const Duration(seconds: 15));
+        final data = invitation.data();
+        if (!invitation.exists ||
+            data?['status'] != InvitationStatus.accepted.name ||
+            data?['acceptedBy'] != uid) {
+          return null;
+        }
+        return _from(shopId, invitation.id, data!);
+      });
+
+  @override
+  Stream<List<EmployeeInvitation>> watchAcceptedBarbers(String shopId) => _db
+          .collection('shops')
+          .doc(shopId)
+          .collection('employees')
+          .where('employeeType', isEqualTo: EmployeeType.barber.name)
+          .snapshots()
+          .asyncMap((memberships) async {
+        final accepted = <EmployeeInvitation>[];
+        for (final membership in memberships.docs) {
+          final member = membership.data();
+          if (member['status'] != 'active' ||
+              member['userId'] != membership.id) {
+            continue;
+          }
+          final invitationId = member['invitationId'];
+          if (invitationId is! String || invitationId.isEmpty) continue;
+          final invite = await _invites(shopId).doc(invitationId).get();
+          final data = invite.data();
+          if (!invite.exists ||
+              data?['status'] != InvitationStatus.accepted.name ||
+              data?['acceptedBy'] != membership.id ||
+              data?['employeeType'] != EmployeeType.barber.name) {
+            continue;
+          }
+          accepted.add(_from(shopId, invite.id, data!));
+        }
+        return accepted;
+      });
+
+  @override
+  Future<void> accept(EmployeeInvitation invitation,
+          {required String uid, required String email}) =>
       _guard(() async {
         if (!invitation.isUsable(DateTime.now())) {
+          throw const AppException(ErrorCode.invitationUnavailable);
+        }
+        final employeeType = invitation.employeeType;
+        if (employeeType == null) {
           throw const AppException(ErrorCode.invitationUnavailable);
         }
         final shopId = invitation.shopId;
@@ -124,17 +195,23 @@ class FirestoreInvitationRepository implements InvitationRepository {
           'userId': uid,
           'status': 'active',
           'invitationId': invitation.id,
+          'employeeType': employeeType.name,
           'createdAt': FieldValue.serverTimestamp(),
         };
-        final userUpdate = <String, dynamic>{'role': Role.employee.name, 'shopId': shopId};
-        if (invitation.barberId != null) {
-          membership['barberId'] = invitation.barberId;
-          userUpdate['barberId'] = invitation.barberId;
-        }
+        final userUpdate = <String, dynamic>{
+          'role': Role.employee.name,
+          'shopId': shopId
+        };
         // ONE atomic batch of three writes. firestore.rules checks each write against the
         // post-batch state of the others (same invitation, shop, user and verified e-mail).
         final batch = _db.batch()
-          ..set(_db.collection('shops').doc(shopId).collection('employees').doc(uid), membership)
+          ..set(
+              _db
+                  .collection('shops')
+                  .doc(shopId)
+                  .collection('employees')
+                  .doc(uid),
+              membership)
           ..update(_db.collection('users').doc(uid), userUpdate)
           ..update(_invites(shopId).doc(invitation.id), {
             'status': InvitationStatus.accepted.name,

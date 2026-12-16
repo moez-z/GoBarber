@@ -10,7 +10,8 @@ import 'package:gobarber/models/shop.dart';
 
 /// Shop-scoped catalog records live under shops/{shopId}/barbers and /services.
 class FirestoreCatalogRepository implements CatalogRepository {
-  FirestoreCatalogRepository(this._shops, [FirebaseFirestore? db]) : _db = db ?? FirebaseFirestore.instance;
+  FirestoreCatalogRepository(this._shops, [FirebaseFirestore? db])
+      : _db = db ?? FirebaseFirestore.instance;
 
   final ShopRepository _shops;
   final FirebaseFirestore _db;
@@ -58,17 +59,23 @@ class FirestoreCatalogRepository implements CatalogRepository {
               .where('active', isEqualTo: true)
               .get()
               .timeout(const Duration(seconds: 15));
-          result.addAll(query.docs.map((d) => _service(shop.id, d.id, d.data())));
+          result
+              .addAll(query.docs.map((d) => _service(shop.id, d.id, d.data())));
         }
         return result;
       });
 
   Barber _barber(Shop shop, String id, Map<String, dynamic> data) => Barber(
         id: id,
-        userId: data['userId'] is String ? data['userId'] as String : '',
+        userId: data['employeeId'] is String
+            ? data['employeeId'] as String
+            : data['userId'] is String
+                ? data['userId'] as String
+                : '',
         email: '',
         name: data['name'] is String ? data['name'] as String : 'Barber',
-        specialty: data['specialty'] is String ? data['specialty'] as String : '',
+        specialty:
+            data['specialty'] is String ? data['specialty'] as String : '',
         shop: shop.name,
         shopId: shop.id,
         active: data['active'] == true,
@@ -78,11 +85,13 @@ class FirestoreCatalogRepository implements CatalogRepository {
         close: data['close'] is int ? data['close'] as int : 19,
       );
 
-  Service _service(String shopId, String id, Map<String, dynamic> data) => Service(
+  Service _service(String shopId, String id, Map<String, dynamic> data) =>
+      Service(
         id: id,
         name: data['name'] is String ? data['name'] as String : 'Service',
         minutes: data['minutes'] is int ? data['minutes'] as int : 30,
-        priceMillimes: data['priceMillimes'] is int ? data['priceMillimes'] as int : 0,
+        priceMillimes:
+            data['priceMillimes'] is int ? data['priceMillimes'] as int : 0,
         desc: data['desc'] is String ? data['desc'] as String : '',
         shopId: shopId,
         active: data['active'] == true,
@@ -98,6 +107,7 @@ class FirestoreCatalogRepository implements CatalogRepository {
   }) =>
       _guard(() async {
         final id = _requiredShopId(shopId);
+        final employeeId = await _acceptedBarberId(id, email);
         final ref = _db.collection('shops').doc(id).collection('barbers').doc();
         final data = {
           'name': name.trim(),
@@ -108,6 +118,7 @@ class FirestoreCatalogRepository implements CatalogRepository {
           'open': 9,
           'close': 19,
           'createdAt': FieldValue.serverTimestamp(),
+          if (employeeId != null) 'employeeId': employeeId,
         };
         final staffRef = _db
             .collection('shops')
@@ -126,9 +137,49 @@ class FirestoreCatalogRepository implements CatalogRepository {
         return _barber(shopInfo, ref.id, {...data, 'userId': ''});
       });
 
+  Future<String?> _acceptedBarberId(String shopId, String email) async {
+    final memberships = await _db
+        .collection('shops')
+        .doc(shopId)
+        .collection('employees')
+        .where('employeeType', isEqualTo: 'barber')
+        .get()
+        .timeout(const Duration(seconds: 15));
+    final normalizedEmail = email.trim().toLowerCase();
+    for (final membership in memberships.docs) {
+      final member = membership.data();
+      if (member['status'] != 'active' || member['userId'] != membership.id) {
+        continue;
+      }
+      final invitationId = member['invitationId'];
+      if (invitationId is! String || invitationId.isEmpty) continue;
+      final invitation = await _db
+          .collection('shops')
+          .doc(shopId)
+          .collection('invitations')
+          .doc(invitationId)
+          .get()
+          .timeout(const Duration(seconds: 15));
+      final data = invitation.data();
+      if (invitation.exists &&
+          data?['status'] == 'accepted' &&
+          data?['employeeType'] == 'barber' &&
+          data?['acceptedBy'] == membership.id &&
+          data?['email'] == normalizedEmail) {
+        return membership.id;
+      }
+    }
+    return null;
+  }
+
   @override
   Future<void> removeBarber(String id, {String? shopId}) => _guard(() async {
-        await _db.collection('shops').doc(_requiredShopId(shopId)).collection('barbers').doc(id).update({'active': false});
+        await _db
+            .collection('shops')
+            .doc(_requiredShopId(shopId))
+            .collection('barbers')
+            .doc(id)
+            .update({'active': false});
       });
 
   @override
@@ -143,7 +194,8 @@ class FirestoreCatalogRepository implements CatalogRepository {
         if (name.trim().isEmpty || minutes <= 0 || priceMillimes < 0) {
           throw const AppException(ErrorCode.invalidInput);
         }
-        final ref = _db.collection('shops').doc(id).collection('services').doc();
+        final ref =
+            _db.collection('shops').doc(id).collection('services').doc();
         final data = {
           'name': name.trim(),
           'minutes': minutes,
@@ -158,11 +210,17 @@ class FirestoreCatalogRepository implements CatalogRepository {
 
   @override
   Future<void> removeService(String id, {String? shopId}) => _guard(() async {
-        await _db.collection('shops').doc(_requiredShopId(shopId)).collection('services').doc(id).update({'active': false});
+        await _db
+            .collection('shops')
+            .doc(_requiredShopId(shopId))
+            .collection('services')
+            .doc(id)
+            .update({'active': false});
       });
 
   String _requiredShopId(String? shopId) {
-    if (shopId == null || shopId.isEmpty) throw const AppException(ErrorCode.permissionDenied);
+    if (shopId == null || shopId.isEmpty)
+      throw const AppException(ErrorCode.permissionDenied);
     return shopId;
   }
 }

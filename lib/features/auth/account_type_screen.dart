@@ -12,15 +12,20 @@ class AccountTypeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    Widget option(IconData icon, String title, String subtitle, Widget screen) => Card(
+    Widget option(
+            IconData icon, String title, String subtitle, Widget screen) =>
+        Card(
           margin: const EdgeInsets.only(bottom: 12),
           child: ListTile(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            contentPadding:
+                const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             leading: Icon(icon, color: C.amber, size: 32),
-            title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+            title: Text(title,
+                style: const TextStyle(fontWeight: FontWeight.w700)),
             subtitle: Text(subtitle, style: muted),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => screen)),
+            onTap: () => Navigator.push(
+                context, MaterialPageRoute(builder: (_) => screen)),
           ),
         );
     return Scaffold(
@@ -31,15 +36,21 @@ class AccountTypeScreen extends StatelessWidget {
             padding: const EdgeInsets.all(24),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Text(l.accountTypeQuestion, style: muted),
-                const SizedBox(height: 16),
-                option(Icons.search, l.roleCustomer, l.accountTypeCustomerHint, const RegisterScreen()),
-                option(Icons.content_cut, l.roleEmployee, l.accountTypeBarberHint,
-                    const RegisterScreen(barber: true)),
-                option(Icons.storefront, l.accountTypeOwner, l.accountTypeOwnerHint,
-                    const OwnerRegisterScreen()),
-              ]),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(l.accountTypeQuestion, style: muted),
+                    const SizedBox(height: 16),
+                    option(Icons.search, l.roleCustomer,
+                        l.accountTypeCustomerHint, const RegisterScreen()),
+                    option(
+                        Icons.content_cut,
+                        l.accountTypeEmployee,
+                        l.accountTypeBarberHint,
+                        const RegisterScreen(barber: true)),
+                    option(Icons.storefront, l.accountTypeOwner,
+                        l.accountTypeOwnerHint, const OwnerRegisterScreen()),
+                  ]),
             ),
           ),
         ),

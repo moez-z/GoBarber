@@ -45,7 +45,8 @@ class _OwnerRegisterState extends State<OwnerRegisterScreen> {
       phoneErr = validatePhone(phone.text);
       err = null;
     });
-    if ([nameErr, emailErr, pwErr, shopErr, cityErr, phoneErr].any((e) => e != null)) return;
+    if ([nameErr, emailErr, pwErr, shopErr, cityErr, phoneErr]
+        .any((e) => e != null)) return;
     final ok = await auth.registerOwner(
         ownerName: name.text,
         email: email.text,
@@ -56,7 +57,8 @@ class _OwnerRegisterState extends State<OwnerRegisterScreen> {
         languageCode: l.localeName);
     if (!mounted) return;
     if (ok) {
-      Navigator.of(context).popUntil((r) => r.isFirst); // the app gate shows the pending screen
+      Navigator.of(context)
+          .popUntil((r) => r.isFirst); // the app gate shows the pending screen
     } else {
       setState(() => err = auth.error);
     }
@@ -68,7 +70,10 @@ class _OwnerRegisterState extends State<OwnerRegisterScreen> {
     final busy = context.watch<AuthProvider>().busy;
     String? msg(FieldError? e) => e == null ? null : fieldErrorText(l, e);
     Widget field(TextEditingController c, String hint, FieldError? e,
-            {TextInputType? type, bool obscure = false, bool ltr = false, String? helper}) =>
+            {TextInputType? type,
+            bool obscure = false,
+            bool ltr = false,
+            String? helper}) =>
         Padding(
           padding: const EdgeInsets.only(bottom: 12),
           child: TextField(
@@ -77,7 +82,8 @@ class _OwnerRegisterState extends State<OwnerRegisterScreen> {
               obscureText: obscure,
               autocorrect: !(ltr || obscure),
               textDirection: ltr ? TextDirection.ltr : null,
-              decoration: InputDecoration(hintText: hint, helperText: helper, errorText: msg(e))),
+              decoration: InputDecoration(
+                  hintText: hint, helperText: helper, errorText: msg(e))),
         );
     return Scaffold(
       appBar: AppBar(title: Text(l.ownerRegisterTitle)),
@@ -87,21 +93,29 @@ class _OwnerRegisterState extends State<OwnerRegisterScreen> {
             padding: const EdgeInsets.all(24),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Text(l.ownerRegisterIntro, style: muted),
-                const SizedBox(height: 16),
-                field(name, l.fullName, nameErr),
-                field(email, l.email, emailErr, type: TextInputType.emailAddress, ltr: true),
-                field(pw, l.password, pwErr, obscure: true, ltr: true, helper: l.passwordRules),
-                field(shop, l.shopName, shopErr),
-                field(city, l.shopCity, cityErr),
-                field(phone, l.shopPhone, phoneErr, type: TextInputType.phone, ltr: true),
-                if (err != null)
-                  Padding(
-                      padding: const EdgeInsets.only(bottom: 12),
-                      child: Text(errorText(l, err!), style: const TextStyle(color: C.err))),
-                ElevatedButton(onPressed: busy ? null : submit, child: Text(l.ownerSubmit)),
-              ]),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(l.ownerRegisterIntro, style: muted),
+                    const SizedBox(height: 16),
+                    field(name, l.fullName, nameErr),
+                    field(email, l.email, emailErr,
+                        type: TextInputType.emailAddress, ltr: true),
+                    field(pw, l.password, pwErr,
+                        obscure: true, ltr: true, helper: l.passwordRules),
+                    field(shop, l.shopName, shopErr),
+                    field(city, l.shopCity, cityErr),
+                    field(phone, l.shopPhone, phoneErr,
+                        type: TextInputType.phone, ltr: true),
+                    if (err != null)
+                      Padding(
+                          padding: const EdgeInsets.only(bottom: 12),
+                          child: Text(errorText(l, err!),
+                              style: const TextStyle(color: C.err))),
+                    ElevatedButton(
+                        onPressed: busy ? null : submit,
+                        child: Text(l.ownerSubmit)),
+                  ]),
             ),
           ),
         ),

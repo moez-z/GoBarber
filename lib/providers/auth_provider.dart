@@ -10,7 +10,8 @@ import 'package:gobarber/models/user.dart';
 ///  * the real user, restored from / pushed by the AuthRepository (Firebase);
 ///  * a debug-only demo user that never touches the repository or Firebase.
 class AuthProvider extends ChangeNotifier {
-  AuthProvider(this._repo, {bool? demoEnabled}) : demoEnabled = demoEnabled ?? AppConfig.demoEnabled {
+  AuthProvider(this._repo, {bool? demoEnabled})
+      : demoEnabled = demoEnabled ?? AppConfig.demoEnabled {
     _sub = _repo.authStateChanges().listen(_onRemote, onError: _onRemoteError);
   }
 
@@ -70,10 +71,14 @@ class AuthProvider extends ChangeNotifier {
         _demoUser = null;
       });
 
-  Future<bool> register(String name, String email, String password, {String? languageCode}) =>
+  Future<bool> register(String name, String email, String password,
+          {String? languageCode}) =>
       _run(() async {
         _remoteUser = await _repo.register(
-            name: name, email: email, password: password, languageCode: languageCode);
+            name: name,
+            email: email,
+            password: password,
+            languageCode: languageCode);
         _demoUser = null;
       });
 

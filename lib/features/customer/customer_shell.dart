@@ -25,15 +25,20 @@ class _CShellState extends State<CustomerShell> {
               tooltip: l.myInvitationsTitle,
               icon: const Icon(Icons.mail_outline),
               onPressed: () => Navigator.push(
-                  context, MaterialPageRoute(builder: (_) => const MyInvitationsScreen()))),
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => const MyInvitationsScreen()))),
       ]),
       body: i == 0 ? const ExploreScreen() : const AppointmentsScreen(),
       bottomNavigationBar: NavigationBar(
         selectedIndex: i,
         onDestinationSelected: (v) => setState(() => i = v),
         destinations: [
-          NavigationDestination(icon: const Icon(Icons.explore_outlined), label: l.navExplore),
-          NavigationDestination(icon: const Icon(Icons.confirmation_number_outlined), label: l.navAppointments),
+          NavigationDestination(
+              icon: const Icon(Icons.explore_outlined), label: l.navExplore),
+          NavigationDestination(
+              icon: const Icon(Icons.confirmation_number_outlined),
+              label: l.navAppointments),
         ],
       ),
     );

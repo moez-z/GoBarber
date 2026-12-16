@@ -15,7 +15,8 @@ void main() {
     backend.seed(email: 'ali@example.com', password: 'Passw0rd1', name: 'Ali');
   });
 
-  test('initializing ends after the first auth event; no user when signed out', () async {
+  test('initializing ends after the first auth event; no user when signed out',
+      () async {
     final p = AuthProvider(repo, demoEnabled: false);
     expect(p.initializing, isTrue);
     await pumpEventQueue();
@@ -49,7 +50,10 @@ void main() {
   test('registration signs in a customer, never a higher role', () async {
     final p = AuthProvider(repo, demoEnabled: false);
     await pumpEventQueue();
-    expect(await p.register('Sami', 'sami@example.com', 'Passw0rd1', languageCode: 'fr'), isTrue);
+    expect(
+        await p.register('Sami', 'sami@example.com', 'Passw0rd1',
+            languageCode: 'fr'),
+        isTrue);
     expect(p.user?.role, Role.customer);
     expect(p.user?.emailVerified, isFalse);
     p.dispose();
@@ -82,7 +86,8 @@ void main() {
       p.dispose();
     });
 
-    test('works when enabled but never touches the authentication backend', () async {
+    test('works when enabled but never touches the authentication backend',
+        () async {
       final p = AuthProvider(repo, demoEnabled: true);
       expect(p.signInDemo(Role.owner), isTrue);
       expect(p.user?.role, Role.owner);

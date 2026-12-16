@@ -35,22 +35,32 @@ class _OwnerStatusState extends State<OwnerStatusScreen> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final rejected = context.watch<AuthProvider>().user?.ownerApplication == ApplicationStatus.rejected;
+    final rejected = context.watch<AuthProvider>().user?.ownerApplication ==
+        ApplicationStatus.rejected;
     return Scaffold(
       appBar: bar(context, l.ownerRegisterTitle),
       body: Center(
         child: Padding(
           padding: const EdgeInsets.all(32),
           child: Column(mainAxisSize: MainAxisSize.min, children: [
-            Icon(rejected ? Icons.block : Icons.hourglass_top, size: 56, color: rejected ? C.err : C.amber),
+            Icon(rejected ? Icons.block : Icons.hourglass_top,
+                size: 56, color: rejected ? C.err : C.amber),
             const SizedBox(height: 16),
             Text(rejected ? l.ownerRejectedTitle : l.ownerPendingTitle,
-                textAlign: TextAlign.center, style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
+                textAlign: TextAlign.center,
+                style:
+                    const TextStyle(fontSize: 20, fontWeight: FontWeight.w700)),
             const SizedBox(height: 8),
-            Text(rejected ? l.ownerRejectedBody : l.ownerPendingBody, textAlign: TextAlign.center, style: muted),
+            Text(rejected ? l.ownerRejectedBody : l.ownerPendingBody,
+                textAlign: TextAlign.center, style: muted),
             const SizedBox(height: 20),
-            ElevatedButton(onPressed: checking ? null : refresh, child: Text(l.ownerCheckStatus)),
-            if (stillPending) Padding(padding: const EdgeInsets.only(top: 8), child: Text(l.ownerStillPending, style: muted)),
+            ElevatedButton(
+                onPressed: checking ? null : refresh,
+                child: Text(l.ownerCheckStatus)),
+            if (stillPending)
+              Padding(
+                  padding: const EdgeInsets.only(top: 8),
+                  child: Text(l.ownerStillPending, style: muted)),
           ]),
         ),
       ),

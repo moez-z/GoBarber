@@ -8,5 +8,6 @@ Future<void> main() async {
   await initializeDateFormatting('fr');
   await initializeDateFormatting('ar');
   final firebaseReady = await bootstrapFirebase();
-  runApp(GoBarberApp(deps: AppDependencies.fromConfig(firebaseReady: firebaseReady)));
+  runApp(GoBarberApp(
+      deps: AppDependencies.fromConfig(firebaseReady: firebaseReady)));
 }

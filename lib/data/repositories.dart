@@ -51,13 +51,20 @@ abstract class CatalogRepository {
     String? shopId,
   });
   Future<void> removeBarber(String id, {String? shopId});
-  Future<Service> addService({required String name, required int minutes, required int priceMillimes, String? shopId});
+  Future<Service> addService(
+      {required String name,
+      required int minutes,
+      required int priceMillimes,
+      String? shopId});
   Future<void> removeService(String id, {String? shopId});
 }
 
 /// Public marketplace shops. Implementations must only return active, discoverable shops.
 abstract class ShopRepository {
   Future<List<Shop>> activeShops();
+
+  /// Returns the public shop only while it remains active and discoverable.
+  Future<Shop?> activeShop(String shopId);
 }
 
 abstract class AppointmentRepository {
@@ -66,6 +73,9 @@ abstract class AppointmentRepository {
 
   /// Throws AppException(ErrorCode.slotTaken) when the slot overlaps another appointment.
   Future<Appointment> book(Appointment draft);
+
+  /// Public, customer-safe occupancy markers for one barber and calendar day.
+  Future<List<DateTime>> reservedSlotStarts(Barber barber, DateTime day);
   Future<void> setStatus(String id, Status status);
 }
 
@@ -75,7 +85,8 @@ abstract class OwnerApplicationRepository {
   Future<List<OwnerApplication>> pending();
 
   /// Approving creates the shop and promotes the applicant to owner atomically.
-  Future<void> review(String uid, {required bool approve, required String reviewerUid});
+  Future<void> review(String uid,
+      {required bool approve, required String reviewerUid});
 }
 
 /// Employee invitations (Phase 2.6). Authorization is enforced by Firestore rules, not here.
@@ -84,7 +95,11 @@ abstract class InvitationRepository {
   Future<List<EmployeeInvitation>> forShop(String shopId);
 
   /// Owner: invites [email] (already validated and lower-cased by the caller).
-  Future<void> invite({required String shopId, required String email, required String ownerUid});
+  Future<void> invite(
+      {required String shopId,
+      required String email,
+      required String ownerUid,
+      required EmployeeType employeeType});
 
   /// Owner: revokes a pending invitation. Final.
   Future<void> revoke({required String shopId, required String invitationId});
@@ -92,7 +107,15 @@ abstract class InvitationRepository {
   /// Invitee: usable (pending, not expired) invitations addressed to [email].
   Future<List<EmployeeInvitation>> pendingFor(String email);
 
+  /// Employee: the invitation linked by the employee's verified active membership.
+  Future<EmployeeInvitation?> acceptedForEmployee(
+      {required String uid, required String shopId});
+
   /// Invitee: accepts atomically (invitation, membership, user promotion). Throws
   /// `ErrorCode.invitationUnavailable` if it is no longer usable.
-  Future<void> accept(EmployeeInvitation invitation, {required String uid, required String email});
+  Future<void> accept(EmployeeInvitation invitation,
+      {required String uid, required String email});
+
+  /// Owner: live accepted barber invitations, validated against active memberships.
+  Stream<List<EmployeeInvitation>> watchAcceptedBarbers(String shopId);
 }

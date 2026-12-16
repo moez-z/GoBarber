@@ -61,54 +61,76 @@ class _LoginState extends State<LoginScreen> {
             padding: const EdgeInsets.all(24),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                const Align(alignment: AlignmentDirectional.centerEnd, child: LanguageMenu()),
-                const Icon(Icons.content_cut, size: 48, color: C.amber),
-                const SizedBox(height: 8),
-                const Text('GoBarber', textAlign: TextAlign.center,
-                    style: TextStyle(fontSize: 32, fontWeight: FontWeight.w700, letterSpacing: -1)),
-                Text(l.tagline, textAlign: TextAlign.center, style: muted),
-                const SizedBox(height: 28),
-                TextField(
-                    controller: email,
-                    keyboardType: TextInputType.emailAddress,
-                    autocorrect: false,
-                    textDirection: TextDirection.ltr,
-                    decoration: InputDecoration(hintText: l.email, errorText: msg(emailErr))),
-                const SizedBox(height: 12),
-                TextField(
-                    controller: pw,
-                    obscureText: true,
-                    textDirection: TextDirection.ltr,
-                    decoration: InputDecoration(hintText: l.password, errorText: msg(pwErr))),
-                if (err != null)
-                  Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      child: Text(errorText(l, err!), style: const TextStyle(color: C.err))),
-                const SizedBox(height: 20),
-                ElevatedButton(
-                    onPressed: auth.busy ? null : submit,
-                    child: Text(l.signIn)),
-                TextButton(
-                    onPressed: () => Navigator.push(
-                        context,
-                        MaterialPageRoute(builder: (_) => ForgotPasswordScreen(initialEmail: email.text))),
-                    child: Text(l.forgotPassword)),
-                TextButton(
-                    onPressed: () => Navigator.push(
-                        context, MaterialPageRoute(builder: (_) => const AccountTypeScreen())),
-                    child: Text(l.newCustomer)),
-                if (auth.demoEnabled) ...[
-                  const SizedBox(height: 16),
-                  Text(l.demoAccounts, textAlign: TextAlign.center,
-                      style: const TextStyle(color: C.muted, fontSize: 11, letterSpacing: 1)),
-                  const SizedBox(height: 8),
-                  Wrap(alignment: WrapAlignment.center, spacing: 8, children: [
-                    for (final r in Role.values)
-                      ActionChip(label: Text(roleLabel(l, r)), onPressed: () => demo(r)),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    const Align(
+                        alignment: AlignmentDirectional.centerEnd,
+                        child: LanguageMenu()),
+                    const Icon(Icons.content_cut, size: 48, color: C.amber),
+                    const SizedBox(height: 8),
+                    const Text('GoBarber',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                            fontSize: 32,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -1)),
+                    Text(l.tagline, textAlign: TextAlign.center, style: muted),
+                    const SizedBox(height: 28),
+                    TextField(
+                        controller: email,
+                        keyboardType: TextInputType.emailAddress,
+                        autocorrect: false,
+                        textDirection: TextDirection.ltr,
+                        decoration: InputDecoration(
+                            hintText: l.email, errorText: msg(emailErr))),
+                    const SizedBox(height: 12),
+                    TextField(
+                        controller: pw,
+                        obscureText: true,
+                        textDirection: TextDirection.ltr,
+                        decoration: InputDecoration(
+                            hintText: l.password, errorText: msg(pwErr))),
+                    if (err != null)
+                      Padding(
+                          padding: const EdgeInsets.only(top: 12),
+                          child: Text(errorText(l, err!),
+                              style: const TextStyle(color: C.err))),
+                    const SizedBox(height: 20),
+                    ElevatedButton(
+                        onPressed: auth.busy ? null : submit,
+                        child: Text(l.signIn)),
+                    TextButton(
+                        onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) => ForgotPasswordScreen(
+                                    initialEmail: email.text))),
+                        child: Text(l.forgotPassword)),
+                    TextButton(
+                        onPressed: () => Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                                builder: (_) => const AccountTypeScreen())),
+                        child: Text(l.newCustomer)),
+                    if (auth.demoEnabled) ...[
+                      const SizedBox(height: 16),
+                      Text(l.demoAccounts,
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                              color: C.muted, fontSize: 11, letterSpacing: 1)),
+                      const SizedBox(height: 8),
+                      Wrap(
+                          alignment: WrapAlignment.center,
+                          spacing: 8,
+                          children: [
+                            for (final r in Role.values)
+                              ActionChip(
+                                  label: Text(roleLabel(l, r)),
+                                  onPressed: () => demo(r)),
+                          ]),
+                    ],
                   ]),
-                ],
-              ]),
             ),
           ),
         ),

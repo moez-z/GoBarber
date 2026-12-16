@@ -53,25 +53,64 @@ class AppointmentProvider extends ChangeNotifier {
   }
 
   List<Appointment> forCustomer(String customerId) =>
-      _items.where((a) => a.customerId == customerId).toList()..sort((a, b) => a.start.compareTo(b.start));
+      _items.where((a) => a.customerId == customerId).toList()
+        ..sort((a, b) => a.start.compareTo(b.start));
 
   List<Appointment> forBarberDay(String barberId, DateTime d) => _items
-      .where((a) => a.barberId == barberId && a.status != Status.cancelled &&
-          a.start.year == d.year && a.start.month == d.month && a.start.day == d.day)
+      .where((a) =>
+          a.barberId == barberId &&
+          a.status != Status.cancelled &&
+          a.start.year == d.year &&
+          a.start.month == d.month &&
+          a.start.day == d.day)
       .toList()
     ..sort((a, b) => a.start.compareTo(b.start));
 
   List<Appointment> forEmployeeDay(String employeeId, DateTime d) => _items
-      .where((a) => a.employeeId == employeeId && a.status != Status.cancelled &&
-          a.start.year == d.year && a.start.month == d.month && a.start.day == d.day)
+      .where((a) =>
+          a.employeeId == employeeId &&
+          a.status != Status.cancelled &&
+          a.start.year == d.year &&
+          a.start.month == d.month &&
+          a.start.day == d.day)
       .toList()
     ..sort((a, b) => a.start.compareTo(b.start));
 
-  List<DateTime> slots(Barber b, DateTime day, int minutes) =>
-      freeSlots(barber: b, day: day, minutes: minutes, existing: _items, now: DateTime.now());
+  List<DateTime> slots(Barber b, DateTime day, int minutes) => freeSlots(
+      barber: b,
+      day: day,
+      minutes: minutes,
+      existing: _items,
+      now: DateTime.now());
 
-  DateTime? nextSlot(Barber b, int minutes) =>
-      nextFreeSlot(barber: b, minutes: minutes, existing: _items, now: DateTime.now());
+  Future<List<DateTime>> slotsForBooking(
+      Barber barber, DateTime day, int minutes) async {
+    final occupied = await _repo.reservedSlotStarts(barber, day);
+    final slotHolds = [
+      for (var i = 0; i < occupied.length; i++)
+        Appointment(
+          id: 'hold-$i',
+          customerId: '',
+          customerName: '',
+          barberId: barber.id,
+          barberName: barber.name,
+          serviceId: '',
+          serviceName: '',
+          start: occupied[i],
+          minutes: 30,
+          priceMillimes: 0,
+        ),
+    ];
+    return freeSlots(
+        barber: barber,
+        day: day,
+        minutes: minutes,
+        existing: [..._items, ...slotHolds],
+        now: DateTime.now());
+  }
+
+  DateTime? nextSlot(Barber b, int minutes) => nextFreeSlot(
+      barber: b, minutes: minutes, existing: _items, now: DateTime.now());
 
   /// Throws AppException(slotTaken) if the slot was taken meanwhile.
   Future<void> book({
@@ -81,10 +120,18 @@ class AppointmentProvider extends ChangeNotifier {
     required DateTime start,
   }) async {
     await _repo.book(Appointment(
-        id: '', customerId: customer.id, customerName: customer.name, barberId: barber.id,
-        barberName: barber.name, serviceId: service.id, serviceName: service.name,
-        start: start, minutes: service.minutes, priceMillimes: service.priceMillimes,
-        shopId: barber.shopId, employeeId: barber.userId));
+        id: '',
+        customerId: customer.id,
+        customerName: customer.name,
+        barberId: barber.id,
+        barberName: barber.name,
+        serviceId: service.id,
+        serviceName: service.name,
+        start: start,
+        minutes: service.minutes,
+        priceMillimes: service.priceMillimes,
+        shopId: barber.shopId,
+        employeeId: barber.userId));
     await load(customer);
   }
 

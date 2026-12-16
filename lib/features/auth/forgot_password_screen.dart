@@ -15,7 +15,8 @@ class ForgotPasswordScreen extends StatefulWidget {
 }
 
 class _ForgotState extends State<ForgotPasswordScreen> {
-  late final TextEditingController email = TextEditingController(text: widget.initialEmail);
+  late final TextEditingController email =
+      TextEditingController(text: widget.initialEmail);
   FieldError? emailErr;
   ErrorCode? err;
   bool sent = false;
@@ -42,7 +43,8 @@ class _ForgotState extends State<ForgotPasswordScreen> {
       emailErr = null;
       err = null;
     });
-    final ok = await auth.sendPasswordReset(email.text, languageCode: l.localeName);
+    final ok =
+        await auth.sendPasswordReset(email.text, languageCode: l.localeName);
     if (!mounted) return;
     setState(() {
       sent = ok;
@@ -62,29 +64,39 @@ class _ForgotState extends State<ForgotPasswordScreen> {
             padding: const EdgeInsets.all(24),
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 420),
-              child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-                Text(l.resetIntro, style: muted),
-                const SizedBox(height: 16),
-                TextField(
-                    controller: email,
-                    keyboardType: TextInputType.emailAddress,
-                    autocorrect: false,
-                    textDirection: TextDirection.ltr,
-                    decoration: InputDecoration(
-                        hintText: l.email,
-                        errorText: emailErr == null ? null : fieldErrorText(l, emailErr!))),
-                if (err != null)
-                  Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      child: Text(errorText(l, err!), style: const TextStyle(color: C.err))),
-                if (sent)
-                  Padding(
-                      padding: const EdgeInsets.only(top: 12),
-                      child: Text(l.resetSent, style: const TextStyle(color: C.ok))),
-                const SizedBox(height: 20),
-                ElevatedButton(onPressed: busy ? null : send, child: Text(l.resetSend)),
-                TextButton(onPressed: () => Navigator.pop(context), child: Text(l.backToSignIn)),
-              ]),
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(l.resetIntro, style: muted),
+                    const SizedBox(height: 16),
+                    TextField(
+                        controller: email,
+                        keyboardType: TextInputType.emailAddress,
+                        autocorrect: false,
+                        textDirection: TextDirection.ltr,
+                        decoration: InputDecoration(
+                            hintText: l.email,
+                            errorText: emailErr == null
+                                ? null
+                                : fieldErrorText(l, emailErr!))),
+                    if (err != null)
+                      Padding(
+                          padding: const EdgeInsets.only(top: 12),
+                          child: Text(errorText(l, err!),
+                              style: const TextStyle(color: C.err))),
+                    if (sent)
+                      Padding(
+                          padding: const EdgeInsets.only(top: 12),
+                          child: Text(l.resetSent,
+                              style: const TextStyle(color: C.ok))),
+                    const SizedBox(height: 20),
+                    ElevatedButton(
+                        onPressed: busy ? null : send,
+                        child: Text(l.resetSend)),
+                    TextButton(
+                        onPressed: () => Navigator.pop(context),
+                        child: Text(l.backToSignIn)),
+                  ]),
             ),
           ),
         ),

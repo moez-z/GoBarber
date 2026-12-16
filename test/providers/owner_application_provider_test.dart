@@ -14,9 +14,15 @@ void main() {
   setUp(() async {
     store = MemoryIdentityStore();
     for (final id in ['a', 'b']) {
-      store.seedProfile(UserProfile(uid: id, name: 'User $id', email: '$id@x.com', role: Role.customer));
+      store.seedProfile(UserProfile(
+          uid: id, name: 'User $id', email: '$id@x.com', role: Role.customer));
       await store.submitApplication(OwnerApplication(
-          uid: id, ownerName: 'User $id', email: '$id@x.com', shopName: 'Shop $id', city: 'Tunis', phone: '20123456'));
+          uid: id,
+          ownerName: 'User $id',
+          email: '$id@x.com',
+          shopName: 'Shop $id',
+          city: 'Tunis',
+          phone: '20123456'));
     }
     p = OwnerApplicationProvider(StoreOwnerApplicationRepository(store));
   });
@@ -29,7 +35,8 @@ void main() {
     expect(p.error, isNull);
   });
 
-  test('approving removes the application from the queue and creates the owner', () async {
+  test('approving removes the application from the queue and creates the owner',
+      () async {
     await p.load();
     expect(await p.review('a', approve: true, reviewerUid: 'ceo'), isTrue);
     expect(p.pending.map((a) => a.uid), ['b']);
@@ -43,9 +50,11 @@ void main() {
     expect(store.shops, isEmpty);
   });
 
-  test('a failed review reports the error and keeps the list in sync', () async {
+  test('a failed review reports the error and keeps the list in sync',
+      () async {
     await p.load();
-    await store.approveApplication('a', reviewerUid: 'other-admin'); // another admin got there first
+    await store.approveApplication('a',
+        reviewerUid: 'other-admin'); // another admin got there first
     expect(await p.review('a', approve: true, reviewerUid: 'ceo'), isFalse);
     expect(p.error, ErrorCode.permissionDenied);
     expect(p.pending.map((a) => a.uid), ['b']);

@@ -39,7 +39,8 @@ class OwnerApplicationProvider extends ChangeNotifier {
 
   /// Returns true on success. On failure [error] is set and the list is reloaded so the
   /// screen reflects the real state (e.g. another admin already reviewed it).
-  Future<bool> review(String uid, {required bool approve, required String reviewerUid}) async {
+  Future<bool> review(String uid,
+      {required bool approve, required String reviewerUid}) async {
     if (!_reviewing.add(uid)) return false;
     _error = null;
     notifyListeners();

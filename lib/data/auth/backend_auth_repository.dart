@@ -10,8 +10,8 @@ import 'package:gobarber/models/user.dart';
 ///
 /// With an [IdentityStore], the role comes from the stored profile `users/{uid}`, never from
 /// anything the client sends. Without one (tests / platforms without Firestore) every account
-/// is a customer. If the profile cannot be read, the user is treated as a customer
-/// (least privilege); Firestore rules remain the real gate either way.
+/// is a customer. Missing or inconsistent profiles fail closed instead of being treated as a
+/// customer, which could otherwise trigger a customer-scoped appointment read for a staff user.
 class BackendAuthRepository implements AuthRepository {
   BackendAuthRepository(this._backend, [this._store]);
   final AuthBackend _backend;
@@ -39,6 +39,11 @@ class BackendAuthRepository implements AuthRepository {
           role = Role.platformAdmin;
         } else {
           if (p == null) throw const AppException(ErrorCode.profileMissing);
+          if ((p.role == Role.customer && p.shopId != null) ||
+              ((p.role == Role.owner || p.role == Role.employee) &&
+                  (p.shopId == null || p.shopId!.isEmpty))) {
+            throw const AppException(ErrorCode.profileInvalid);
+          }
           role = p.role == Role.platformAdmin ? Role.customer : p.role;
           shopId = role == Role.customer ? null : p.shopId;
           barberId = role == Role.employee ? p.barberId : null;
@@ -47,7 +52,8 @@ class BackendAuthRepository implements AuthRepository {
             if (employeeShopId == null || employeeShopId.isEmpty) {
               throw const AppException(ErrorCode.profileInvalid);
             }
-            final membership = await store.employeeMembershipStatus(a.uid, employeeShopId);
+            final membership =
+                await store.employeeMembershipStatus(a.uid, employeeShopId);
             if (membership == null) {
               throw const AppException(ErrorCode.employeeMembershipMissing);
             }
@@ -55,7 +61,9 @@ class BackendAuthRepository implements AuthRepository {
               throw const AppException(ErrorCode.employeeMembershipInactive);
             }
           }
-          if (role == Role.customer) application = (await store.application(a.uid))?.status;
+          if (role == Role.customer) {
+            application = (await store.application(a.uid))?.status;
+          }
         }
       } on AppException {
         rethrow;
@@ -80,7 +88,8 @@ class BackendAuthRepository implements AuthRepository {
     if (store == null) return;
     try {
       if (await store.profile(a.uid) == null) {
-        await store.createCustomerProfile(uid: a.uid, name: _fallbackName(a), email: a.email);
+        await store.createCustomerProfile(
+            uid: a.uid, name: _fallbackName(a), email: a.email);
       }
     } catch (_) {}
   }
@@ -120,8 +129,9 @@ class BackendAuthRepository implements AuthRepository {
   }
 
   @override
-  Stream<AppUser?> authStateChanges() =>
-      _backend.userChanges().asyncMap((a) async => a == null ? null : await _toUser(a));
+  Stream<AppUser?> authStateChanges() => _backend
+      .userChanges()
+      .asyncMap((a) async => a == null ? null : await _toUser(a));
 
   @override
   Future<AppUser> signIn(String email, String password) async {
@@ -140,9 +150,15 @@ class BackendAuthRepository implements AuthRepository {
     required String password,
     String? languageCode,
   }) async {
-    if (validateEmail(email) != null) throw const AppException(ErrorCode.invalidEmail);
-    if (validatePassword(password) != null) throw const AppException(ErrorCode.weakPassword);
-    if (validateName(name) != null) throw const AppException(ErrorCode.invalidInput);
+    if (validateEmail(email) != null) {
+      throw const AppException(ErrorCode.invalidEmail);
+    }
+    if (validatePassword(password) != null) {
+      throw const AppException(ErrorCode.weakPassword);
+    }
+    if (validateName(name) != null) {
+      throw const AppException(ErrorCode.invalidInput);
+    }
 
     await _language(languageCode);
     var account = await _run(() => _backend.createUser(email.trim(), password));
@@ -153,7 +169,10 @@ class BackendAuthRepository implements AuthRepository {
     } catch (_) {}
     try {
       await _store?.createCustomerProfile(
-          uid: account.uid, name: name.trim(), email: email.trim(), languageCode: languageCode);
+          uid: account.uid,
+          name: name.trim(),
+          email: email.trim(),
+          languageCode: languageCode);
     } catch (_) {}
     try {
       await _backend.sendEmailVerification();
@@ -171,7 +190,11 @@ class BackendAuthRepository implements AuthRepository {
     required String password,
     String? languageCode,
   }) async =>
-      _toUser(await _createAccount(name: name, email: email, password: password, languageCode: languageCode));
+      _toUser(await _createAccount(
+          name: name,
+          email: email,
+          password: password,
+          languageCode: languageCode));
 
   @override
   Future<AppUser> registerOwner({
@@ -195,7 +218,10 @@ class BackendAuthRepository implements AuthRepository {
       throw const AppException(ErrorCode.invalidInput);
     }
     final account = await _createAccount(
-        name: ownerName, email: email, password: password, languageCode: languageCode);
+        name: ownerName,
+        email: email,
+        password: password,
+        languageCode: languageCode);
     // The profile must exist as a customer first: the application is tied to it.
     await _ensureProfile(account);
     await store.submitApplication(OwnerApplication(
@@ -210,12 +236,16 @@ class BackendAuthRepository implements AuthRepository {
 
   @override
   Future<void> sendPasswordReset(String email, {String? languageCode}) async {
-    if (validateEmail(email) != null) throw const AppException(ErrorCode.invalidEmail);
+    if (validateEmail(email) != null) {
+      throw const AppException(ErrorCode.invalidEmail);
+    }
     await _language(languageCode);
     try {
       await _backend.sendPasswordReset(email.trim());
     } on BackendAuthException catch (e) {
-      if (e.code == 'user-not-found') return; // neutral: never reveal whether the account exists
+      if (e.code == 'user-not-found') {
+        return; // neutral: never reveal whether the account exists
+      }
       throw AppException(mapCode(e.code));
     } catch (_) {
       throw const AppException(ErrorCode.unknown);

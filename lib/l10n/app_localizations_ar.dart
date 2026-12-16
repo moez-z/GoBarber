@@ -93,6 +93,36 @@ class AppLocalizationsAr extends AppLocalizations {
   String get findBarber => 'لوّج على حلّاقك';
 
   @override
+  String get findShops => 'اكتشف الصالونات';
+
+  @override
+  String get searchShopsHint => 'فتّش على صالون بالاسم ولا بالمدينة...';
+
+  @override
+  String get noShops => 'ما لقيناش صالونات ناشطة.';
+
+  @override
+  String get shopDetails => 'معلومات الصالون';
+
+  @override
+  String get shopUnavailable => 'الصالون هذا ما عادش متاح.';
+
+  @override
+  String get shopDescriptionUnavailable => 'ما فماش وصف متاح.';
+
+  @override
+  String get services => 'الخدمات';
+
+  @override
+  String get barbers => 'الحلاقين';
+
+  @override
+  String get noActiveServices => 'ما فماش خدمات ناشطة توّا.';
+
+  @override
+  String get noActiveBarbers => 'ما فماش حلاقين ناشطين توّا.';
+
+  @override
   String get searchHint => 'لوّج على حلّاق ولا صالون...';
 
   @override
@@ -121,6 +151,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get selectService => 'اختار الخدمة';
+
+  @override
+  String get bookAppointment => 'احجز موعد';
 
   @override
   String get chooseDate => 'اختار النهار';
@@ -482,6 +515,25 @@ class AppLocalizationsAr extends AppLocalizations {
   String get inviteEmailHint => 'إيميل الموظف';
 
   @override
+  String get inviteEmployeeType => 'نوع الموظف';
+
+  @override
+  String get employeeTypeBarber => 'حلاق';
+
+  @override
+  String get employeeTypeNonBarber => 'موظف غير حلاق';
+
+  @override
+  String get employmentInvitation => 'دعوة للعمل';
+
+  @override
+  String get invitationAccepted => 'مقبولة';
+
+  @override
+  String get invitationNeedsReview =>
+      'يلزم الصالون يراجع الدعوة القديمة ويعاود يبعثها.';
+
+  @override
   String get inviteSend => 'ابعث الدعوة';
 
   @override
@@ -534,7 +586,13 @@ class AppLocalizationsAr extends AppLocalizations {
   String get accountTypeCustomerHint => 'نلوّج على صالون ونحجز.';
 
   @override
-  String get accountTypeBarberHint => 'نخدم في صالون عند غيري.';
+  String get accountTypeEmployee => 'الانضمام لصالون';
+
+  @override
+  String get employeeSignupTitle => 'الانضمام لصالون';
+
+  @override
+  String get accountTypeBarberHint => 'اعمل حسابك وبعد اقبل دعوة صاحب الصالون.';
 
   @override
   String get accountTypeOwner => 'حجّام وعندي صالون';
@@ -544,5 +602,5 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get barberRegisterIntro =>
-      'اعمل حسابك، ومبعد اطلب من صاحب الصالون يدعو الإيميل هذا. أكّد الإيميل واقبل الدعوة من أيقونة الظرف.';
+      'حسابك يبدأ بدور حريف. اطلب من صاحب الصالون يبعثلك دعوة، أكّد الإيميل وبعد اقبلها. وقتها تنضم للفريق بالنوع اللي يختارو صاحب الصالون.';
 }

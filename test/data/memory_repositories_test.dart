@@ -25,12 +25,24 @@ void main() {
   }
 
   final owner = const AppUser(
-    id: 'owner', name: 'Owner', email: 'owner@example.com', role: Role.owner, shopId: 'shop',
+    id: 'owner',
+    name: 'Owner',
+    email: 'owner@example.com',
+    role: Role.owner,
+    shopId: 'shop',
   );
 
   Appointment draft(DateTime start, {String barberId = 'b1'}) => Appointment(
-      id: '', customerId: 'u4', customerName: 'Alex', barberId: barberId, barberName: 'B',
-      serviceId: 's1', serviceName: 'S', start: start, minutes: 40, priceMillimes: 35000);
+      id: '',
+      customerId: 'u4',
+      customerName: 'Alex',
+      barberId: barberId,
+      barberName: 'B',
+      serviceId: 's1',
+      serviceName: 'S',
+      start: start,
+      minutes: 40,
+      priceMillimes: 35000);
 
   DateTime future() {
     final n = DateTime.now();
@@ -51,7 +63,8 @@ void main() {
   });
 
   group('catalog', () {
-    test('removing a barber keeps history and cancels upcoming appointments', () async {
+    test('removing a barber keeps history and cancels upcoming appointments',
+        () async {
       final a = await appts.book(draft(future()));
       final before = (await appts.allFor(owner)).length;
       await catalog.removeBarber('b1');
@@ -61,7 +74,9 @@ void main() {
       expect((await catalog.barbers()).any((b) => b.id == 'b1'), isFalse);
     });
     test('addService validates input', () async {
-      await expectCode(() => catalog.addService(name: '', minutes: 30, priceMillimes: 1000), ErrorCode.invalidInput);
+      await expectCode(
+          () => catalog.addService(name: '', minutes: 30, priceMillimes: 1000),
+          ErrorCode.invalidInput);
       await catalog.addService(name: 'Soin', minutes: 30, priceMillimes: 12500);
       expect((await catalog.services()).last.priceMillimes, 12500);
     });

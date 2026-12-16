@@ -34,6 +34,16 @@
     }
   },
   "findBarber": "لوّج على حلّاقك",
+  "findShops": "اكتشف الصالونات",
+  "searchShopsHint": "فتّش على صالون بالاسم ولا بالمدينة...",
+  "noShops": "ما لقيناش صالونات ناشطة.",
+  "shopDetails": "معلومات الصالون",
+  "shopUnavailable": "الصالون هذا ما عادش متاح.",
+  "shopDescriptionUnavailable": "ما فماش وصف متاح.",
+  "services": "الخدمات",
+  "barbers": "الحلاقين",
+  "noActiveServices": "ما فماش خدمات ناشطة توّا.",
+  "noActiveBarbers": "ما فماش حلاقين ناشطين توّا.",
   "searchHint": "لوّج على حلّاق ولا صالون...",
   "fromPrice": "من {price}",
   "@fromPrice": {
@@ -66,6 +76,7 @@
     }
   },
   "selectService": "اختار الخدمة",
+  "bookAppointment": "احجز موعد",
   "chooseDate": "اختار النهار",
   "availableTime": "الأوقات الفارغة",
   "noOpenings": "ما فما حتى وقت فارغ في النهار هذا.",
@@ -271,6 +282,12 @@
   "errAlreadyApplied": "فما طلب موجود من قبل لهذا الحساب.",
   "inviteEmployeeTitle": "ادعو موظف",
   "inviteEmailHint": "إيميل الموظف",
+  "inviteEmployeeType": "نوع الموظف",
+  "employeeTypeBarber": "حلاق",
+  "employeeTypeNonBarber": "موظف غير حلاق",
+  "employmentInvitation": "دعوة للعمل",
+  "invitationAccepted": "مقبولة",
+  "invitationNeedsReview": "يلزم الصالون يراجع الدعوة القديمة ويعاود يبعثها.",
   "inviteSend": "ابعث الدعوة",
   "inviteSent": "الدعوة تبعثت.",
   "inviteNoShop": "ما فما حتى صالون مرتبط بهذا الحساب.",
@@ -288,8 +305,10 @@
   "errInvitationUnavailable": "الدعوة هاذي ما عادش موجودة.",
   "accountTypeQuestion": "كيفاش باش تستعمل GoBarber؟",
   "accountTypeCustomerHint": "نلوّج على صالون ونحجز.",
-  "accountTypeBarberHint": "نخدم في صالون عند غيري.",
+  "accountTypeEmployee": "الانضمام لصالون",
+  "employeeSignupTitle": "الانضمام لصالون",
+  "accountTypeBarberHint": "اعمل حسابك وبعد اقبل دعوة صاحب الصالون.",
   "accountTypeOwner": "حجّام وعندي صالون",
   "accountTypeOwnerHint": "نسجّل صالوني ونسيّرو.",
-  "barberRegisterIntro": "اعمل حسابك، ومبعد اطلب من صاحب الصالون يدعو الإيميل هذا. أكّد الإيميل واقبل الدعوة من أيقونة الظرف."
+  "barberRegisterIntro": "حسابك يبدأ بدور حريف. اطلب من صاحب الصالون يبعثلك دعوة، أكّد الإيميل وبعد اقبلها. وقتها تنضم للفريق بالنوع اللي يختارو صاحب الصالون."
 }

@@ -8,7 +8,8 @@ import 'package:gobarber/models/shop.dart';
 
 /// Reads only public shops that the marketplace is allowed to discover.
 class FirestoreShopRepository implements ShopRepository {
-  FirestoreShopRepository([FirebaseFirestore? db]) : _db = db ?? FirebaseFirestore.instance;
+  FirestoreShopRepository([FirebaseFirestore? db])
+      : _db = db ?? FirebaseFirestore.instance;
   final FirebaseFirestore _db;
 
   @override
@@ -22,7 +23,7 @@ class FirestoreShopRepository implements ShopRepository {
       return [
         for (final doc in result.docs)
           if (doc.data()['name'] is String && doc.data()['city'] is String)
-            Shop(id: doc.id, name: doc.data()['name'] as String, city: doc.data()['city'] as String),
+            _shop(doc.id, doc.data()),
       ];
     } on TimeoutException {
       throw const AppException(ErrorCode.network);
@@ -30,4 +31,36 @@ class FirestoreShopRepository implements ShopRepository {
       throw AppException(FirestoreIdentityStore.mapCode(e.code));
     }
   }
+
+  @override
+  Future<Shop?> activeShop(String shopId) async {
+    try {
+      final doc = await _db
+          .collection('shops')
+          .doc(shopId)
+          .get()
+          .timeout(const Duration(seconds: 15));
+      final data = doc.data();
+      if (data == null ||
+          data['status'] != 'active' ||
+          data['name'] is! String ||
+          data['city'] is! String) {
+        return null;
+      }
+      return _shop(doc.id, data);
+    } on TimeoutException {
+      throw const AppException(ErrorCode.network);
+    } on FirebaseException catch (e) {
+      throw AppException(FirestoreIdentityStore.mapCode(e.code));
+    }
+  }
+
+  Shop _shop(String id, Map<String, dynamic> data) => Shop(
+        id: id,
+        name: data['name'] as String,
+        city: data['city'] as String,
+        description: data['description'] is String
+            ? (data['description'] as String).trim()
+            : null,
+      );
 }

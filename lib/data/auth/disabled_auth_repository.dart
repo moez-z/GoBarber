@@ -13,7 +13,12 @@ class DisabledAuthRepository implements AuthRepository {
   @override
   Future<AppUser> signIn(String email, String password) async => throw _off;
   @override
-  Future<AppUser> register({required String name, required String email, required String password, String? languageCode}) async => throw _off;
+  Future<AppUser> register(
+          {required String name,
+          required String email,
+          required String password,
+          String? languageCode}) async =>
+      throw _off;
   @override
   Future<AppUser> registerOwner({
     required String ownerName,
@@ -26,9 +31,11 @@ class DisabledAuthRepository implements AuthRepository {
   }) async =>
       throw _off;
   @override
-  Future<void> sendPasswordReset(String email, {String? languageCode}) async => throw _off;
+  Future<void> sendPasswordReset(String email, {String? languageCode}) async =>
+      throw _off;
   @override
-  Future<void> sendEmailVerification({String? languageCode}) async => throw _off;
+  Future<void> sendEmailVerification({String? languageCode}) async =>
+      throw _off;
   @override
   Future<AppUser?> reloadUser() async => null;
   @override

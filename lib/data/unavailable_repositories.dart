@@ -18,13 +18,28 @@ class UnavailableAuthRepository implements AuthRepository {
   @override
   Future<AppUser> signIn(String email, String password) async => _unavailable();
   @override
-  Future<AppUser> register({required String name, required String email, required String password, String? languageCode}) async => _unavailable();
+  Future<AppUser> register(
+          {required String name,
+          required String email,
+          required String password,
+          String? languageCode}) async =>
+      _unavailable();
   @override
-  Future<AppUser> registerOwner({required String ownerName, required String email, required String password, required String shopName, required String city, required String phone, String? languageCode}) async => _unavailable();
+  Future<AppUser> registerOwner(
+          {required String ownerName,
+          required String email,
+          required String password,
+          required String shopName,
+          required String city,
+          required String phone,
+          String? languageCode}) async =>
+      _unavailable();
   @override
-  Future<void> sendPasswordReset(String email, {String? languageCode}) async => _unavailable();
+  Future<void> sendPasswordReset(String email, {String? languageCode}) async =>
+      _unavailable();
   @override
-  Future<void> sendEmailVerification({String? languageCode}) async => _unavailable();
+  Future<void> sendEmailVerification({String? languageCode}) async =>
+      _unavailable();
   @override
   Future<AppUser?> reloadUser() async => _unavailable();
   @override
@@ -38,19 +53,34 @@ class UnavailableCatalogRepository implements CatalogRepository {
   @override
   Future<List<Service>> services({String? shopId}) async => _unavailable();
   @override
-  Future<Barber> addBarber({required String name, required String email, required String specialty, required String shop, String? shopId}) async => _unavailable();
+  Future<Barber> addBarber(
+          {required String name,
+          required String email,
+          required String specialty,
+          required String shop,
+          String? shopId}) async =>
+      _unavailable();
   @override
-  Future<void> removeBarber(String id, {String? shopId}) async => _unavailable();
+  Future<void> removeBarber(String id, {String? shopId}) async =>
+      _unavailable();
   @override
-  Future<Service> addService({required String name, required int minutes, required int priceMillimes, String? shopId}) async => _unavailable();
+  Future<Service> addService(
+          {required String name,
+          required int minutes,
+          required int priceMillimes,
+          String? shopId}) async =>
+      _unavailable();
   @override
-  Future<void> removeService(String id, {String? shopId}) async => _unavailable();
+  Future<void> removeService(String id, {String? shopId}) async =>
+      _unavailable();
 }
 
 class UnavailableShopRepository implements ShopRepository {
   const UnavailableShopRepository();
   @override
   Future<List<Shop>> activeShops() async => _unavailable();
+  @override
+  Future<Shop?> activeShop(String shopId) async => _unavailable();
 }
 
 class UnavailableAppointmentRepository implements AppointmentRepository {
@@ -60,27 +90,52 @@ class UnavailableAppointmentRepository implements AppointmentRepository {
   @override
   Future<Appointment> book(Appointment draft) async => _unavailable();
   @override
+  Future<List<DateTime>> reservedSlotStarts(
+          Barber barber, DateTime day) async =>
+      _unavailable();
+  @override
   Future<void> setStatus(String id, Status status) async => _unavailable();
 }
 
-class UnavailableOwnerApplicationRepository implements OwnerApplicationRepository {
+class UnavailableOwnerApplicationRepository
+    implements OwnerApplicationRepository {
   const UnavailableOwnerApplicationRepository();
   @override
   Future<List<OwnerApplication>> pending() async => _unavailable();
   @override
-  Future<void> review(String uid, {required bool approve, required String reviewerUid}) async => _unavailable();
+  Future<void> review(String uid,
+          {required bool approve, required String reviewerUid}) async =>
+      _unavailable();
 }
 
 class UnavailableInvitationRepository implements InvitationRepository {
   const UnavailableInvitationRepository();
   @override
-  Future<List<EmployeeInvitation>> forShop(String shopId) async => _unavailable();
+  Future<List<EmployeeInvitation>> forShop(String shopId) async =>
+      _unavailable();
   @override
-  Future<void> invite({required String shopId, required String email, required String ownerUid}) async => _unavailable();
+  Future<void> invite(
+          {required String shopId,
+          required String email,
+          required String ownerUid,
+          required EmployeeType employeeType}) async =>
+      _unavailable();
   @override
-  Future<void> revoke({required String shopId, required String invitationId}) async => _unavailable();
+  Future<void> revoke(
+          {required String shopId, required String invitationId}) async =>
+      _unavailable();
   @override
-  Future<List<EmployeeInvitation>> pendingFor(String email) async => _unavailable();
+  Future<List<EmployeeInvitation>> pendingFor(String email) async =>
+      _unavailable();
   @override
-  Future<void> accept(EmployeeInvitation invitation, {required String uid, required String email}) async => _unavailable();
+  Future<EmployeeInvitation?> acceptedForEmployee(
+          {required String uid, required String shopId}) async =>
+      _unavailable();
+  @override
+  Stream<List<EmployeeInvitation>> watchAcceptedBarbers(String shopId) =>
+      Stream.error(const AppException(ErrorCode.unknown));
+  @override
+  Future<void> accept(EmployeeInvitation invitation,
+          {required String uid, required String email}) async =>
+      _unavailable();
 }

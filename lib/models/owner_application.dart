@@ -32,18 +32,21 @@ class OwnerApplication {
         'status': ApplicationStatus.pending.name,
       };
 
-  factory OwnerApplication.fromMap(String uid, Map<String, Object?> m) => OwnerApplication(
+  factory OwnerApplication.fromMap(String uid, Map<String, Object?> m) =>
+      OwnerApplication(
         uid: uid,
         ownerName: (m['ownerName'] as String?) ?? '',
         email: (m['email'] as String?) ?? '',
         shopName: (m['shopName'] as String?) ?? '',
         city: (m['city'] as String?) ?? '',
         phone: (m['phone'] as String?) ?? '',
-        status: applicationStatusFromWire(m['status']) ?? ApplicationStatus.pending,
+        status:
+            applicationStatusFromWire(m['status']) ?? ApplicationStatus.pending,
         shopId: m['shopId'] as String?,
       );
 
-  OwnerApplication copyWith({ApplicationStatus? status, String? shopId}) => OwnerApplication(
+  OwnerApplication copyWith({ApplicationStatus? status, String? shopId}) =>
+      OwnerApplication(
         uid: uid,
         ownerName: ownerName,
         email: email,

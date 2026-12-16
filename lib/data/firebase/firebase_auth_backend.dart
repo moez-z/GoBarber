@@ -4,7 +4,8 @@ import 'package:gobarber/data/auth/auth_backend.dart';
 /// The only file that talks to the Firebase Auth SDK.
 /// Sessions persist across launches (Android: secure storage, web: IndexedDB).
 class FirebaseAuthBackend implements AuthBackend {
-  FirebaseAuthBackend([FirebaseAuth? auth]) : _auth = auth ?? FirebaseAuth.instance;
+  FirebaseAuthBackend([FirebaseAuth? auth])
+      : _auth = auth ?? FirebaseAuth.instance;
   final FirebaseAuth _auth;
 
   AuthAccount? _map(User? u) => u == null
@@ -31,13 +32,16 @@ class FirebaseAuthBackend implements AuthBackend {
 
   @override
   Future<AuthAccount> signIn(String email, String password) => _guard(() async {
-        final c = await _auth.signInWithEmailAndPassword(email: email, password: password);
+        final c = await _auth.signInWithEmailAndPassword(
+            email: email, password: password);
         return _map(c.user)!;
       });
 
   @override
-  Future<AuthAccount> createUser(String email, String password) => _guard(() async {
-        final c = await _auth.createUserWithEmailAndPassword(email: email, password: password);
+  Future<AuthAccount> createUser(String email, String password) =>
+      _guard(() async {
+        final c = await _auth.createUserWithEmailAndPassword(
+            email: email, password: password);
         return _map(c.user)!;
       });
 

@@ -8,10 +8,12 @@ import 'package:gobarber/core/theme/app_theme.dart';
 import 'package:gobarber/core/widgets/ui.dart';
 import 'package:gobarber/features/owner/employee_invitations_screen.dart';
 import 'package:gobarber/models/appointment.dart';
+import 'package:gobarber/models/employee_invitation.dart';
 import 'package:gobarber/models/user.dart';
 import 'package:gobarber/providers/appointment_provider.dart';
 import 'package:gobarber/providers/catalog_provider.dart';
 import 'package:gobarber/providers/auth_provider.dart';
+import 'package:gobarber/providers/invitation_provider.dart';
 
 /// Returns the entered values (trimmed) when the user taps "Add", otherwise null.
 Future<List<String>?> ask(BuildContext c, String title, List<String> labels) {
@@ -27,13 +29,16 @@ Future<List<String>?> ask(BuildContext c, String title, List<String> labels) {
           for (var i = 0; i < labels.length; i++)
             Padding(
                 padding: const EdgeInsets.only(top: 8),
-                child: TextField(controller: ctl[i], decoration: InputDecoration(hintText: labels[i]))),
+                child: TextField(
+                    controller: ctl[i],
+                    decoration: InputDecoration(hintText: labels[i]))),
         ]),
       ),
       actions: [
         TextButton(onPressed: () => Navigator.pop(ctx), child: Text(l.cancel)),
         TextButton(
-            onPressed: () => Navigator.pop(ctx, ctl.map((e) => e.text.trim()).toList()),
+            onPressed: () =>
+                Navigator.pop(ctx, ctl.map((e) => e.text.trim()).toList()),
             child: Text(l.add)),
       ],
     ),
@@ -49,6 +54,17 @@ class OwnerShell extends StatefulWidget {
 
 class _OwnerState extends State<OwnerShell> {
   int i = 0;
+  Stream<List<EmployeeInvitation>>? _acceptedBarberStream;
+
+  @override
+  void initState() {
+    super.initState();
+    final shopId = context.read<AuthProvider>().user?.shopId;
+    if (shopId != null) {
+      _acceptedBarberStream =
+          context.read<InvitationProvider>().watchAcceptedBarbers(shopId);
+    }
+  }
 
   Future<void> run(Future<void> Function() action) async {
     final m = ScaffoldMessenger.of(context);
@@ -67,18 +83,27 @@ class _OwnerState extends State<OwnerShell> {
     final cat = context.read<CatalogProvider>();
     final shopId = context.read<AuthProvider>().user?.shopId;
     if (i == 1) {
-      final v = await ask(context, l.newBarber, [l.fieldName, l.email, l.fieldSpecialty, l.fieldShop]);
+      final v = await ask(context, l.newBarber,
+          [l.fieldName, l.email, l.fieldSpecialty, l.fieldShop]);
       if (v == null) return;
-      await run(() => cat.addBarber(name: v[0], email: v[1], specialty: v[2], shop: v[3], shopId: shopId));
+      await run(() => cat.addBarber(
+          name: v[0],
+          email: v[1],
+          specialty: v[2],
+          shop: v[3],
+          shopId: shopId));
     } else {
-      final v = await ask(context, l.newService, [l.fieldName, l.fieldMinutes, l.fieldPrice]);
+      final v = await ask(
+          context, l.newService, [l.fieldName, l.fieldMinutes, l.fieldPrice]);
       if (v == null) return;
-      final minutes = int.tryParse(latinDigits(v[1])), price = parseTndToMillimes(v[2]);
+      final minutes = int.tryParse(latinDigits(v[1])),
+          price = parseTndToMillimes(v[2]);
       if (minutes == null || price == null) {
         await run(() async => throw const AppException(ErrorCode.invalidInput));
         return;
       }
-      await run(() => cat.addService(name: v[0], minutes: minutes, priceMillimes: price, shopId: shopId));
+      await run(() => cat.addService(
+          name: v[0], minutes: minutes, priceMillimes: price, shopId: shopId));
     }
   }
 
@@ -91,8 +116,11 @@ class _OwnerState extends State<OwnerShell> {
     final currentUser = auth.user;
     String money(int v) => formatTnd(v, l.localeName);
     final live = ap.all.where((a) => a.status != Status.cancelled);
-    final revenue = ap.all.where((a) => a.status == Status.completed).fold<int>(0, (a, x) => a + x.priceMillimes);
-    final recent = (ap.all.toList()..sort((a, b) => b.start.compareTo(a.start))).take(20);
+    final revenue = ap.all
+        .where((a) => a.status == Status.completed)
+        .fold<int>(0, (a, x) => a + x.priceMillimes);
+    final recent =
+        (ap.all.toList()..sort((a, b) => b.start.compareTo(a.start))).take(20);
     final pages = [
       ListView(padding: const EdgeInsets.all(16), children: [
         Row(children: [
@@ -101,20 +129,27 @@ class _OwnerState extends State<OwnerShell> {
           stat(l.statBookings, '${live.length}'),
         ]),
         Row(children: [
-          stat(l.statCustomers, '${ap.all.map((a) => a.customerId).toSet().length}'),
+          stat(l.statCustomers,
+              '${ap.all.map((a) => a.customerId).toSet().length}'),
           const SizedBox(width: 8),
           stat(l.statRevenue, money(revenue)),
         ]),
-        Text(l.latestAppointments, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+        Text(l.latestAppointments,
+            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),
         for (final a in recent)
           box(
               Row(children: [
                 Expanded(
-                    child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-                  Text('${a.customerName} → ${a.barberName}', style: const TextStyle(fontWeight: FontWeight.w600)),
-                  Text('${a.serviceName} • ${fmtDate('d MMM', a.start, l.localeName)}, ${hm(a.start)}', style: muted),
-                ])),
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                      Text('${a.customerName} → ${a.barberName}',
+                          style: const TextStyle(fontWeight: FontWeight.w600)),
+                      Text(
+                          '${a.serviceName} • ${fmtDate('d MMM', a.start, l.localeName)}, ${hm(a.start)}',
+                          style: muted),
+                    ])),
                 pill(statusLabel(l, a.status), statusColor(a.status)),
               ]),
               p: const EdgeInsets.all(12)),
@@ -125,10 +160,13 @@ class _OwnerState extends State<OwnerShell> {
             avatar(b.name),
             const SizedBox(width: 12),
             Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(b.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-              Text('${b.specialty} • ${b.shop}', style: muted),
-            ])),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                  Text(b.name,
+                      style: const TextStyle(fontWeight: FontWeight.w600)),
+                  Text('${b.specialty} • ${b.shop}', style: muted),
+                ])),
             IconButton(
                 icon: const Icon(Icons.delete_outline, color: C.err),
                 onPressed: () => run(() async {
@@ -136,16 +174,57 @@ class _OwnerState extends State<OwnerShell> {
                       if (currentUser != null) await ap.load(currentUser);
                     })),
           ])),
+        if (_acceptedBarberStream != null)
+          StreamBuilder<List<EmployeeInvitation>>(
+            stream: _acceptedBarberStream,
+            builder: (context, snapshot) {
+              if (snapshot.hasError) {
+                final error = snapshot.error;
+                final code =
+                    error is AppException ? error.code : ErrorCode.unknown;
+                return Padding(
+                  padding: const EdgeInsets.all(16),
+                  child: Text(errorText(l, code),
+                      style: const TextStyle(color: C.err)),
+                );
+              }
+              final invitations = snapshot.data ?? const [];
+              return Column(children: [
+                for (final invitation in invitations)
+                  if (!cat.barbers.any((b) => b.id == invitation.barberId))
+                    box(Row(children: [
+                      avatar(invitation.email),
+                      const SizedBox(width: 12),
+                      Expanded(
+                          child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                            Text(invitation.email,
+                                textDirection: TextDirection.ltr,
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w600)),
+                            Text(l.employeeTypeBarber, style: muted),
+                          ])),
+                      pill(l.invStatusAccepted, C.ok),
+                    ])),
+              ]);
+            },
+          ),
       ]),
       ListView(padding: const EdgeInsets.all(16), children: [
         for (final v in cat.services)
           box(Row(children: [
             Expanded(
-                child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Text(v.name, style: const TextStyle(fontWeight: FontWeight.w600)),
-              Text(l.minutesShort(v.minutes), style: muted),
-            ])),
-            Text(money(v.priceMillimes), style: const TextStyle(color: C.amberHi, fontWeight: FontWeight.w700)),
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                  Text(v.name,
+                      style: const TextStyle(fontWeight: FontWeight.w600)),
+                  Text(l.minutesShort(v.minutes), style: muted),
+                ])),
+            Text(money(v.priceMillimes),
+                style: const TextStyle(
+                    color: C.amberHi, fontWeight: FontWeight.w700)),
             IconButton(
                 icon: const Icon(Icons.delete_outline, color: C.err),
                 onPressed: () => run(() => cat.removeService(v))),
@@ -153,26 +232,36 @@ class _OwnerState extends State<OwnerShell> {
       ]),
     ];
     return Scaffold(
-      appBar: bar(context, auth.user?.role == Role.owner ? l.ownerTitle : 'GoBarber', actions: [
-        if (auth.user != null && !auth.user!.isDemo)
-          IconButton(
-              tooltip: l.inviteEmployeeTitle,
-              icon: const Icon(Icons.person_add_alt_1),
-              onPressed: () => Navigator.push(
-                  context, MaterialPageRoute(builder: (_) => const EmployeeInvitationsScreen()))),
-      ]),
+      appBar: bar(
+          context, auth.user?.role == Role.owner ? l.ownerTitle : 'GoBarber',
+          actions: [
+            if (auth.user != null && !auth.user!.isDemo)
+              IconButton(
+                  tooltip: l.inviteEmployeeTitle,
+                  icon: const Icon(Icons.person_add_alt_1),
+                  onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => const EmployeeInvitationsScreen()))),
+          ]),
       body: pages[i],
       floatingActionButton: i == 0
           ? null
           : FloatingActionButton(
-              backgroundColor: C.amber, foregroundColor: C.bg, onPressed: add, child: const Icon(Icons.add)),
+              backgroundColor: C.amber,
+              foregroundColor: C.bg,
+              onPressed: add,
+              child: const Icon(Icons.add)),
       bottomNavigationBar: NavigationBar(
         selectedIndex: i,
         onDestinationSelected: (v) => setState(() => i = v),
         destinations: [
-          NavigationDestination(icon: const Icon(Icons.dashboard_outlined), label: l.navOverview),
-          NavigationDestination(icon: const Icon(Icons.content_cut), label: l.navBarbers),
-          NavigationDestination(icon: const Icon(Icons.list_alt), label: l.navServices),
+          NavigationDestination(
+              icon: const Icon(Icons.dashboard_outlined), label: l.navOverview),
+          NavigationDestination(
+              icon: const Icon(Icons.content_cut), label: l.navBarbers),
+          NavigationDestination(
+              icon: const Icon(Icons.list_alt), label: l.navServices),
         ],
       ),
     );

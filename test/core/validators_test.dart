@@ -30,7 +30,8 @@ void main() {
       expect(validatePassword('12345678'), FieldError.passwordWeak);
     });
     test('counts Arabic letters as letters', () {
-      expect(validatePassword('كلمةالسر1'), isNull); // 8 Arabic letters + 1 digit
+      expect(
+          validatePassword('كلمةالسر1'), isNull); // 8 Arabic letters + 1 digit
     });
   });
 

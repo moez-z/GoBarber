@@ -11,7 +11,8 @@ import 'package:gobarber/features/platform_admin/platform_admin_shell.dart';
 import 'support/fake_auth_backend.dart';
 
 Widget app({FakeAuthBackend? backend, bool? demoEnabled}) => GoBarberApp(
-      deps: AppDependencies.memory(auth: backend == null ? null : BackendAuthRepository(backend)),
+      deps: AppDependencies.memory(
+          auth: backend == null ? null : BackendAuthRepository(backend)),
       useGoogleFonts: false,
       demoEnabled: demoEnabled,
     );
@@ -28,28 +29,33 @@ void main() {
     await initializeDateFormatting('ar');
   });
 
-  testWidgets('login screen shows the brand and switches to Arabic RTL', (tester) async {
+  testWidgets('login screen shows the brand and switches to Arabic RTL',
+      (tester) async {
     tallScreen(tester);
     await tester.pumpWidget(app());
     await tester.pumpAndSettle();
     expect(find.text('GoBarber'), findsOneWidget);
-    expect(Directionality.of(tester.element(find.byType(LoginScreen))), TextDirection.ltr);
+    expect(Directionality.of(tester.element(find.byType(LoginScreen))),
+        TextDirection.ltr);
 
     await tester.tap(find.byType(LanguageMenu));
     await tester.pumpAndSettle();
     await tester.tap(find.text('العربية'));
     await tester.pumpAndSettle();
-    expect(Directionality.of(tester.element(find.byType(LoginScreen))), TextDirection.rtl);
+    expect(Directionality.of(tester.element(find.byType(LoginScreen))),
+        TextDirection.rtl);
   });
 
-  testWidgets('debug demo accounts open the matching role interface', (tester) async {
+  testWidgets('debug demo accounts open the matching role interface',
+      (tester) async {
     tallScreen(tester);
     await tester.pumpWidget(app(demoEnabled: true));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Client'));
     await tester.pumpAndSettle();
     expect(find.byType(CustomerShell), findsOneWidget);
-    expect(find.textContaining('Vérifiez votre e-mail'), findsNothing); // demo users get no banner
+    expect(find.textContaining('Vérifiez votre e-mail'),
+        findsNothing); // demo users get no banner
 
     await tester.tap(find.byIcon(Icons.logout));
     await tester.pumpAndSettle();
@@ -64,7 +70,9 @@ void main() {
     expect(find.byType(PlatformAdminShell), findsOneWidget);
   });
 
-  testWidgets('demo accounts are hidden when demo mode is off (release behaviour)', (tester) async {
+  testWidgets(
+      'demo accounts are hidden when demo mode is off (release behaviour)',
+      (tester) async {
     tallScreen(tester);
     await tester.pumpWidget(app(demoEnabled: false));
     await tester.pumpAndSettle();
@@ -72,9 +80,12 @@ void main() {
     expect(find.text('Propriétaire'), findsNothing);
   });
 
-  testWidgets('real sign-in opens the customer interface and shows the verification banner', (tester) async {
+  testWidgets(
+      'real sign-in opens the customer interface and shows the verification banner',
+      (tester) async {
     tallScreen(tester);
-    final backend = FakeAuthBackend()..seed(email: 'ali@example.com', password: 'Passw0rd1', name: 'Ali');
+    final backend = FakeAuthBackend()
+      ..seed(email: 'ali@example.com', password: 'Passw0rd1', name: 'Ali');
     await tester.pumpWidget(app(backend: backend, demoEnabled: false));
     await tester.pumpAndSettle();
 
@@ -87,9 +98,11 @@ void main() {
     expect(find.textContaining('Vérifiez votre e-mail'), findsOneWidget);
   });
 
-  testWidgets('wrong password shows an error and stays on the login screen', (tester) async {
+  testWidgets('wrong password shows an error and stays on the login screen',
+      (tester) async {
     tallScreen(tester);
-    final backend = FakeAuthBackend()..seed(email: 'ali@example.com', password: 'Passw0rd1');
+    final backend = FakeAuthBackend()
+      ..seed(email: 'ali@example.com', password: 'Passw0rd1');
     await tester.pumpWidget(app(backend: backend, demoEnabled: false));
     await tester.pumpAndSettle();
 
@@ -102,7 +115,9 @@ void main() {
     expect(find.text('E-mail ou mot de passe incorrect.'), findsOneWidget);
   });
 
-  testWidgets('registration validates the password policy, then creates a customer', (tester) async {
+  testWidgets(
+      'registration validates the password policy, then creates a customer',
+      (tester) async {
     tallScreen(tester);
     final backend = FakeAuthBackend();
     await tester.pumpWidget(app(backend: backend, demoEnabled: false));
@@ -110,16 +125,18 @@ void main() {
 
     await tester.tap(find.textContaining('Créez un compte'));
     await tester.pumpAndSettle();
-    expect(find.text('Barbier'), findsOneWidget);
+    expect(find.text('Rejoindre un salon'), findsOneWidget);
     expect(find.text('Barbier avec mon salon'), findsOneWidget);
     await tester.tap(find.text('Client'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).at(0), 'Sami Trabelsi');
     await tester.enterText(find.byType(TextField).at(1), 'sami@example.com');
-    await tester.enterText(find.byType(TextField).at(2), 'abcdefgh'); // no digit
+    await tester.enterText(
+        find.byType(TextField).at(2), 'abcdefgh'); // no digit
     await tester.tap(find.widgetWithText(ElevatedButton, 'Créer un compte'));
     await tester.pumpAndSettle();
-    expect(find.text('Ajoutez au moins une lettre et un chiffre.'), findsOneWidget);
+    expect(find.text('Ajoutez au moins une lettre et un chiffre.'),
+        findsOneWidget);
     expect(backend.accountCount, 0);
 
     await tester.enterText(find.byType(TextField).at(2), 'Passw0rd1');
@@ -131,7 +148,8 @@ void main() {
 
   testWidgets('forgot password sends a neutral confirmation', (tester) async {
     tallScreen(tester);
-    final backend = FakeAuthBackend()..seed(email: 'ali@example.com', password: 'Passw0rd1');
+    final backend = FakeAuthBackend()
+      ..seed(email: 'ali@example.com', password: 'Passw0rd1');
     await tester.pumpWidget(app(backend: backend, demoEnabled: false));
     await tester.pumpAndSettle();
 

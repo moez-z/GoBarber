@@ -32,7 +32,9 @@ String formatTnd(int millimes, String languageCode) {
 
 /// Parses user input such as "35", "12,5" or "12.500" into millimes. Returns null if invalid.
 int? parseTndToMillimes(String input) {
-  final s = latinDigits(input).replaceAll(RegExp(r'[\s\u00A0]'), '').replaceAll(',', '.');
+  final s = latinDigits(input)
+      .replaceAll(RegExp(r'[\s\u00A0]'), '')
+      .replaceAll(',', '.');
   final m = RegExp(r'^(\d{1,9})(?:\.(\d{1,3}))?$').firstMatch(s);
   if (m == null) return null;
   final whole = int.parse(m.group(1)!);

@@ -34,6 +34,16 @@
     }
   },
   "findBarber": "Trouvez votre barbier",
+  "findShops": "Découvrez les salons",
+  "searchShopsHint": "Rechercher un salon par nom ou ville...",
+  "noShops": "Aucun salon actif trouvé.",
+  "shopDetails": "Détails du salon",
+  "shopUnavailable": "Ce salon n’est plus disponible.",
+  "shopDescriptionUnavailable": "Aucune description disponible.",
+  "services": "Services",
+  "barbers": "Barbiers",
+  "noActiveServices": "Aucun service actif pour le moment.",
+  "noActiveBarbers": "Aucun barbier actif pour le moment.",
   "searchHint": "Rechercher un barbier ou un salon...",
   "fromPrice": "À partir de {price}",
   "@fromPrice": {
@@ -66,6 +76,7 @@
     }
   },
   "selectService": "Choisir le service",
+  "bookAppointment": "Réserver un rendez-vous",
   "chooseDate": "Choisir la date",
   "availableTime": "Heures disponibles",
   "noOpenings": "Aucun créneau libre ce jour-là.",
@@ -271,6 +282,12 @@
   "errAlreadyApplied": "Une demande existe déjà pour ce compte.",
   "inviteEmployeeTitle": "Inviter un employé",
   "inviteEmailHint": "E-mail de l’employé",
+  "inviteEmployeeType": "Type d’employé",
+  "employeeTypeBarber": "Barbier",
+  "employeeTypeNonBarber": "Non-barbier",
+  "employmentInvitation": "Invitation d’emploi",
+  "invitationAccepted": "Acceptée",
+  "invitationNeedsReview": "Cette ancienne invitation doit être réémise par le salon.",
   "inviteSend": "Envoyer l’invitation",
   "inviteSent": "Invitation envoyée.",
   "inviteNoShop": "Aucun salon n’est associé à ce compte.",
@@ -288,8 +305,10 @@
   "errInvitationUnavailable": "Cette invitation n’est plus disponible.",
   "accountTypeQuestion": "Comment allez-vous utiliser GoBarber ?",
   "accountTypeCustomerHint": "Je cherche un salon et je réserve.",
-  "accountTypeBarberHint": "Je travaille dans le salon de quelqu’un.",
+  "accountTypeEmployee": "Rejoindre un salon",
+  "employeeSignupTitle": "Rejoindre un salon",
+  "accountTypeBarberHint": "Créez votre compte, puis acceptez l’invitation du propriétaire du salon.",
   "accountTypeOwner": "Barbier avec mon salon",
   "accountTypeOwnerHint": "J’inscris et je gère mon propre salon.",
-  "barberRegisterIntro": "Créez votre compte, puis demandez au propriétaire du salon d’inviter cet e-mail. Vérifiez votre e-mail et acceptez l’invitation avec l’icône enveloppe."
+  "barberRegisterIntro": "Votre compte démarre avec le rôle client. Demandez au propriétaire du salon de vous inviter, vérifiez votre adresse e-mail, puis acceptez l’invitation. Votre compte rejoindra l’équipe avec le type choisi par le propriétaire."
 }

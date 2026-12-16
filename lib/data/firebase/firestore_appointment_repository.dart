@@ -7,10 +7,10 @@ import 'package:gobarber/data/appointment_query.dart';
 import 'package:gobarber/data/firebase/firestore_identity_store.dart';
 import 'package:gobarber/data/repositories.dart';
 import 'package:gobarber/models/appointment.dart';
+import 'package:gobarber/models/barber.dart';
 import 'package:gobarber/models/user.dart';
 
-/// Reads only appointments the signed-in role may query. Booking creation is intentionally denied
-/// until an atomic reservation design is implemented and emulator-tested.
+/// Role-scoped appointments and transaction-backed barber slot reservations.
 class FirestoreAppointmentRepository implements AppointmentRepository {
   FirestoreAppointmentRepository({FirebaseFirestore? db, FirebaseAuth? auth})
       : _db = db ?? FirebaseFirestore.instance,
@@ -54,21 +54,29 @@ class FirestoreAppointmentRepository implements AppointmentRepository {
             throw const AppException(ErrorCode.employeeMembershipInactive);
           }
         }
-        if (user.role == Role.platformAdmin && !await _isPlatformAdmin(user.id)) {
+        if (user.role == Role.platformAdmin &&
+            !await _isPlatformAdmin(user.id)) {
           throw const AppException(ErrorCode.permissionDenied);
         }
         for (final filter in filters.entries) {
           query = query.where(filter.key, isEqualTo: filter.value);
         }
-        final snapshot = await query.orderBy('start').get().timeout(const Duration(seconds: 15));
+        final snapshot = await query
+            .orderBy('start')
+            .get()
+            .timeout(const Duration(seconds: 15));
         return [
           for (final doc in snapshot.docs)
             if (_isAppointment(doc.data())) _from(doc.id, doc.data()),
         ];
       });
 
-  Future<bool> _isPlatformAdmin(String uid) async =>
-      (await _db.collection('platformAdmins').doc(uid).get().timeout(const Duration(seconds: 15))).exists;
+  Future<bool> _isPlatformAdmin(String uid) async => (await _db
+          .collection('platformAdmins')
+          .doc(uid)
+          .get()
+          .timeout(const Duration(seconds: 15)))
+      .exists;
 
   bool _isAppointment(Map<String, dynamic> d) =>
       d['customerId'] is String &&
@@ -80,11 +88,14 @@ class FirestoreAppointmentRepository implements AppointmentRepository {
       d['priceMillimes'] is int;
 
   Appointment _from(String id, Map<String, dynamic> d) {
-    final status = Status.values.where((s) => s.name == d['status']).firstOrNull ?? Status.confirmed;
+    final status =
+        Status.values.where((s) => s.name == d['status']).firstOrNull ??
+            Status.confirmed;
     return Appointment(
       id: id,
       customerId: d['customerId'] as String,
-      customerName: d['customerName'] is String ? d['customerName'] as String : '',
+      customerName:
+          d['customerName'] is String ? d['customerName'] as String : '',
       barberId: d['barberId'] as String,
       barberName: d['barberName'] is String ? d['barberName'] as String : '',
       serviceId: d['serviceId'] as String,
@@ -99,11 +110,119 @@ class FirestoreAppointmentRepository implements AppointmentRepository {
   }
 
   @override
-  Future<Appointment> book(Appointment draft) async =>
-      throw const AppException(ErrorCode.unavailable);
+  Future<Appointment> book(Appointment draft) => _guard(() async {
+        final account = _auth.currentUser;
+        if (account == null || account.uid != draft.customerId) {
+          throw const AppException(ErrorCode.permissionDenied);
+        }
+        final appointmentRef = _db.collection('appointments').doc();
+        final slotTimes = _slotTimes(draft.start, draft.minutes);
+        final slotRefs = [
+          for (final slotTime in slotTimes)
+            _slotRef(draft.shopId, draft.barberId, slotTime),
+        ];
+        await _db.runTransaction((transaction) async {
+          final existing = <DocumentSnapshot<Map<String, dynamic>>>[];
+          for (final ref in slotRefs) {
+            existing.add(await transaction.get(ref));
+          }
+          if (existing.any((slot) => slot.exists)) {
+            throw const AppException(ErrorCode.slotTaken);
+          }
+
+          transaction.set(appointmentRef, {
+            'shopId': draft.shopId,
+            'barberId': draft.barberId,
+            'employeeId': draft.employeeId,
+            'customerId': draft.customerId,
+            'customerName': draft.customerName,
+            'barberName': draft.barberName,
+            'serviceId': draft.serviceId,
+            'serviceName': draft.serviceName,
+            'start': Timestamp.fromDate(draft.start),
+            'minutes': draft.minutes,
+            'priceMillimes': draft.priceMillimes,
+            'status': Status.confirmed.name,
+            'usesSlotLocks': true,
+            'createdAt': FieldValue.serverTimestamp(),
+          });
+          for (var i = 0; i < slotRefs.length; i++) {
+            transaction.set(slotRefs[i], {
+              'shopId': draft.shopId,
+              'barberId': draft.barberId,
+              'appointmentId': appointmentRef.id,
+              'slotStart': Timestamp.fromDate(slotTimes[i]),
+              'createdAt': FieldValue.serverTimestamp(),
+            });
+          }
+        });
+        return draft.copyWithId(appointmentRef.id);
+      });
+
+  @override
+  Future<List<DateTime>> reservedSlotStarts(Barber barber, DateTime day) =>
+      _guard(() async {
+        if (barber.shopId.isEmpty || barber.id.isEmpty) {
+          throw const AppException(ErrorCode.invalidInput);
+        }
+        final from = DateTime(day.year, day.month, day.day);
+        final until = from.add(const Duration(days: 1));
+        final snapshot = await _db
+            .collection('shops')
+            .doc(barber.shopId)
+            .collection('barberSlots')
+            .doc(barber.id)
+            .collection('slots')
+            .where('slotStart',
+                isGreaterThanOrEqualTo: Timestamp.fromDate(from))
+            .where('slotStart', isLessThan: Timestamp.fromDate(until))
+            .get()
+            .timeout(const Duration(seconds: 15));
+        return [
+          for (final doc in snapshot.docs)
+            if (doc.data()['slotStart'] is Timestamp)
+              (doc.data()['slotStart'] as Timestamp).toDate(),
+        ];
+      });
+
+  DocumentReference<Map<String, dynamic>> _slotRef(
+          String shopId, String barberId, DateTime start) =>
+      _db
+          .collection('shops')
+          .doc(shopId)
+          .collection('barberSlots')
+          .doc(barberId)
+          .collection('slots')
+          .doc('${start.millisecondsSinceEpoch ~/ 1000}');
+
+  List<DateTime> _slotTimes(DateTime start, int minutes) => [
+        start,
+        if (minutes > 30) start.add(const Duration(minutes: 30)),
+      ];
 
   @override
   Future<void> setStatus(String id, Status status) => _guard(() async {
-        await _db.collection('appointments').doc(id).update({'status': status.name});
+        final appointmentRef = _db.collection('appointments').doc(id);
+        if (status != Status.cancelled) {
+          await appointmentRef.update({'status': status.name});
+          return;
+        }
+        final snapshot = await appointmentRef.get();
+        final data = snapshot.data();
+        if (data == null) return;
+        final batch = _db.batch()
+          ..update(appointmentRef, {'status': Status.cancelled.name});
+        if (data['usesSlotLocks'] == true &&
+            data['shopId'] is String &&
+            data['barberId'] is String &&
+            data['start'] is Timestamp &&
+            data['minutes'] is int) {
+          for (final time in _slotTimes(
+              (data['start'] as Timestamp).toDate(), data['minutes'] as int)) {
+            batch.delete(_slotRef(
+                data['shopId'] as String, data['barberId'] as String, time));
+          }
+        }
+        await batch.commit();
       });
 }

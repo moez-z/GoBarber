@@ -11,11 +11,14 @@ class InvitationProvider extends ChangeNotifier {
   final InvitationRepository _repo;
 
   List<EmployeeInvitation> _shopInvites = const [], _incoming = const [];
+  EmployeeInvitation? _acceptedEmploymentInvitation;
   bool _loading = false, _busy = false;
   ErrorCode? _error;
 
   List<EmployeeInvitation> get shopInvitations => _shopInvites;
   List<EmployeeInvitation> get incoming => _incoming;
+  EmployeeInvitation? get acceptedEmploymentInvitation =>
+      _acceptedEmploymentInvitation;
   bool get loading => _loading;
   bool get busy => _busy;
   ErrorCode? get error => _error;
@@ -23,7 +26,8 @@ class InvitationProvider extends ChangeNotifier {
   /// Runs a list load. A normal load clears any stale [error]. When it is a reload that follows a
   /// FAILED action, [preserve] is that action's error: it stays set for the whole reload and is
   /// never overwritten, even if the reload itself fails.
-  Future<void> _load(Future<void> Function() action, {ErrorCode? preserve}) async {
+  Future<void> _load(Future<void> Function() action,
+      {ErrorCode? preserve}) async {
     _loading = true;
     _error = preserve;
     notifyListeners();
@@ -62,11 +66,26 @@ class InvitationProvider extends ChangeNotifier {
 
   Future<void> loadIncoming(String email) => _loadIncoming(email);
 
-  Future<void> _loadShop(String shopId, {ErrorCode? preserve}) =>
-      _load(() async => _shopInvites = await _repo.forShop(shopId), preserve: preserve);
+  Future<void> loadAcceptedForEmployee(
+      {required String uid, required String shopId}) {
+    // Don't briefly show another signed-in account's accepted invitation during account changes.
+    _acceptedEmploymentInvitation = null;
+    notifyListeners();
+    return _load(() async => _acceptedEmploymentInvitation =
+        await _repo.acceptedForEmployee(uid: uid, shopId: shopId));
+  }
 
-  Future<void> _loadIncoming(String email, {ErrorCode? preserve}) =>
-      _load(() async => _incoming = await _repo.pendingFor(email.trim().toLowerCase()), preserve: preserve);
+  Stream<List<EmployeeInvitation>> watchAcceptedBarbers(String shopId) =>
+      _repo.watchAcceptedBarbers(shopId);
+
+  Future<void> _loadShop(String shopId, {ErrorCode? preserve}) =>
+      _load(() async => _shopInvites = await _repo.forShop(shopId),
+          preserve: preserve);
+
+  Future<void> _loadIncoming(String email, {ErrorCode? preserve}) => _load(
+      () async =>
+          _incoming = await _repo.pendingFor(email.trim().toLowerCase()),
+      preserve: preserve);
 
   /// Owner: invites an e-mail address. The address is trimmed and lower-cased; inviting yourself
   /// is refused (the rules refuse it too).
@@ -75,6 +94,7 @@ class InvitationProvider extends ChangeNotifier {
     required String email,
     required String ownerUid,
     required String ownerEmail,
+    required EmployeeType employeeType,
   }) async {
     final e = email.trim().toLowerCase();
     if (validateEmail(e) != null) {
@@ -87,21 +107,35 @@ class InvitationProvider extends ChangeNotifier {
       notifyListeners();
       return false;
     }
-    final ok = await _act(() => _repo.invite(shopId: shopId, email: e, ownerUid: ownerUid));
+    final ok = await _act(() => _repo.invite(
+        shopId: shopId,
+        email: e,
+        ownerUid: ownerUid,
+        employeeType: employeeType));
     if (ok) await loadShop(shopId);
     return ok;
   }
 
-  Future<bool> revoke({required String shopId, required String invitationId}) async {
-    final ok = await _act(() => _repo.revoke(shopId: shopId, invitationId: invitationId));
+  Future<bool> revoke(
+      {required String shopId, required String invitationId}) async {
+    final ok = await _act(
+        () => _repo.revoke(shopId: shopId, invitationId: invitationId));
     await _loadShop(shopId, preserve: ok ? null : _error);
     return ok;
   }
 
   /// Invitee: accepts. On success the caller refreshes the signed-in user (role becomes employee).
   /// On failure the list is reloaded ONCE to show the real state, keeping the acceptance error.
-  Future<bool> accept(EmployeeInvitation invitation, {required String uid, required String email}) async {
-    final ok = await _act(() => _repo.accept(invitation, uid: uid, email: email));
+  Future<bool> accept(EmployeeInvitation invitation,
+      {required String uid, required String email}) async {
+    // Legacy invitations lack an explicit type. Require the owner to review and reissue them.
+    if (invitation.employeeType == null) {
+      _error = ErrorCode.invitationUnavailable;
+      notifyListeners();
+      return false;
+    }
+    final ok =
+        await _act(() => _repo.accept(invitation, uid: uid, email: email));
     if (ok) {
       _incoming = _incoming.where((i) => i.id != invitation.id).toList();
       notifyListeners();

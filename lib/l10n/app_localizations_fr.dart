@@ -93,6 +93,36 @@ class AppLocalizationsFr extends AppLocalizations {
   String get findBarber => 'Trouvez votre barbier';
 
   @override
+  String get findShops => 'Découvrez les salons';
+
+  @override
+  String get searchShopsHint => 'Rechercher un salon par nom ou ville...';
+
+  @override
+  String get noShops => 'Aucun salon actif trouvé.';
+
+  @override
+  String get shopDetails => 'Détails du salon';
+
+  @override
+  String get shopUnavailable => 'Ce salon n’est plus disponible.';
+
+  @override
+  String get shopDescriptionUnavailable => 'Aucune description disponible.';
+
+  @override
+  String get services => 'Services';
+
+  @override
+  String get barbers => 'Barbiers';
+
+  @override
+  String get noActiveServices => 'Aucun service actif pour le moment.';
+
+  @override
+  String get noActiveBarbers => 'Aucun barbier actif pour le moment.';
+
+  @override
   String get searchHint => 'Rechercher un barbier ou un salon...';
 
   @override
@@ -121,6 +151,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get selectService => 'Choisir le service';
+
+  @override
+  String get bookAppointment => 'Réserver un rendez-vous';
 
   @override
   String get chooseDate => 'Choisir la date';
@@ -487,6 +520,25 @@ class AppLocalizationsFr extends AppLocalizations {
   String get inviteEmailHint => 'E-mail de l’employé';
 
   @override
+  String get inviteEmployeeType => 'Type d’employé';
+
+  @override
+  String get employeeTypeBarber => 'Barbier';
+
+  @override
+  String get employeeTypeNonBarber => 'Non-barbier';
+
+  @override
+  String get employmentInvitation => 'Invitation d’emploi';
+
+  @override
+  String get invitationAccepted => 'Acceptée';
+
+  @override
+  String get invitationNeedsReview =>
+      'Cette ancienne invitation doit être réémise par le salon.';
+
+  @override
   String get inviteSend => 'Envoyer l’invitation';
 
   @override
@@ -541,8 +593,14 @@ class AppLocalizationsFr extends AppLocalizations {
   String get accountTypeCustomerHint => 'Je cherche un salon et je réserve.';
 
   @override
+  String get accountTypeEmployee => 'Rejoindre un salon';
+
+  @override
+  String get employeeSignupTitle => 'Rejoindre un salon';
+
+  @override
   String get accountTypeBarberHint =>
-      'Je travaille dans le salon de quelqu’un.';
+      'Créez votre compte, puis acceptez l’invitation du propriétaire du salon.';
 
   @override
   String get accountTypeOwner => 'Barbier avec mon salon';
@@ -552,5 +610,5 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get barberRegisterIntro =>
-      'Créez votre compte, puis demandez au propriétaire du salon d’inviter cet e-mail. Vérifiez votre e-mail et acceptez l’invitation avec l’icône enveloppe.';
+      'Votre compte démarre avec le rôle client. Demandez au propriétaire du salon de vous inviter, vérifiez votre adresse e-mail, puis acceptez l’invitation. Votre compte rejoindra l’équipe avec le type choisi par le propriétaire.';
 }
