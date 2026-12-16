@@ -572,29 +572,46 @@ abstract class AppLocalizations {
   /// **'Terminé'**
   String get statusCompleted;
 
+  /// No description provided for @statusPending.
+  ///
+  /// In fr, this message translates to:
+  /// **'En attente'**
+  String get statusPending;
+
+  /// No description provided for @statusRejected.
+  ///
+  /// In fr, this message translates to:
+  /// **'Refusé'**
+  String get statusRejected;
+
+  /// No description provided for @acceptBooking.
+  ///
+  /// In fr, this message translates to:
+  /// **'Accepter'**
+  String get acceptBooking;
+
+  /// No description provided for @rejectBooking.
+  ///
+  /// In fr, this message translates to:
+  /// **'Refuser'**
+  String get rejectBooking;
+
+  /// No description provided for @bookingRequests.
+  ///
+  /// In fr, this message translates to:
+  /// **'Demandes de réservation ({count})'**
+  String bookingRequests(int count);
+
+  /// No description provided for @bookingRequested.
+  ///
+  /// In fr, this message translates to:
+  /// **'Demande envoyée pour {when} avec {name}'**
+  String bookingRequested(String when, String name);
+
   /// No description provided for @statusCancelled.
   ///
   /// In fr, this message translates to:
   /// **'Annulé'**
-  /// No description provided for @statusPending.
-  String get statusPending;
-
-  /// No description provided for @statusRejected.
-  String get statusRejected;
-
-  /// No description provided for @acceptBooking.
-  String get acceptBooking;
-
-  /// No description provided for @rejectBooking.
-  String get rejectBooking;
-
-  /// No description provided for @bookingRequests.
-  String bookingRequests(int count);
-
-  /// No description provided for @bookingRequested.
-  String bookingRequested(String when, String name);
-
-  /// No description provided for @statusCancelled.
   String get statusCancelled;
 
   /// No description provided for @ownerTitle.

@@ -1,0 +1,15 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "GoBarber (Firebase)",
+      "request": "launch",
+      "type": "dart",
+      "program": "lib/main.dart",
+      "toolArgs": [
+        "--dart-define=USE_MOCK_DATA=false",
+        "--dart-define=ENABLE_DEMO=false"
+      ]
+    }
+  ]
+}
