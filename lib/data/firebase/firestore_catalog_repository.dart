@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:gobarber/core/errors/app_exception.dart';
 import 'package:gobarber/data/firebase/firestore_identity_store.dart';
 import 'package:gobarber/data/repositories.dart';
@@ -10,11 +11,14 @@ import 'package:gobarber/models/shop.dart';
 
 /// Shop-scoped catalog records live under shops/{shopId}/barbers and /services.
 class FirestoreCatalogRepository implements CatalogRepository {
-  FirestoreCatalogRepository(this._shops, [FirebaseFirestore? db])
-      : _db = db ?? FirebaseFirestore.instance;
+  FirestoreCatalogRepository(this._shops,
+      [FirebaseFirestore? db, FirebaseAuth? auth])
+      : _db = db ?? FirebaseFirestore.instance,
+        _auth = auth ?? FirebaseAuth.instance;
 
   final ShopRepository _shops;
   final FirebaseFirestore _db;
+  final FirebaseAuth _auth;
 
   Future<T> _guard<T>(Future<T> Function() action) async {
     try {
@@ -107,7 +111,15 @@ class FirestoreCatalogRepository implements CatalogRepository {
   }) =>
       _guard(() async {
         final id = _requiredShopId(shopId);
-        final employeeId = await _acceptedBarberId(id, email);
+        final account = _auth.currentUser;
+        // An owner who also cuts hair links the card to their own account.
+        final isSelf =
+            account?.email?.toLowerCase() == email.trim().toLowerCase();
+        final employeeId =
+            isSelf ? account!.uid : await _acceptedBarberId(id, email);
+        if (employeeId == null) {
+          throw const AppException(ErrorCode.barberNotLinked);
+        }
         final ref = _db.collection('shops').doc(id).collection('barbers').doc();
         final data = {
           'name': name.trim(),
@@ -118,7 +130,7 @@ class FirestoreCatalogRepository implements CatalogRepository {
           'open': 9,
           'close': 19,
           'createdAt': FieldValue.serverTimestamp(),
-          if (employeeId != null) 'employeeId': employeeId,
+          'employeeId': employeeId,
         };
         final staffRef = _db
             .collection('shops')
@@ -191,7 +203,7 @@ class FirestoreCatalogRepository implements CatalogRepository {
   }) =>
       _guard(() async {
         final id = _requiredShopId(shopId);
-        if (name.trim().isEmpty || minutes <= 0 || priceMillimes < 0) {
+        if (name.trim().isEmpty || minutes <= 0 || minutes > 60 || priceMillimes < 0) {
           throw const AppException(ErrorCode.invalidInput);
         }
         final ref =

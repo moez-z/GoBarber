@@ -20,6 +20,7 @@
   "retry": "Réessayer",
   "errWrongCredentials": "E-mail ou mot de passe incorrect.",
   "errInvalidInput": "Informations invalides ou e-mail déjà utilisé. Vérifiez les champs (e-mail valide, mot de passe de 6 caractères minimum).",
+  "errBarberNotLinked": "Ce coiffeur doit d’abord accepter votre invitation. Pour vous ajouter, utilisez votre propre e-mail.",
   "errSlotTaken": "Ce créneau vient d’être réservé.",
   "errUnknown": "Une erreur est survenue. Veuillez réessayer.",
   "navExplore": "Explorer",

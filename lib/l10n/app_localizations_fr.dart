@@ -70,6 +70,10 @@ class AppLocalizationsFr extends AppLocalizations {
       'Informations invalides ou e-mail déjà utilisé. Vérifiez les champs (e-mail valide, mot de passe de 6 caractères minimum).';
 
   @override
+  String get errBarberNotLinked =>
+      "Ce coiffeur doit d’abord accepter votre invitation. Pour vous ajouter, utilisez votre propre e-mail.";
+
+  @override
   String get errSlotTaken => 'Ce créneau vient d’être réservé.';
 
   @override

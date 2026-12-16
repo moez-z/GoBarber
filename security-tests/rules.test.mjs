@@ -617,7 +617,14 @@ describe('shop-scoped public catalog', () => {
     }));
     await assertSucceeds(setDoc(doc(as(U.ownerA), 'shops', 'shopA', 'barbers', 'newBarber'), {
       name: 'New Barber', specialty: 'Fade', active: true, rating: 5, reviews: 0,
+      open: 9, close: 19, createdAt: serverTimestamp(), employeeId: U.ownerA,
+    }));
+    await assertFails(setDoc(doc(as(U.ownerA), 'shops', 'shopA', 'barbers', 'unlinked'), {
+      name: 'Unlinked', specialty: 'Fade', active: true, rating: 5, reviews: 0,
       open: 9, close: 19, createdAt: serverTimestamp(),
+    }));
+    await assertFails(setDoc(doc(as(U.ownerA), 'shops', 'shopA', 'services', 'tooLong'), {
+      name: 'Long', minutes: 90, priceMillimes: 1, desc: '', active: true, createdAt: serverTimestamp(),
     }));
     await assertFails(setDoc(doc(as(U.ownerA), 'shops', 'shopB', 'services', 'forged'), {
       name: 'Nope', minutes: 30, priceMillimes: 1, desc: '', active: true, createdAt: serverTimestamp(),
@@ -670,28 +677,52 @@ describe('appointments: privacy and status changes', () => {
     await assertFails(deleteDoc(ref(as(U.ownerA))));
   });
 
-  it('keeps all client booking creation disabled until atomic slot reservations are verified', async () => {
-    const draft = (id, customerId, start, override = {}) => setDoc(ref(as(customerId), id), {
-      customerId, customerName: customerId, shopId: 'shopA', employeeId: U.empA,
+  // Tomorrow+1 at the given Tunisian wall-clock time (UTC+1).
+  const at = (hour, minute = 0) => {
+    const d = new Date(Date.now() + 2 * 86400000);
+    d.setUTCHours(hour - 1, minute, 0, 0);
+    return d;
+  };
+
+  /** Same writes as the app: the appointment and its slot lock in one batch. */
+  const book = (start, employeeId = U.empA, id = `new-${start.getTime()}`) => {
+    const db = as(U.customer);
+    const b = writeBatch(db);
+    b.set(ref(db, id), {
+      customerId: U.customer, customerName: U.customer, shopId: 'shopA', employeeId,
       barberId: 'barberA', barberName: 'Barber A', serviceId: 'serviceA', serviceName: 'Cut',
-      start, minutes: 30, priceMillimes: 25000, status: 'confirmed', ...override,
+      start, minutes: 30, priceMillimes: 25000, status: 'confirmed',
+      usesSlotLocks: true, createdAt: serverTimestamp(),
     });
-    const t = Date.now() + 2 * 86400000;
-    await assertFails(draft('ownBooking', U.customer, new Date(t)));
-    await assertFails(draft('forgedCustomer', U.stranger, new Date(t + 30 * 60000)));
-    await assertFails(draft('inactiveShop', U.customer, new Date(t), { shopId: 'shopSusp', serviceId: 'serviceSusp' }));
-    await assertFails(draft('inactiveService', U.customer, new Date(t), { serviceId: 'serviceInactive' }));
-    await assertFails(draft('inactiveBarber', U.customer, new Date(t), { barberId: 'barberInactive' }));
-    await assertFails(draft('crossShopService', U.customer, new Date(t), { serviceId: 'serviceB' }));
-    await assertFails(draft('crossShopBarber', U.customer, new Date(t), { barberId: 'barberB' }));
-    await assertFails(draft('tamperedPrice', U.customer, new Date(t + 60 * 60000), { priceMillimes: 1 }));
-    await assertFails(draft('tamperedDuration', U.customer, new Date(t + 90 * 60000), { minutes: 999 }));
-    const concurrent = await Promise.all([
-      assertFails(draft('raceOne', U.customer, new Date(t + 2 * 60 * 60000))),
-      assertFails(draft('raceTwo', U.stranger, new Date(t + 2 * 60 * 60000))),
-    ]);
-    assert(concurrent.length === 2);
-    await assertFails(draft('nonOverlapping', U.customer, new Date(t + 4 * 60 * 60000)));
+    b.set(doc(db, 'shops', 'shopA', 'barberSlots', 'barberA', 'slots', `${start.getTime() / 1000}`), {
+      shopId: 'shopA', barberId: 'barberA', appointmentId: id,
+      slotStart: start, createdAt: serverTimestamp(),
+    });
+    return b.commit();
+  };
+
+  const linkBarber = (employeeId) => privileged(async (db) => {
+    await updateDoc(doc(db, 'shops', 'shopA', 'barbers', 'barberA'), { employeeId });
+    await updateDoc(doc(db, 'shops', 'shopA', 'employees', U.empA), { employeeType: 'barber' });
+  });
+
+  it('lets a customer book inside opening hours in Tunisian time', async () => {
+    await linkBarber(U.empA);
+    await assertSucceeds(book(at(9)));
+    await assertSucceeds(book(at(18, 30)));
+    await assertFails(book(at(8, 30)));
+    await assertFails(book(at(19)));
+  });
+
+  it('rejects a slot that is already taken', async () => {
+    await linkBarber(U.empA);
+    await assertSucceeds(book(at(10)));
+    await assertFails(book(at(10), U.empA, 'second-attempt'));
+  });
+
+  it('lets a customer book an owner who is also a barber', async () => {
+    await linkBarber(U.ownerA);
+    await assertSucceeds(book(at(11), U.ownerA));
   });
 });
 

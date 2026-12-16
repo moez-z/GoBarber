@@ -163,7 +163,7 @@ class MemoryCatalogRepository implements CatalogRepository {
       required int minutes,
       required int priceMillimes,
       String? shopId}) async {
-    if (name.trim().isEmpty || minutes <= 0 || priceMillimes < 0) {
+    if (name.trim().isEmpty || minutes <= 0 || minutes > 60 || priceMillimes < 0) {
       throw const AppException(ErrorCode.invalidInput);
     }
     final s = Service(

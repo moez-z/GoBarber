@@ -116,7 +116,11 @@ class _BookState extends State<BookScreen> {
     final b = widget.barber;
     final bookingEnabled =
         AppConfig.useMockData || AppConfig.firestoreBookingEnabled;
-    final shopServices = cat.servicesForShop(b.shopId);
+    // Booking reserves at most two 30-minute slots.
+    final shopServices = cat
+        .servicesForShop(b.shopId)
+        .where((v) => v.minutes <= 60)
+        .toList();
     svc ??= shopServices.isEmpty ? null : shopServices.first;
     final n = DateTime.now();
     return Scaffold(

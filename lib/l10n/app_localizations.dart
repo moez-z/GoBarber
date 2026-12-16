@@ -222,6 +222,9 @@ abstract class AppLocalizations {
   ///
   /// In fr, this message translates to:
   /// **'Ce créneau vient d’être réservé.'**
+  String get errBarberNotLinked;
+
+  /// No description provided for @errSlotTaken.
   String get errSlotTaken;
 
   /// No description provided for @errUnknown.

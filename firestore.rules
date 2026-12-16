@@ -112,7 +112,9 @@ service cloud.firestore {
       let barber = get(/databases/$(database)/documents/shops/$(a.shopId)/barbers/$(a.barberId)).data;
       let service = get(/databases/$(database)/documents/shops/$(a.shopId)/services/$(a.serviceId)).data;
       let customer = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
-      let startMinute = a.start.hours() * 60 + a.start.minutes();
+      // Rules read timestamps in UTC; shop hours are Tunisian time (UTC+1, no DST).
+      let startMinute = ((a.start.hours() + 1) % 24) * 60 + a.start.minutes();
+      let ownerId = get(/databases/$(database)/documents/shops/$(a.shopId)/private/profile).data.ownerId;
       return signedIn()
         && customer.role == 'customer'
         && a.customerId == request.auth.uid
@@ -120,7 +122,7 @@ service cloud.firestore {
         && shop.status == 'active'
         && barber.active == true
         && barber.employeeId == a.employeeId
-        && activeBarberMember(a.shopId, a.employeeId)
+        && (a.employeeId == ownerId || activeBarberMember(a.shopId, a.employeeId))
         && service.active == true
         && service.minutes == a.minutes
         && service.priceMillimes == a.priceMillimes
@@ -459,7 +461,9 @@ service cloud.firestore {
           && request.resource.data.close is int
           && request.resource.data.open >= 0 && request.resource.data.close <= 24
           && request.resource.data.open < request.resource.data.close
-          && (!request.resource.data.keys().hasAny(['employeeId'])
+          // A barber card must be linked: the owner themselves or an accepted barber.
+          && request.resource.data.keys().hasAny(['employeeId'])
+          && (request.resource.data.employeeId == request.auth.uid
             || activeBarberMember(shopId, request.resource.data.employeeId))
           && request.resource.data.createdAt == request.time;
 
@@ -482,6 +486,7 @@ service cloud.firestore {
                ['name', 'minutes', 'priceMillimes', 'desc', 'active', 'createdAt'])
           && validText(request.resource.data.name, 2, 80)
           && request.resource.data.minutes is int && request.resource.data.minutes > 0
+          && request.resource.data.minutes <= 60
           && request.resource.data.priceMillimes is int && request.resource.data.priceMillimes >= 0
           && request.resource.data.desc is string
           && request.resource.data.active == true

@@ -70,6 +70,10 @@ class AppLocalizationsAr extends AppLocalizations {
       'المعطيات غالطة ولا الإيميل مستعمل. ثبّت في الخانات (إيميل صحيح، كلمة سر من 6 حروف على الأقل).';
 
   @override
+  String get errBarberNotLinked =>
+      "لازم الحلاق يقبل الدعوة متاعك قبل. باش تزيد روحك، استعمل الإيميل متاعك.";
+
+  @override
   String get errSlotTaken => 'الموعد هذا تحجز توّا.';
 
   @override
