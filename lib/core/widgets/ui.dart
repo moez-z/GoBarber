@@ -104,6 +104,23 @@ class LanguageMenu extends StatelessWidget {
       );
 }
 
+/// Asks before signing out. Dismissing the dialog keeps the session.
+Future<void> confirmSignOut(BuildContext context) async {
+  final auth = context.read<AuthProvider>();
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (d) => AlertDialog(
+      title: Text(d.l10n.signOut),
+      content: Text(d.l10n.signOutConfirm),
+      actions: [
+        TextButton(onPressed: () => Navigator.pop(d, false), child: Text(d.l10n.cancel)),
+        TextButton(onPressed: () => Navigator.pop(d, true), child: Text(d.l10n.signOut)),
+      ],
+    ),
+  );
+  if (ok == true) await auth.signOut();
+}
+
 AppBar bar(BuildContext c, String title, {List<Widget> actions = const []}) =>
     AppBar(
       title: Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
@@ -113,6 +130,6 @@ AppBar bar(BuildContext c, String title, {List<Widget> actions = const []}) =>
         IconButton(
             tooltip: c.l10n.signOut,
             icon: const Icon(Icons.logout),
-            onPressed: () => c.read<AuthProvider>().signOut()),
+            onPressed: () => confirmSignOut(c)),
       ],
     );

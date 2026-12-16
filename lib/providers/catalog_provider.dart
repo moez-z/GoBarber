@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import 'package:gobarber/core/errors/app_exception.dart';
 import 'package:gobarber/data/repositories.dart';
 import 'package:gobarber/models/barber.dart';
+import 'package:gobarber/models/employee_invitation.dart';
 import 'package:gobarber/models/service.dart';
 
 /// Barbers and services. Mutating methods let `AppException` propagate so the UI can show it.
@@ -80,6 +81,15 @@ class CatalogProvider extends ChangeNotifier {
         shop: shop,
         shopId: shopId);
     await load(shopId: _shopIdScope);
+  }
+
+  Future<void> syncAcceptedBarbers(
+      {required String shopId,
+      required List<EmployeeInvitation> accepted,
+      required String specialty}) async {
+    final created = await _repo.syncAcceptedBarbers(
+        shopId: shopId, accepted: accepted, specialty: specialty);
+    if (created) await load(shopId: _shopIdScope);
   }
 
   Future<void> removeBarber(Barber b) async {

@@ -51,6 +51,14 @@ abstract class CatalogRepository {
     String? shopId,
   });
   Future<void> removeBarber(String id, {String? shopId});
+
+  /// Creates the missing barber cards for accepted barbers. A barber who already has a
+  /// card, even a removed one, is skipped. Returns true when a card was created.
+  Future<bool> syncAcceptedBarbers({
+    required String shopId,
+    required List<EmployeeInvitation> accepted,
+    required String specialty,
+  });
   Future<Service> addService(
       {required String name,
       required int minutes,

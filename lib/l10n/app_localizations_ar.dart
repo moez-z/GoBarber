@@ -60,6 +60,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get signOut => 'خروج';
 
   @override
+  String get signOutConfirm => 'متأكد تحب تخرج؟';
+
+  @override
   String get retry => 'عاود جرّب';
 
   @override

@@ -17,6 +17,7 @@
   "languageFr": "Français",
   "languageAr": "العربية",
   "signOut": "خروج",
+  "signOutConfirm": "متأكد تحب تخرج؟",
   "retry": "عاود جرّب",
   "errWrongCredentials": "الإيميل ولا كلمة السر غالطين.",
   "errInvalidInput": "المعطيات غالطة ولا الإيميل مستعمل. ثبّت في الخانات (إيميل صحيح، كلمة سر من 6 حروف على الأقل).",

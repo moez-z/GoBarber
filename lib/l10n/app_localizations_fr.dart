@@ -60,6 +60,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get signOut => 'Déconnexion';
 
   @override
+  String get signOutConfirm => 'Voulez-vous vraiment vous déconnecter ?';
+
+  @override
   String get retry => 'Réessayer';
 
   @override

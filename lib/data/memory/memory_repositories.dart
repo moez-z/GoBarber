@@ -1,3 +1,4 @@
+import 'package:gobarber/models/employee_invitation.dart';
 import 'package:gobarber/core/domain/availability.dart';
 import 'package:gobarber/core/errors/app_exception.dart';
 import 'package:gobarber/data/demo/demo_accounts.dart';
@@ -183,6 +184,13 @@ class MemoryCatalogRepository implements CatalogRepository {
       _db.services.removeWhere((s) =>
           s.id == id &&
           (shopId == null || s.shopId.isEmpty || s.shopId == shopId));
+
+  @override
+  Future<bool> syncAcceptedBarbers(
+          {required String shopId,
+          required List<EmployeeInvitation> accepted,
+          required String specialty}) async =>
+      false;
 }
 
 class MemoryShopRepository implements ShopRepository {

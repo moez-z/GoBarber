@@ -6,6 +6,7 @@ import 'package:gobarber/core/errors/app_exception.dart';
 import 'package:gobarber/data/firebase/firestore_identity_store.dart';
 import 'package:gobarber/data/repositories.dart';
 import 'package:gobarber/models/barber.dart';
+import 'package:gobarber/models/employee_invitation.dart';
 import 'package:gobarber/models/service.dart';
 import 'package:gobarber/models/shop.dart';
 
@@ -147,6 +148,57 @@ class FirestoreCatalogRepository implements CatalogRepository {
         await batch.commit();
         final shopInfo = (await _scope(id)).single;
         return _barber(shopInfo, ref.id, {...data, 'userId': ''});
+      });
+
+  @override
+  Future<bool> syncAcceptedBarbers({
+    required String shopId,
+    required List<EmployeeInvitation> accepted,
+    required String specialty,
+  }) =>
+      _guard(() async {
+        final shop = _db.collection('shops').doc(shopId);
+        // Includes removed (inactive) cards, so a deleted barber is not added back.
+        final cards = await shop
+            .collection('barbers')
+            .get()
+            .timeout(const Duration(seconds: 15));
+        final linked = {for (final d in cards.docs) d.data()['employeeId']};
+        // One card per e-mail: the newest invitation wins.
+        final newest = <String, EmployeeInvitation>{};
+        for (final i in [...accepted]
+          ..sort((a, b) => a.createdAt.compareTo(b.createdAt))) {
+          newest[i.email] = i;
+        }
+        var created = false;
+        for (final invitation in newest.values) {
+          final uid = invitation.acceptedBy;
+          if (uid == null || linked.contains(uid)) continue;
+          // The owner cannot read the employee's profile, so the name comes from the e-mail.
+          final prefix = invitation.email.split('@').first;
+          final name = prefix.length >= 2 ? prefix : invitation.email;
+          // The uid is the card id, so the same barber cannot be added twice.
+          final batch = _db.batch()
+            ..set(shop.collection('barbers').doc(uid), {
+              'name': name.length > 80 ? name.substring(0, 80) : name,
+              'specialty': specialty,
+              'active': true,
+              'rating': 5.0,
+              'reviews': 0,
+              'open': 9,
+              'close': 19,
+              'createdAt': FieldValue.serverTimestamp(),
+              'employeeId': uid,
+            })
+            ..set(shop.collection('privateStaff').doc(uid), {
+              'barberId': uid,
+              'email': invitation.email,
+              'createdAt': FieldValue.serverTimestamp(),
+            });
+          await batch.commit();
+          created = true;
+        }
+        return created;
       });
 
   Future<String?> _acceptedBarberId(String shopId, String email) async {

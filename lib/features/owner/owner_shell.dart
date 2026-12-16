@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:gobarber/core/errors/app_exception.dart';
@@ -54,16 +56,34 @@ class OwnerShell extends StatefulWidget {
 
 class _OwnerState extends State<OwnerShell> {
   int i = 0;
-  Stream<List<EmployeeInvitation>>? _acceptedBarberStream;
+  StreamSubscription<List<EmployeeInvitation>>? _acceptedBarbers;
+  Future<void> _sync = Future.value();
 
   @override
   void initState() {
     super.initState();
     final shopId = context.read<AuthProvider>().user?.shopId;
-    if (shopId != null) {
-      _acceptedBarberStream =
-          context.read<InvitationProvider>().watchAcceptedBarbers(shopId);
-    }
+    if (shopId == null) return;
+    _acceptedBarbers =
+        context.read<InvitationProvider>().watchAcceptedBarbers(shopId).listen(
+      (accepted) {
+        // One sync at a time, in the order the changes arrive.
+        _sync = _sync.then((_) async {
+          if (!mounted) return;
+          await run(() => context.read<CatalogProvider>().syncAcceptedBarbers(
+              shopId: shopId,
+              accepted: accepted,
+              specialty: context.l10n.employeeTypeBarber));
+        });
+      },
+      onError: (Object e) => run(() async => throw e),
+    );
+  }
+
+  @override
+  void dispose() {
+    _acceptedBarbers?.cancel();
+    super.dispose();
   }
 
   Future<void> run(Future<void> Function() action) async {
@@ -223,42 +243,6 @@ class _OwnerState extends State<OwnerShell> {
                       if (currentUser != null) await ap.load(currentUser);
                     })),
           ])),
-        if (_acceptedBarberStream != null)
-          StreamBuilder<List<EmployeeInvitation>>(
-            stream: _acceptedBarberStream,
-            builder: (context, snapshot) {
-              if (snapshot.hasError) {
-                final error = snapshot.error;
-                final code =
-                    error is AppException ? error.code : ErrorCode.unknown;
-                return Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Text(errorText(l, code),
-                      style: const TextStyle(color: C.err)),
-                );
-              }
-              final invitations = snapshot.data ?? const [];
-              return Column(children: [
-                for (final invitation in invitations)
-                  if (!cat.barbers.any((b) => b.id == invitation.barberId))
-                    box(Row(children: [
-                      avatar(invitation.email),
-                      const SizedBox(width: 12),
-                      Expanded(
-                          child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                            Text(invitation.email,
-                                textDirection: TextDirection.ltr,
-                                style: const TextStyle(
-                                    fontWeight: FontWeight.w600)),
-                            Text(l.employeeTypeBarber, style: muted),
-                          ])),
-                      pill(l.invStatusAccepted, C.ok),
-                    ])),
-              ]);
-            },
-          ),
       ]),
       ListView(padding: const EdgeInsets.all(16), children: [
         for (final v in cat.services)

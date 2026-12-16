@@ -1,3 +1,4 @@
+import 'package:gobarber/models/employee_invitation.dart';
 import 'dart:async';
 
 import 'package:flutter_test/flutter_test.dart';
@@ -263,6 +264,13 @@ class _CountingCatalogRepository implements CatalogRepository {
   @override
   Future<void> removeService(String id, {String? shopId}) =>
       throw UnimplementedError();
+
+  @override
+  Future<bool> syncAcceptedBarbers(
+          {required String shopId,
+          required List<EmployeeInvitation> accepted,
+          required String specialty}) async =>
+      false;
 }
 
 class _CountingAppointmentRepository implements AppointmentRepository {

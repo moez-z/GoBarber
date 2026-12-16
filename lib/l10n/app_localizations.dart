@@ -200,6 +200,12 @@ abstract class AppLocalizations {
   /// **'Déconnexion'**
   String get signOut;
 
+  /// No description provided for @signOutConfirm.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voulez-vous vraiment vous déconnecter ?'**
+  String get signOutConfirm;
+
   /// No description provided for @retry.
   ///
   /// In fr, this message translates to:

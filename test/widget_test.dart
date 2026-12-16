@@ -59,11 +59,15 @@ void main() {
 
     await tester.tap(find.byIcon(Icons.logout));
     await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Déconnexion'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Propriétaire'));
     await tester.pumpAndSettle();
     expect(find.byType(OwnerShell), findsOneWidget);
 
     await tester.tap(find.byIcon(Icons.logout));
+    await tester.pumpAndSettle();
+    await tester.tap(find.widgetWithText(TextButton, 'Déconnexion'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Admin plateforme'));
     await tester.pumpAndSettle();

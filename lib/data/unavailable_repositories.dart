@@ -73,6 +73,13 @@ class UnavailableCatalogRepository implements CatalogRepository {
   @override
   Future<void> removeService(String id, {String? shopId}) async =>
       _unavailable();
+
+  @override
+  Future<bool> syncAcceptedBarbers(
+          {required String shopId,
+          required List<EmployeeInvitation> accepted,
+          required String specialty}) async =>
+      _unavailable();
 }
 
 class UnavailableShopRepository implements ShopRepository {
