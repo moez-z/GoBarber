@@ -92,7 +92,8 @@ class _EmployeeShellState extends State<EmployeeShell> {
                 Text(next.customerName,
                     style: const TextStyle(
                         fontSize: 20, fontWeight: FontWeight.w700)),
-                Text('${next.serviceName} • ${money(next.priceMillimes)}',
+                Text(
+                    '${next.displayServiceName} • ${money(next.priceMillimes)}',
                     style: muted),
                 Text(
                     '${hm(next.start)} — ${hm(next.end)} (${l.minutesShort(next.minutes)})',
@@ -147,7 +148,8 @@ class _EmployeeShellState extends State<EmployeeShell> {
                           Text(a.customerName,
                               style: const TextStyle(
                                   fontWeight: FontWeight.w600, fontSize: 16)),
-                          Text('${a.serviceName} • ${money(a.priceMillimes)}',
+                          Text(
+                              '${a.displayServiceName} • ${money(a.priceMillimes)}',
                               style: muted),
                         ])),
                     pill(statusLabel(l, a.status), statusColor(a.status)),

@@ -157,7 +157,11 @@ class AppLocalizationsFr extends AppLocalizations {
   }
 
   @override
-  String get selectService => 'Choisir le service';
+  String get selectService => 'Choisir un ou deux services';
+
+  @override
+  String get serviceSelectionLimit =>
+      'Choisissez jusqu’à deux services, pour un total de 60 minutes maximum.';
 
   @override
   String get bookAppointment => 'Réserver un rendez-vous';
@@ -201,6 +205,31 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get noUpcoming => 'Aucun rendez-vous à venir.';
+
+  @override
+  String queueAhead(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count personnes sont arrivées avant vous',
+      one: '1 personne est arrivée avant vous',
+      zero: 'Personne n’est arrivé avant vous',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String appointmentTimeRemaining(int hours, int minutes) {
+    return 'Temps avant le rendez-vous : $hours h $minutes min';
+  }
+
+  @override
+  String get appointmentStarting =>
+      'Votre rendez-vous devrait commencer maintenant.';
+
+  @override
+  String get queueUnavailable =>
+      'La position dans la file est indisponible pour le moment.';
 
   @override
   String get noHistory => 'Aucun historique pour le moment.';

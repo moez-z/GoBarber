@@ -166,7 +166,10 @@ class MemoryCatalogRepository implements CatalogRepository {
       required int minutes,
       required int priceMillimes,
       String? shopId}) async {
-    if (name.trim().isEmpty || minutes <= 0 || minutes > 60 || priceMillimes < 0) {
+    if (name.trim().isEmpty ||
+        minutes <= 0 ||
+        minutes > 60 ||
+        priceMillimes < 0) {
       throw const AppException(ErrorCode.invalidInput);
     }
     final s = Service(
@@ -247,14 +250,29 @@ class MemoryAppointmentRepository implements AppointmentRepository {
       if (appointment.barberId != barber.id ||
           appointment.status.releasesSlot ||
           appointment.start.isBefore(startOfDay) ||
-          !appointment.start.isBefore(endOfDay)) continue;
+          !appointment.start.isBefore(endOfDay)) {
+        continue;
+      }
       starts.add(appointment.start);
-      if (appointment.minutes > 30) {
-        starts.add(appointment.start.add(const Duration(minutes: 30)));
+      for (var offset = 30; offset < appointment.minutes; offset += 30) {
+        starts.add(appointment.start.add(Duration(minutes: offset)));
       }
     }
     return starts;
   }
+
+  @override
+  Stream<int> checkedInAhead(Appointment appointment) => Stream.value(
+        _db.appointments
+            .where((candidate) =>
+                candidate.barberId == appointment.barberId &&
+                candidate.status == Status.checkedIn &&
+                candidate.start.year == appointment.start.year &&
+                candidate.start.month == appointment.start.month &&
+                candidate.start.day == appointment.start.day &&
+                candidate.start.isBefore(appointment.start))
+            .length,
+      );
 
   @override
   Future<void> setStatus(String id, Status status) async {

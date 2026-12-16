@@ -101,6 +101,9 @@ class UnavailableAppointmentRepository implements AppointmentRepository {
           Barber barber, DateTime day) async =>
       _unavailable();
   @override
+  Stream<int> checkedInAhead(Appointment appointment) =>
+      Stream.error(const AppException(ErrorCode.unavailable));
+  @override
   Future<void> setStatus(String id, Status status) async => _unavailable();
 }
 

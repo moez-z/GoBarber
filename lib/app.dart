@@ -1,4 +1,10 @@
+import 'dart:async';
+
+import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/foundation.dart';
 import 'package:provider/provider.dart';
 import 'package:gobarber/core/config/app_config.dart';
 import 'package:gobarber/core/l10n_ext.dart';
@@ -134,8 +140,103 @@ class GoBarberApp extends StatelessWidget {
           ChangeNotifierProvider(
               create: (_) => InvitationProvider(deps.invitations)),
         ],
-        child: _AppView(useGoogleFonts: useGoogleFonts),
+        child: _PushTokenRegistration(
+            child: _AppView(useGoogleFonts: useGoogleFonts)),
       );
+}
+
+final _rootScaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>();
+
+class _PushTokenRegistration extends StatefulWidget {
+  const _PushTokenRegistration({required this.child});
+  final Widget child;
+
+  @override
+  State<_PushTokenRegistration> createState() => _PushTokenRegistrationState();
+}
+
+class _PushTokenRegistrationState extends State<_PushTokenRegistration> {
+  String? _activeUid;
+  StreamSubscription<String>? _tokenSubscription;
+  StreamSubscription<RemoteMessage>? _messageSubscription;
+
+  @override
+  Widget build(BuildContext context) {
+    final user = context.watch<AuthProvider>().user;
+    final uid = user != null && user.role == Role.customer && !user.isDemo
+        ? user.id
+        : null;
+    if (uid != _activeUid) {
+      _activeUid = uid;
+      WidgetsBinding.instance.addPostFrameCallback((_) => _register(uid));
+    }
+    return widget.child;
+  }
+
+  Future<void> _register(String? uid) async {
+    await _tokenSubscription?.cancel();
+    await _messageSubscription?.cancel();
+    _tokenSubscription = null;
+    _messageSubscription = null;
+    if (uid == null || !mounted || Firebase.apps.isEmpty) return;
+    if (kIsWeb && AppConfig.firebaseWebVapidKey.isEmpty) {
+      debugPrint(
+          'Push notifications disabled on web: configure FIREBASE_WEB_VAPID_KEY.');
+      return;
+    }
+
+    try {
+      final messaging = FirebaseMessaging.instance;
+      final permission = await messaging.requestPermission();
+      if (permission.authorizationStatus == AuthorizationStatus.denied) {
+        debugPrint('Push notification permission was denied.');
+        return;
+      }
+      _tokenSubscription = messaging.onRegistered.listen((fid) {
+        unawaited(_saveToken(uid, fid).catchError((Object error) {
+          debugPrint('Could not update push token: $error');
+        }));
+      });
+      _messageSubscription = FirebaseMessaging.onMessage.listen((message) {
+        final body = message.notification?.body;
+        if (body != null) {
+          _rootScaffoldMessengerKey.currentState
+              ?.showSnackBar(SnackBar(content: Text(body)));
+        }
+      });
+      await messaging.register(
+          vapidKey: kIsWeb ? AppConfig.firebaseWebVapidKey : null);
+    } catch (error) {
+      debugPrint('Push notification setup failed: $error');
+    }
+  }
+
+  Future<void> _saveToken(String uid, String token) async {
+    final platform = kIsWeb
+        ? 'web'
+        : switch (defaultTargetPlatform) {
+            TargetPlatform.android => 'android',
+            TargetPlatform.iOS => 'ios',
+            _ => 'web',
+          };
+    await FirebaseFirestore.instance
+        .collection('users')
+        .doc(uid)
+        .collection('notificationTokens')
+        .doc(token)
+        .set({
+      'token': token,
+      'platform': platform,
+      'updatedAt': FieldValue.serverTimestamp(),
+    });
+  }
+
+  @override
+  void dispose() {
+    _tokenSubscription?.cancel();
+    _messageSubscription?.cancel();
+    super.dispose();
+  }
 }
 
 class _AppView extends StatelessWidget {
@@ -151,6 +252,7 @@ class _AppView extends StatelessWidget {
     return MaterialApp(
       title: 'GoBarber',
       debugShowCheckedModeBanner: false,
+      scaffoldMessengerKey: _rootScaffoldMessengerKey,
       theme: appTheme(lang, googleFonts: useGoogleFonts),
       locale: chosen,
       supportedLocales: AppLocalizations.supportedLocales,

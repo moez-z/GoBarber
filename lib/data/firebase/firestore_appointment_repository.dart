@@ -106,6 +106,12 @@ class FirestoreAppointmentRepository implements AppointmentRepository {
       status: status,
       shopId: d['shopId'] as String,
       employeeId: d['employeeId'] is String ? d['employeeId'] as String : '',
+      serviceIds: d['serviceIds'] is List
+          ? (d['serviceIds'] as List).whereType<String>().toList()
+          : null,
+      serviceNames: d['serviceNames'] is List
+          ? (d['serviceNames'] as List).whereType<String>().toList()
+          : null,
     );
   }
 
@@ -139,6 +145,8 @@ class FirestoreAppointmentRepository implements AppointmentRepository {
             'barberName': draft.barberName,
             'serviceId': draft.serviceId,
             'serviceName': draft.serviceName,
+            'serviceIds': draft.serviceIds,
+            'serviceNames': draft.serviceNames,
             'start': Timestamp.fromDate(draft.start),
             'minutes': draft.minutes,
             'priceMillimes': draft.priceMillimes,
@@ -185,6 +193,21 @@ class FirestoreAppointmentRepository implements AppointmentRepository {
         ];
       });
 
+  @override
+  Stream<int> checkedInAhead(Appointment appointment) {
+    final dayStart = DateTime(
+        appointment.start.year, appointment.start.month, appointment.start.day);
+    return _db
+        .collection('shops')
+        .doc(appointment.shopId)
+        .collection('barberQueue')
+        .where('barberId', isEqualTo: appointment.barberId)
+        .where('start', isGreaterThanOrEqualTo: Timestamp.fromDate(dayStart))
+        .where('start', isLessThan: Timestamp.fromDate(appointment.start))
+        .snapshots()
+        .map((snapshot) => snapshot.size);
+  }
+
   DocumentReference<Map<String, dynamic>> _slotRef(
           String shopId, String barberId, DateTime start) =>
       _db
@@ -196,8 +219,8 @@ class FirestoreAppointmentRepository implements AppointmentRepository {
           .doc('${start.millisecondsSinceEpoch ~/ 1000}');
 
   List<DateTime> _slotTimes(DateTime start, int minutes) => [
-        start,
-        if (minutes > 30) start.add(const Duration(minutes: 30)),
+        for (var offset = 0; offset < minutes; offset += 30)
+          start.add(Duration(minutes: offset)),
       ];
 
   @override

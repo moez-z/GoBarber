@@ -60,6 +60,20 @@ void main() {
       await appts.setStatus(a.id, Status.cancelled);
       await appts.book(draft(future()));
     });
+
+    test(
+        'checked-in queue counts only earlier appointments for the same barber',
+        () async {
+      final earlier = await appts.book(draft(future()));
+      final target =
+          await appts.book(draft(future().add(const Duration(hours: 2))));
+      await appts.book(draft(future(), barberId: 'b2'));
+      await appts.setStatus(earlier.id, Status.checkedIn);
+
+      expect(await appts.checkedInAhead(target).first, 1);
+      await appts.setStatus(earlier.id, Status.completed);
+      expect(await appts.checkedInAhead(target).first, 0);
+    });
   });
 
   group('catalog', () {

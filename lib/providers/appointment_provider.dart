@@ -76,6 +76,18 @@ class AppointmentProvider extends ChangeNotifier {
       .toList()
     ..sort((a, b) => a.start.compareTo(b.start));
 
+  List<Appointment> forShopDay(DateTime d) => _items
+      .where((a) =>
+          a.start.year == d.year &&
+          a.start.month == d.month &&
+          a.start.day == d.day)
+      .toList()
+    ..sort((a, b) {
+      final byBarber =
+          a.barberName.toLowerCase().compareTo(b.barberName.toLowerCase());
+      return byBarber != 0 ? byBarber : a.start.compareTo(b.start);
+    });
+
   List<DateTime> slots(Barber b, DateTime day, int minutes) => freeSlots(
       barber: b,
       day: day,
@@ -112,27 +124,39 @@ class AppointmentProvider extends ChangeNotifier {
   DateTime? nextSlot(Barber b, int minutes) => nextFreeSlot(
       barber: b, minutes: minutes, existing: _items, now: DateTime.now());
 
+  Stream<int> checkedInAhead(Appointment appointment) =>
+      _repo.checkedInAhead(appointment);
+
   /// Throws AppException(slotTaken) if the slot was taken meanwhile.
   Future<void> book({
     required AppUser customer,
     required Barber barber,
-    required Service service,
+    required List<Service> services,
     required DateTime start,
   }) async {
+    if (services.isEmpty) {
+      throw const AppException(ErrorCode.invalidInput);
+    }
+    final minutes =
+        services.fold<int>(0, (total, service) => total + service.minutes);
+    final price = services.fold<int>(
+        0, (total, service) => total + service.priceMillimes);
     await _repo.book(Appointment(
         id: '',
         customerId: customer.id,
         customerName: customer.name,
         barberId: barber.id,
         barberName: barber.name,
-        serviceId: service.id,
-        serviceName: service.name,
+        serviceId: services.first.id,
+        serviceName: services.first.name,
         start: start,
-        minutes: service.minutes,
-        priceMillimes: service.priceMillimes,
+        minutes: minutes,
+        priceMillimes: price,
         status: Status.pending,
         shopId: barber.shopId,
-        employeeId: barber.userId));
+        employeeId: barber.userId,
+        serviceIds: services.map((service) => service.id).toList(),
+        serviceNames: services.map((service) => service.name).toList()));
     await load(customer);
   }
 

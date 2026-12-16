@@ -157,7 +157,11 @@ class AppLocalizationsAr extends AppLocalizations {
   }
 
   @override
-  String get selectService => 'اختار الخدمة';
+  String get selectService => 'اختار خدمة واحدة ولا زوز';
+
+  @override
+  String get serviceSelectionLimit =>
+      'تنجم تختار حتى زوز خدمات، بمجموع أقصاه 60 دقيقة.';
 
   @override
   String get bookAppointment => 'احجز موعد';
@@ -201,6 +205,30 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get noUpcoming => 'ما عندك حتى موعد جاي.';
+
+  @override
+  String queueAhead(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count حرفاء وصلوا قبلك',
+      two: 'زوز حرفاء وصلوا قبلك',
+      one: 'حريف واحد وصل قبلك',
+      zero: 'ما فما حتى حريف وصل قبلك',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String appointmentTimeRemaining(int hours, int minutes) {
+    return 'الوقت قبل الموعد: $hours س و $minutes د';
+  }
+
+  @override
+  String get appointmentStarting => 'موعدك مفروض يبدأ توّة.';
+
+  @override
+  String get queueUnavailable => 'ما نجموش نجيبو ترتيبك في الصف توّة.';
 
   @override
   String get noHistory => 'ما عندك حتى موعد قبل.';

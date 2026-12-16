@@ -26,5 +26,7 @@ class AppConfig {
   /// firebase_options.dart. Override with --dart-define=FIREBASE_PROJECT_ID=... if needed.
   static const firebaseProjectId = String.fromEnvironment('FIREBASE_PROJECT_ID',
       defaultValue: 'barbershop-7b59b');
+  static const firebaseWebVapidKey =
+      String.fromEnvironment('FIREBASE_WEB_VAPID_KEY');
   static bool get firebaseConfigured => firebaseProjectId.isNotEmpty;
 }

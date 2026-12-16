@@ -20,7 +20,11 @@ class Appointment {
     this.status = Status.confirmed,
     this.shopId = '',
     this.employeeId = '',
-  });
+    List<String>? serviceIds,
+    List<String>? serviceNames,
+  })  : serviceIds = serviceIds ?? (serviceId.isEmpty ? const [] : [serviceId]),
+        serviceNames =
+            serviceNames ?? (serviceName.isEmpty ? const [] : [serviceName]);
   final String id,
       customerId,
       customerName,
@@ -31,9 +35,13 @@ class Appointment {
 
   /// Tenant id and assigned employee id used by Firestore rules. Empty only for legacy demo data.
   final String shopId, employeeId;
+  final List<String> serviceIds, serviceNames;
   final DateTime start;
   final int minutes, priceMillimes;
   Status status;
+
+  String get displayServiceName =>
+      serviceNames.isEmpty ? serviceName : serviceNames.join(' + ');
 
   DateTime get end => start.add(Duration(minutes: minutes));
 
@@ -51,5 +59,7 @@ class Appointment {
         status: status,
         shopId: shopId,
         employeeId: employeeId,
+        serviceIds: serviceIds,
+        serviceNames: serviceNames,
       );
 }

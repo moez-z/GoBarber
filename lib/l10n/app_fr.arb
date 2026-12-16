@@ -77,7 +77,8 @@
       }
     }
   },
-  "selectService": "Choisir le service",
+  "selectService": "Choisir un ou deux services",
+  "serviceSelectionLimit": "Choisissez jusqu’à deux services, pour un total de 60 minutes maximum.",
   "bookAppointment": "Réserver un rendez-vous",
   "chooseDate": "Choisir la date",
   "availableTime": "Heures disponibles",
@@ -130,6 +131,27 @@
     }
   },
   "noUpcoming": "Aucun rendez-vous à venir.",
+  "queueAhead": "{count, plural, =0{Personne n’est arrivé avant vous} =1{1 personne est arrivée avant vous} other{{count} personnes sont arrivées avant vous}}",
+  "@queueAhead": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "appointmentTimeRemaining": "Temps avant le rendez-vous : {hours} h {minutes} min",
+  "@appointmentTimeRemaining": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "appointmentStarting": "Votre rendez-vous devrait commencer maintenant.",
+  "queueUnavailable": "La position dans la file est indisponible pour le moment.",
   "noHistory": "Aucun historique pour le moment.",
   "confirmedSession": "Rendez-vous confirmé",
   "sessionDetails": "{service} • {minutes} min • {price} (à régler sur place)",

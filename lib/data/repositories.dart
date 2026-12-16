@@ -84,6 +84,9 @@ abstract class AppointmentRepository {
 
   /// Public, customer-safe occupancy markers for one barber and calendar day.
   Future<List<DateTime>> reservedSlotStarts(Barber barber, DateTime day);
+
+  /// Count of customers who have checked in before this appointment's start.
+  Stream<int> checkedInAhead(Appointment appointment);
   Future<void> setStatus(String id, Status status);
 }
 

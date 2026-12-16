@@ -77,7 +77,8 @@
       }
     }
   },
-  "selectService": "اختار الخدمة",
+  "selectService": "اختار خدمة واحدة ولا زوز",
+  "serviceSelectionLimit": "تنجم تختار حتى زوز خدمات، بمجموع أقصاه 60 دقيقة.",
   "bookAppointment": "احجز موعد",
   "chooseDate": "اختار النهار",
   "availableTime": "الأوقات الفارغة",
@@ -130,6 +131,27 @@
     }
   },
   "noUpcoming": "ما عندك حتى موعد جاي.",
+  "queueAhead": "{count, plural, =0{ما فما حتى حريف وصل قبلك} =1{حريف واحد وصل قبلك} =2{زوز حرفاء وصلوا قبلك} other{{count} حرفاء وصلوا قبلك}}",
+  "@queueAhead": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "appointmentTimeRemaining": "الوقت قبل الموعد: {hours} س و {minutes} د",
+  "@appointmentTimeRemaining": {
+    "placeholders": {
+      "hours": {
+        "type": "int"
+      },
+      "minutes": {
+        "type": "int"
+      }
+    }
+  },
+  "appointmentStarting": "موعدك مفروض يبدأ توّة.",
+  "queueUnavailable": "ما نجموش نجيبو ترتيبك في الصف توّة.",
   "noHistory": "ما عندك حتى موعد قبل.",
   "confirmedSession": "موعد مؤكّد",
   "sessionDetails": "{service} • {minutes} دق • {price} (الدفع في الصالون)",

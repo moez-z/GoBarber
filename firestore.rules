@@ -108,10 +108,55 @@ service cloud.firestore {
           || bookingLockMatches(appointmentId, a.shopId, a.barberId, epochSeconds(a.start) + 1800));
     }
 
+    function validLegacyService(a) {
+      let svc = get(/databases/$(database)/documents/shops/$(a.shopId)/services/$(a.serviceId)).data;
+      return svc.active == true
+        && svc.minutes == a.minutes
+        && svc.priceMillimes == a.priceMillimes
+        && svc.name == a.serviceName;
+    }
+
+    function validSingleServiceSelection(a) {
+      let svc = get(/databases/$(database)/documents/shops/$(a.shopId)/services/$(a.serviceIds[0])).data;
+      return a.serviceIds is list
+        && a.serviceNames is list
+        && a.serviceIds.size() == 1
+        && a.serviceNames.size() == 1
+        && a.serviceId == a.serviceIds[0]
+        && a.serviceName == a.serviceNames[0]
+        && svc.active == true
+        && svc.minutes == a.minutes
+        && svc.priceMillimes == a.priceMillimes
+        && svc.name == a.serviceNames[0];
+    }
+
+    function validTwoServiceSelection(a) {
+      let first = get(/databases/$(database)/documents/shops/$(a.shopId)/services/$(a.serviceIds[0])).data;
+      let second = get(/databases/$(database)/documents/shops/$(a.shopId)/services/$(a.serviceIds[1])).data;
+      return a.serviceIds is list
+        && a.serviceNames is list
+        && a.serviceIds.size() == 2
+        && a.serviceNames.size() == 2
+        && a.serviceIds[0] != a.serviceIds[1]
+        && a.serviceId == a.serviceIds[0]
+        && a.serviceName == a.serviceNames[0]
+        && first.active == true
+        && second.active == true
+        && first.name == a.serviceNames[0]
+        && second.name == a.serviceNames[1]
+        && first.minutes + second.minutes == a.minutes
+        && first.priceMillimes + second.priceMillimes == a.priceMillimes;
+    }
+
+    function validServiceSelection(a) {
+      return (a.keys().hasAll(['serviceIds', 'serviceNames'])
+          && (validSingleServiceSelection(a) || validTwoServiceSelection(a)))
+        || (!a.keys().hasAny(['serviceIds', 'serviceNames']) && validLegacyService(a));
+    }
+
     function validCustomerBooking(appointmentId, a) {
       let shop = get(/databases/$(database)/documents/shops/$(a.shopId)).data;
       let barber = get(/databases/$(database)/documents/shops/$(a.shopId)/barbers/$(a.barberId)).data;
-      let svc = get(/databases/$(database)/documents/shops/$(a.shopId)/services/$(a.serviceId)).data;
       let customer = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
       // Rules read timestamps in UTC; shop hours are Tunisian time (UTC+1, no DST).
       let startMinute = ((a.start.hours() + 1) % 24) * 60 + a.start.minutes();
@@ -124,10 +169,7 @@ service cloud.firestore {
         && barber.active == true
         && barber.employeeId == a.employeeId
         && (a.employeeId == ownerId || activeBarberMember(a.shopId, a.employeeId))
-        && svc.active == true
-        && svc.minutes == a.minutes
-        && svc.priceMillimes == a.priceMillimes
-        && svc.name == a.serviceName
+        && validServiceSelection(a)
         && barber.name == a.barberName
         && a.status == 'pending'
         && a.usesSlotLocks == true
@@ -344,6 +386,18 @@ service cloud.firestore {
         && employeeSpokeOk(uid, request.resource.data.shopId);
 
       allow delete: if false;
+
+      match /notificationTokens/{tokenId} {
+        allow read: if isSelf(uid);
+        allow create, update: if isSelf(uid)
+          && request.resource.data.keys().hasOnly(['token', 'platform', 'updatedAt'])
+          && request.resource.data.keys().hasAll(['token', 'platform', 'updatedAt'])
+          && request.resource.data.token == tokenId
+          && validText(request.resource.data.token, 1, 4096)
+          && request.resource.data.platform in ['android', 'ios', 'web']
+          && request.resource.data.updatedAt == request.time;
+        allow delete: if isSelf(uid);
+      }
     }
 
     // ------------------------------------------------------- ownerApplications/{uid}
@@ -537,6 +591,13 @@ service cloud.firestore {
         allow update: if false;
       }
 
+      // These records contain only a barber and start time for checked-in customers.
+      // They allow customers to estimate a queue without reading appointment documents.
+      match /barberQueue/{appointmentId} {
+        allow get, list: if get(/databases/$(database)/documents/shops/$(shopId)).data.status == 'active';
+        allow create, update, delete: if false;
+      }
+
       // Explicit employee memberships. Privacy: an employee reads ONLY their own record
       // (also when suspended, so they can see their status), never a colleague's. The shop's
       // verified owner reads the whole roster; administrators read across shops.
@@ -620,7 +681,7 @@ service cloud.firestore {
       allow create: if request.resource.data.keys().hasOnly(
             ['shopId', 'barberId', 'employeeId', 'customerId', 'customerName', 'barberName',
              'serviceId', 'serviceName', 'start', 'minutes', 'priceMillimes', 'status',
-             'usesSlotLocks', 'createdAt'])
+             'usesSlotLocks', 'createdAt', 'serviceIds', 'serviceNames'])
         && request.resource.data.keys().hasAll(
             ['shopId', 'barberId', 'employeeId', 'customerId', 'customerName', 'barberName',
              'serviceId', 'serviceName', 'start', 'minutes', 'priceMillimes', 'status',

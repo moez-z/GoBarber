@@ -25,7 +25,7 @@ class BookScreen extends StatefulWidget {
 }
 
 class _BookState extends State<BookScreen> {
-  Service? svc;
+  final Set<String> selectedServiceIds = {};
   late DateTime day;
   DateTime? slot;
   bool saving = false;
@@ -33,21 +33,30 @@ class _BookState extends State<BookScreen> {
   ErrorCode? availabilityError;
   List<DateTime> free = const [];
 
+  List<Service> get selectedServices => context
+      .read<CatalogProvider>()
+      .services
+      .where((service) => selectedServiceIds.contains(service.id))
+      .toList();
+
   @override
   void initState() {
     super.initState();
     final n = DateTime.now();
     day = DateTime(n.year, n.month, n.day);
-    svc = widget.initial;
+    if (widget.initial != null) {
+      selectedServiceIds.add(widget.initial!.id);
+    }
     WidgetsBinding.instance.addPostFrameCallback((_) => _loadAvailability());
   }
 
   Future<void> _loadAvailability() async {
-    final service = svc;
-    if (service == null) {
+    if (selectedServices.isEmpty) {
       if (mounted) setState(() => loadingAvailability = false);
       return;
     }
+    final minutes = selectedServices.fold<int>(
+        0, (total, service) => total + service.minutes);
     setState(() {
       loadingAvailability = true;
       availabilityError = null;
@@ -55,7 +64,7 @@ class _BookState extends State<BookScreen> {
     try {
       final times = await context
           .read<AppointmentProvider>()
-          .slotsForBooking(widget.barber, day, service.minutes);
+          .slotsForBooking(widget.barber, day, minutes);
       if (mounted) setState(() => free = times);
     } on AppException catch (e) {
       if (mounted) setState(() => availabilityError = e.code);
@@ -84,15 +93,15 @@ class _BookState extends State<BookScreen> {
     final l = context.l10n;
     final m = ScaffoldMessenger.of(context);
     final nav = Navigator.of(context);
-    final b = widget.barber, s = svc!, at = slot!;
+    final b = widget.barber, services = selectedServices, at = slot!;
     final me = context.read<AuthProvider>().user!;
     setState(() => saving = true);
     try {
       await context
           .read<AppointmentProvider>()
-          .book(customer: me, barber: b, service: s, start: at);
-      m.showSnackBar(
-          SnackBar(content: Text(l.bookingRequested(whenLabel(l, at), b.name))));
+          .book(customer: me, barber: b, services: services, start: at);
+      m.showSnackBar(SnackBar(
+          content: Text(l.bookingRequested(whenLabel(l, at), b.name))));
       nav.pop();
     } on AppException catch (e) {
       m.showSnackBar(SnackBar(content: Text(errorText(l, e.code))));
@@ -116,12 +125,13 @@ class _BookState extends State<BookScreen> {
     final b = widget.barber;
     final bookingEnabled =
         AppConfig.useMockData || AppConfig.firestoreBookingEnabled;
-    // Booking reserves at most two 30-minute slots.
-    final shopServices = cat
-        .servicesForShop(b.shopId)
-        .where((v) => v.minutes <= 60)
-        .toList();
-    svc ??= shopServices.isEmpty ? null : shopServices.first;
+    final shopServices = cat.servicesForShop(b.shopId).toList();
+    final selected =
+        shopServices.where((v) => selectedServiceIds.contains(v.id)).toList();
+    final totalPrice = selected.fold<int>(
+        0, (total, service) => total + service.priceMillimes);
+    final totalMinutes =
+        selected.fold<int>(0, (total, service) => total + service.minutes);
     final n = DateTime.now();
     return Scaffold(
       appBar: AppBar(title: Text(b.name)),
@@ -148,14 +158,28 @@ class _BookState extends State<BookScreen> {
                             color: C.amberHi, fontWeight: FontWeight.w700)),
                     const SizedBox(width: 10),
                     Icon(
-                        svc?.id == v.id
+                        selectedServiceIds.contains(v.id)
                             ? Icons.check_circle
                             : Icons.circle_outlined,
-                        color: svc?.id == v.id ? C.amber : C.muted),
+                        color: selectedServiceIds.contains(v.id)
+                            ? C.amber
+                            : C.muted),
                   ]),
-                  border: svc?.id == v.id ? C.amber : null, onTap: () {
+                  border: selectedServiceIds.contains(v.id) ? C.amber : null,
+                  onTap: () {
+                if (!selectedServiceIds.contains(v.id) &&
+                    (selectedServiceIds.length >= 2 ||
+                        totalMinutes + v.minutes > 60)) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text(l.serviceSelectionLimit)));
+                  return;
+                }
                 setState(() {
-                  svc = v;
+                  if (selectedServiceIds.contains(v.id)) {
+                    selectedServiceIds.remove(v.id);
+                  } else {
+                    selectedServiceIds.add(v.id);
+                  }
                   slot = null;
                 });
                 _loadAvailability();
@@ -231,15 +255,15 @@ class _BookState extends State<BookScreen> {
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: ElevatedButton(
-            onPressed: !bookingEnabled || slot == null || svc == null || saving
-                ? null
-                : confirm,
-            child: Text(slot == null || svc == null
+            onPressed:
+                !bookingEnabled || slot == null || selected.isEmpty || saving
+                    ? null
+                    : confirm,
+            child: Text(slot == null || selected.isEmpty
                 ? l.pickATime
                 : !bookingEnabled
                     ? l.bookingUnavailable
-                    : l.confirmBooking(
-                        formatTnd(svc!.priceMillimes, l.localeName),
+                    : l.confirmBooking(formatTnd(totalPrice, l.localeName),
                         whenLabel(l, slot!))),
           ),
         ),

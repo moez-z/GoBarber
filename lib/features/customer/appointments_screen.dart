@@ -7,6 +7,7 @@ import 'package:gobarber/core/l10n_ext.dart';
 import 'package:gobarber/core/theme/app_theme.dart';
 import 'package:gobarber/core/widgets/ui.dart';
 import 'package:gobarber/features/customer/book_screen.dart';
+import 'package:gobarber/features/customer/appointment_tracking_panel.dart';
 import 'package:gobarber/models/appointment.dart';
 import 'package:gobarber/providers/appointment_provider.dart';
 import 'package:gobarber/providers/auth_provider.dart';
@@ -60,37 +61,45 @@ class AppointmentsScreen extends StatelessWidget {
                     physics: const AlwaysScrollableScrollPhysics(),
                     padding: const EdgeInsets.all(16),
                     children: [
-              if (up.isEmpty) Center(child: Text(l.noUpcoming, style: muted)),
-              for (final a in up)
-                box(
-                    Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          if (a.status == Status.pending)
-                            pill(statusLabel(l, a.status), C.muted)
-                          else
-                            pill(l.confirmedSession, C.amber),
-                          const SizedBox(height: 8),
-                          Text(whenLabel(l, a.start),
-                              style: const TextStyle(
-                                  fontSize: 20, fontWeight: FontWeight.w700)),
-                          const SizedBox(height: 4),
-                          Text(
-                              l.sessionDetails(a.serviceName, a.minutes,
-                                  formatTnd(a.priceMillimes, l.localeName)),
-                              style: muted),
-                          Text(l.withBarber(a.barberName), style: muted),
-                          const SizedBox(height: 12),
-                          OutlinedButton(
-                              style: OutlinedButton.styleFrom(
-                                  foregroundColor: C.err,
-                                  side: const BorderSide(color: C.err)),
-                              onPressed: () =>
-                                  ap.setStatus(a, Status.cancelled),
-                              child: Text(l.cancelAppointment)),
-                        ]),
-                    border: C.amber.withValues(alpha: .4)),
-            ])),
+                      if (up.isEmpty)
+                        Center(child: Text(l.noUpcoming, style: muted)),
+                      for (final a in up)
+                        box(
+                            Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  if (a.status == Status.pending)
+                                    pill(statusLabel(l, a.status), C.muted)
+                                  else
+                                    pill(l.confirmedSession, C.amber),
+                                  const SizedBox(height: 8),
+                                  Text(whenLabel(l, a.start),
+                                      style: const TextStyle(
+                                          fontSize: 20,
+                                          fontWeight: FontWeight.w700)),
+                                  const SizedBox(height: 4),
+                                  Text(
+                                      l.sessionDetails(
+                                          a.displayServiceName,
+                                          a.minutes,
+                                          formatTnd(
+                                              a.priceMillimes, l.localeName)),
+                                      style: muted),
+                                  Text(l.withBarber(a.barberName),
+                                      style: muted),
+                                  AppointmentTrackingPanel(
+                                      appointment: a, provider: ap),
+                                  const SizedBox(height: 12),
+                                  OutlinedButton(
+                                      style: OutlinedButton.styleFrom(
+                                          foregroundColor: C.err,
+                                          side: const BorderSide(color: C.err)),
+                                      onPressed: () =>
+                                          ap.setStatus(a, Status.cancelled),
+                                      child: Text(l.cancelAppointment)),
+                                ]),
+                            border: C.amber.withValues(alpha: .4)),
+                    ])),
             ListView(padding: const EdgeInsets.all(16), children: [
               if (past.isEmpty) Center(child: Text(l.noHistory, style: muted)),
               for (final a in past)
@@ -100,7 +109,7 @@ class AppointmentsScreen extends StatelessWidget {
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                         Text(
-                            '${a.serviceName} • ${formatTnd(a.priceMillimes, l.localeName)}',
+                            '${a.displayServiceName} • ${formatTnd(a.priceMillimes, l.localeName)}',
                             style:
                                 const TextStyle(fontWeight: FontWeight.w600)),
                         Text(

@@ -296,5 +296,8 @@ class _CountingAppointmentRepository implements AppointmentRepository {
       const [];
 
   @override
+  Stream<int> checkedInAhead(Appointment appointment) => Stream.value(0);
+
+  @override
   Future<void> setStatus(String id, Status status) async {}
 }

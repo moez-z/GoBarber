@@ -56,6 +56,7 @@ class OwnerShell extends StatefulWidget {
 
 class _OwnerState extends State<OwnerShell> {
   int i = 0;
+  DateTime agendaDay = DateTime.now();
   StreamSubscription<List<EmployeeInvitation>>? _acceptedBarbers;
   Future<void> _sync = Future.value();
 
@@ -102,7 +103,7 @@ class _OwnerState extends State<OwnerShell> {
     final l = context.l10n;
     final cat = context.read<CatalogProvider>();
     final shopId = context.read<AuthProvider>().user?.shopId;
-    if (i == 1) {
+    if (i == 2) {
       final v = await ask(context, l.newBarber,
           [l.fieldName, l.email, l.fieldSpecialty, l.fieldShop]);
       if (v == null) return;
@@ -136,6 +137,12 @@ class _OwnerState extends State<OwnerShell> {
     final currentUser = auth.user;
     String money(int v) => formatTnd(v, l.localeName);
     final live = ap.all.where((a) => !a.status.releasesSlot);
+    final agendaByBarber = <String, List<Appointment>>{};
+    for (final appointment in ap.forShopDay(agendaDay)) {
+      agendaByBarber
+          .putIfAbsent(appointment.barberName, () => [])
+          .add(appointment);
+    }
     final requests = ap.all
         .where((a) =>
             a.status == Status.pending && a.start.isAfter(DateTime.now()))
@@ -146,6 +153,60 @@ class _OwnerState extends State<OwnerShell> {
         .fold<int>(0, (a, x) => a + x.priceMillimes);
     final recent =
         (ap.all.toList()..sort((a, b) => b.start.compareTo(a.start))).take(20);
+    Widget agendaEntry(Appointment a) => box(
+          Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+            Row(children: [
+              SizedBox(
+                  width: 58,
+                  child: Text(hm(a.start),
+                      style: const TextStyle(
+                          fontWeight: FontWeight.w600, color: C.amberHi))),
+              Expanded(
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                    Text(a.customerName,
+                        style: const TextStyle(fontWeight: FontWeight.w600)),
+                    Text('${a.displayServiceName} • ${money(a.priceMillimes)}',
+                        style: muted),
+                    Text('${hm(a.start)} — ${hm(a.end)}', style: muted),
+                  ])),
+            ]),
+            const SizedBox(height: 8),
+            Row(children: [
+              pill(statusLabel(l, a.status), statusColor(a.status)),
+              const Spacer(),
+              if (a.status == Status.pending) ...[
+                OutlinedButton(
+                    style: OutlinedButton.styleFrom(
+                        foregroundColor: C.err,
+                        side: const BorderSide(color: C.err)),
+                    onPressed: () =>
+                        run(() => ap.setStatus(a, Status.rejected)),
+                    child: Text(l.rejectBooking)),
+                const SizedBox(width: 8),
+                ElevatedButton(
+                    onPressed: () =>
+                        run(() => ap.setStatus(a, Status.confirmed)),
+                    child: Text(l.acceptBooking)),
+              ] else if (a.status == Status.confirmed ||
+                  a.status == Status.checkedIn)
+                PopupMenuButton<Status>(
+                  onSelected: (status) => run(() => ap.setStatus(a, status)),
+                  itemBuilder: (_) => [
+                    if (a.status == Status.confirmed)
+                      PopupMenuItem(
+                          value: Status.checkedIn, child: Text(l.checkIn)),
+                    PopupMenuItem(
+                        value: Status.completed, child: Text(l.complete)),
+                    PopupMenuItem(
+                        value: Status.cancelled, child: Text(l.cancel)),
+                  ],
+                ),
+            ]),
+          ]),
+          p: const EdgeInsets.all(12),
+        );
     final pages = [
       RefreshIndicator(
           onRefresh: () async {
@@ -155,74 +216,139 @@ class _OwnerState extends State<OwnerShell> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(16),
               children: [
-        Row(children: [
-          stat(l.statBarbers, '${cat.barbers.length}'),
-          const SizedBox(width: 8),
-          stat(l.statBookings, '${live.length}'),
-        ]),
-        Row(children: [
-          stat(l.statCustomers,
-              '${ap.all.map((a) => a.customerId).toSet().length}'),
-          const SizedBox(width: 8),
-          stat(l.statRevenue, money(revenue)),
-        ]),
-        if (requests.isNotEmpty) ...[
-          Text(l.bookingRequests(requests.length),
-              style:
-                  const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 8),
-          for (final a in requests)
-            box(
-                Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text('${a.customerName} → ${a.barberName}',
-                          style: const TextStyle(fontWeight: FontWeight.w600)),
-                      Text(
-                          '${a.serviceName} • ${fmtDate('d MMM', a.start, l.localeName)}, ${hm(a.start)}',
-                          style: muted),
-                      const SizedBox(height: 10),
+                Row(children: [
+                  stat(l.statBarbers, '${cat.barbers.length}'),
+                  const SizedBox(width: 8),
+                  stat(l.statBookings, '${live.length}'),
+                ]),
+                Row(children: [
+                  stat(l.statCustomers,
+                      '${ap.all.map((a) => a.customerId).toSet().length}'),
+                  const SizedBox(width: 8),
+                  stat(l.statRevenue, money(revenue)),
+                ]),
+                if (requests.isNotEmpty) ...[
+                  Text(l.bookingRequests(requests.length),
+                      style: const TextStyle(
+                          fontSize: 18, fontWeight: FontWeight.w700)),
+                  const SizedBox(height: 8),
+                  for (final a in requests)
+                    box(
+                        Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text('${a.customerName} → ${a.barberName}',
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w600)),
+                              Text(
+                                  '${a.displayServiceName} • ${fmtDate('d MMM', a.start, l.localeName)}, ${hm(a.start)}',
+                                  style: muted),
+                              const SizedBox(height: 10),
+                              Row(children: [
+                                Expanded(
+                                    child: OutlinedButton(
+                                        style: OutlinedButton.styleFrom(
+                                            foregroundColor: C.err,
+                                            side:
+                                                const BorderSide(color: C.err)),
+                                        onPressed: () => run(() =>
+                                            ap.setStatus(a, Status.rejected)),
+                                        child: Text(l.rejectBooking))),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                    child: ElevatedButton(
+                                        onPressed: () => run(() =>
+                                            ap.setStatus(a, Status.confirmed)),
+                                        child: Text(l.acceptBooking))),
+                              ]),
+                            ]),
+                        p: const EdgeInsets.all(12),
+                        border: C.amber),
+                  const SizedBox(height: 8),
+                ],
+                Text(l.latestAppointments,
+                    style: const TextStyle(
+                        fontSize: 18, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 8),
+                for (final a in recent)
+                  box(
                       Row(children: [
                         Expanded(
-                            child: OutlinedButton(
-                                style: OutlinedButton.styleFrom(
-                                    foregroundColor: C.err,
-                                    side: const BorderSide(color: C.err)),
-                                onPressed: () => run(
-                                    () => ap.setStatus(a, Status.rejected)),
-                                child: Text(l.rejectBooking))),
-                        const SizedBox(width: 8),
-                        Expanded(
-                            child: ElevatedButton(
-                                onPressed: () => run(
-                                    () => ap.setStatus(a, Status.confirmed)),
-                                child: Text(l.acceptBooking))),
+                            child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                              Text('${a.customerName} → ${a.barberName}',
+                                  style: const TextStyle(
+                                      fontWeight: FontWeight.w600)),
+                              Text(
+                                  '${a.displayServiceName} • ${fmtDate('d MMM', a.start, l.localeName)}, ${hm(a.start)}',
+                                  style: muted),
+                            ])),
+                        pill(statusLabel(l, a.status), statusColor(a.status)),
                       ]),
-                    ]),
-                p: const EdgeInsets.all(12),
-                border: C.amber),
-          const SizedBox(height: 8),
-        ],
-        Text(l.latestAppointments,
-            style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-        const SizedBox(height: 8),
-        for (final a in recent)
-          box(
-              Row(children: [
-                Expanded(
-                    child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                      Text('${a.customerName} → ${a.barberName}',
-                          style: const TextStyle(fontWeight: FontWeight.w600)),
-                      Text(
-                          '${a.serviceName} • ${fmtDate('d MMM', a.start, l.localeName)}, ${hm(a.start)}',
-                          style: muted),
-                    ])),
-                pill(statusLabel(l, a.status), statusColor(a.status)),
-              ]),
-              p: const EdgeInsets.all(12)),
-      ])),
+                      p: const EdgeInsets.all(12)),
+              ])),
+      RefreshIndicator(
+          onRefresh: () async {
+            if (currentUser != null) await ap.load(currentUser);
+          },
+          child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.all(16),
+              children: [
+                box(Row(children: [
+                  IconButton(
+                      icon: Icon(chevronBack(context)),
+                      onPressed: () => setState(() {
+                            agendaDay = DateTime(agendaDay.year,
+                                agendaDay.month, agendaDay.day - 1);
+                          })),
+                  Expanded(
+                      child: Text(
+                          fmtDate('EEEE d MMMM', agendaDay, l.localeName),
+                          textAlign: TextAlign.center,
+                          style: const TextStyle(
+                              fontSize: 18, fontWeight: FontWeight.w700))),
+                  IconButton(
+                      icon: Icon(chevronForward(context)),
+                      onPressed: () => setState(() {
+                            agendaDay = DateTime(agendaDay.year,
+                                agendaDay.month, agendaDay.day + 1);
+                          })),
+                ])),
+                Text(l.timeline,
+                    style: const TextStyle(
+                        fontSize: 18, fontWeight: FontWeight.w700)),
+                const SizedBox(height: 8),
+                if (ap.error != null)
+                  box(Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(errorText(l, ap.error!)),
+                        TextButton(
+                            onPressed: currentUser == null
+                                ? null
+                                : () => run(() => ap.load(currentUser)),
+                            child: Text(l.retry)),
+                      ]))
+                else if (!ap.loaded)
+                  const LinearProgressIndicator()
+                else if (agendaByBarber.isEmpty)
+                  Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Center(
+                          child: Text(l.noAppointmentsDay, style: muted)))
+                else
+                  for (final group in agendaByBarber.entries) ...[
+                    Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 8),
+                        child: Text(group.key,
+                            style: const TextStyle(
+                                fontSize: 17, fontWeight: FontWeight.w700))),
+                    for (final appointment in group.value)
+                      agendaEntry(appointment),
+                  ],
+              ])),
       ListView(padding: const EdgeInsets.all(16), children: [
         for (final b in cat.barbers)
           box(Row(children: [
@@ -278,7 +404,7 @@ class _OwnerState extends State<OwnerShell> {
                           builder: (_) => const EmployeeInvitationsScreen()))),
           ]),
       body: pages[i],
-      floatingActionButton: i == 0
+      floatingActionButton: i < 2
           ? null
           : FloatingActionButton(
               backgroundColor: C.amber,
@@ -291,6 +417,9 @@ class _OwnerState extends State<OwnerShell> {
         destinations: [
           NavigationDestination(
               icon: const Icon(Icons.dashboard_outlined), label: l.navOverview),
+          NavigationDestination(
+              icon: const Icon(Icons.calendar_month_outlined),
+              label: l.timeline),
           NavigationDestination(
               icon: const Icon(Icons.content_cut), label: l.navBarbers),
           NavigationDestination(

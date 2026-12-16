@@ -377,8 +377,14 @@ abstract class AppLocalizations {
   /// No description provided for @selectService.
   ///
   /// In fr, this message translates to:
-  /// **'Choisir le service'**
+  /// **'Choisir un ou deux services'**
   String get selectService;
+
+  /// No description provided for @serviceSelectionLimit.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisissez jusqu’à deux services, pour un total de 60 minutes maximum.'**
+  String get serviceSelectionLimit;
 
   /// No description provided for @bookAppointment.
   ///
@@ -445,6 +451,30 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Aucun rendez-vous à venir.'**
   String get noUpcoming;
+
+  /// No description provided for @queueAhead.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count, plural, =0{Personne n’est arrivé avant vous} =1{1 personne est arrivée avant vous} other{{count} personnes sont arrivées avant vous}}'**
+  String queueAhead(int count);
+
+  /// No description provided for @appointmentTimeRemaining.
+  ///
+  /// In fr, this message translates to:
+  /// **'Temps avant le rendez-vous : {hours} h {minutes} min'**
+  String appointmentTimeRemaining(int hours, int minutes);
+
+  /// No description provided for @appointmentStarting.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre rendez-vous devrait commencer maintenant.'**
+  String get appointmentStarting;
+
+  /// No description provided for @queueUnavailable.
+  ///
+  /// In fr, this message translates to:
+  /// **'La position dans la file est indisponible pour le moment.'**
+  String get queueUnavailable;
 
   /// No description provided for @noHistory.
   ///

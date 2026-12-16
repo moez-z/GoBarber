@@ -637,6 +637,25 @@ describe('shop-scoped public catalog', () => {
   });
 });
 
+describe('push notification tokens', () => {
+  it('lets customers manage only their own valid FCM tokens', async () => {
+    const customerDb = as(U.customer);
+    const ownToken = doc(customerDb, 'users', U.customer, 'notificationTokens', 'token-1');
+    await assertSucceeds(setDoc(ownToken, {
+      token: 'token-1', platform: 'android', updatedAt: serverTimestamp(),
+    }));
+
+    await assertFails(setDoc(
+      doc(customerDb, 'users', U.stranger, 'notificationTokens', 'token-2'),
+      { token: 'token-2', platform: 'android', updatedAt: serverTimestamp() },
+    ));
+    await assertFails(setDoc(
+      doc(customerDb, 'users', U.customer, 'notificationTokens', 'token-3'),
+      { token: 'different-token', platform: 'android', updatedAt: serverTimestamp() },
+    ));
+  });
+});
+
 describe('appointments: privacy and status changes', () => {
   const ref = (db, id = 'apptCust') => doc(db, 'appointments', id);
 
@@ -691,6 +710,7 @@ describe('appointments: privacy and status changes', () => {
     b.set(ref(db, id), {
       customerId: U.customer, customerName: U.customer, shopId: 'shopA', employeeId,
       barberId: 'barberA', barberName: 'Barber A', serviceId: 'serviceA', serviceName: 'Cut',
+      serviceIds: ['serviceA'], serviceNames: ['Cut'],
       start, minutes: 30, priceMillimes: 25000, status: 'pending',
       usesSlotLocks: true, createdAt: serverTimestamp(),
     });
@@ -698,6 +718,27 @@ describe('appointments: privacy and status changes', () => {
       shopId: 'shopA', barberId: 'barberA', appointmentId: id,
       slotStart: start, createdAt: serverTimestamp(),
     });
+    return b.commit();
+  };
+
+  const bookTwoServices = (start, priceMillimes = 45000) => {
+    const db = as(U.customer);
+    const id = `two-services-${start.getTime()}-${priceMillimes}`;
+    const b = writeBatch(db);
+    b.set(ref(db, id), {
+      customerId: U.customer, customerName: U.customer, shopId: 'shopA', employeeId: U.empA,
+      barberId: 'barberA', barberName: 'Barber A', serviceId: 'serviceA', serviceName: 'Cut',
+      serviceIds: ['serviceA', 'serviceC'], serviceNames: ['Cut', 'Beard'],
+      start, minutes: 60, priceMillimes, status: 'pending',
+      usesSlotLocks: true, createdAt: serverTimestamp(),
+    });
+    for (const offset of [0, 1800]) {
+      const slotStart = new Date(start.getTime() + offset * 1000);
+      b.set(doc(db, 'shops', 'shopA', 'barberSlots', 'barberA', 'slots', `${slotStart.getTime() / 1000}`), {
+        shopId: 'shopA', barberId: 'barberA', appointmentId: id,
+        slotStart, createdAt: serverTimestamp(),
+      });
+    }
     return b.commit();
   };
 
@@ -718,6 +759,55 @@ describe('appointments: privacy and status changes', () => {
     await linkBarber(U.empA);
     await assertSucceeds(book(at(10)));
     await assertFails(book(at(10), U.empA, 'second-attempt'));
+  });
+
+  it('exposes checked-in queue entries without exposing appointments', async () => {
+    await linkBarber(U.empA);
+    const start = at(10);
+    const id = `queue-${start.getTime()}`;
+    await assertSucceeds(book(start, U.empA, id));
+    await assertSucceeds(updateDoc(ref(as(U.ownerA), id), { status: 'confirmed' }));
+
+    const employeeDb = as(U.empA);
+    const queueRef = doc(employeeDb, 'shops', 'shopA', 'barberQueue', id);
+    const checkIn = writeBatch(employeeDb);
+    checkIn.update(ref(employeeDb, id), { status: 'checkedIn' });
+    await assertSucceeds(checkIn.commit());
+    await assertFails(setDoc(queueRef, { barberId: 'barberA', start }));
+    await privileged((db) => setDoc(
+      doc(db, 'shops', 'shopA', 'barberQueue', id),
+      { barberId: 'barberA', start },
+    ));
+
+    const customerDb = as(U.customer);
+    const queue = await assertSucceeds(getDocs(query(
+      collection(customerDb, 'shops', 'shopA', 'barberQueue'),
+      where('barberId', '==', 'barberA'),
+      where('start', '<', at(11)),
+    )));
+    assert(queue.size === 1);
+    const queueFields = Object.keys(queue.docs[0].data()).sort();
+    assert(
+      queueFields.length === 2 &&
+      queueFields[0] === 'barberId' &&
+      queueFields[1] === 'start',
+    );
+    await assertFails(getDoc(doc(as(U.stranger), 'appointments', id)));
+
+    await assertFails(deleteDoc(queueRef));
+    await assertSucceeds(updateDoc(ref(employeeDb, id), { status: 'completed' }));
+    await privileged((db) => deleteDoc(
+      doc(db, 'shops', 'shopA', 'barberQueue', id),
+    ));
+  });
+
+  it('allows two active services when duration and price match, and rejects forged totals', async () => {
+    await privileged((db) => setDoc(doc(db, 'shops', 'shopA', 'services', 'serviceC'), {
+      name: 'Beard', minutes: 30, priceMillimes: 20000, desc: '', active: true, createdAt: new Date(),
+    }));
+    await linkBarber(U.empA);
+    await assertSucceeds(bookTwoServices(at(10)));
+    await assertFails(bookTwoServices(at(12), 1));
   });
 
   it('lets only the owner accept or reject a pending booking', async () => {
