@@ -1,22 +1,21 @@
-
 workflows:
-  gobarber-ios:
-    name: GoBarber iOS Build
-    max_build_duration: 60
+  ios-unsigned:
+    name: GoBarber iOS unsigned
     instance_type: mac_mini_m2
-
+    max_build_duration: 60
     environment:
       flutter: stable
       xcode: latest
       cocoapods: default
-
     scripts:
-      - name: Get Flutter packages
+      - name: Get packages
         script: flutter pub get
-
       - name: Build iOS without signing
         script: flutter build ios --release --no-codesign
-
+      - name: Package IPA
+        script: |
+          mkdir -p Payload
+          cp -r build/ios/iphoneos/Runner.app Payload/
+          zip -r GoBarber-unsigned.ipa Payload
     artifacts:
-      - build/ios/iphoneos/*.app
-      - build/ios/**/*.dSYM
+      - GoBarber-unsigned.ipa
