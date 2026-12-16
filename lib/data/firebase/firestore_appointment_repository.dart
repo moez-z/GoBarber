@@ -142,7 +142,7 @@ class FirestoreAppointmentRepository implements AppointmentRepository {
             'start': Timestamp.fromDate(draft.start),
             'minutes': draft.minutes,
             'priceMillimes': draft.priceMillimes,
-            'status': Status.confirmed.name,
+            'status': Status.pending.name,
             'usesSlotLocks': true,
             'createdAt': FieldValue.serverTimestamp(),
           });
@@ -203,7 +203,7 @@ class FirestoreAppointmentRepository implements AppointmentRepository {
   @override
   Future<void> setStatus(String id, Status status) => _guard(() async {
         final appointmentRef = _db.collection('appointments').doc(id);
-        if (status != Status.cancelled) {
+        if (!status.releasesSlot) {
           await appointmentRef.update({'status': status.name});
           return;
         }
@@ -211,7 +211,7 @@ class FirestoreAppointmentRepository implements AppointmentRepository {
         final data = snapshot.data();
         if (data == null) return;
         final batch = _db.batch()
-          ..update(appointmentRef, {'status': Status.cancelled.name});
+          ..update(appointmentRef, {'status': status.name});
         if (data['usesSlotLocks'] == true &&
             data['shopId'] is String &&
             data['barberId'] is String &&

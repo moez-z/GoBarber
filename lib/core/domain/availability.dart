@@ -10,7 +10,7 @@ bool isFree(Iterable<Appointment> existing, String barberId, DateTime start,
   final end = start.add(Duration(minutes: minutes));
   return !existing.any((a) =>
       a.barberId == barberId &&
-      a.status != Status.cancelled &&
+      !a.status.releasesSlot &&
       overlaps(start, end, a.start, a.end));
 }
 

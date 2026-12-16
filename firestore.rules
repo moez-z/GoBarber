@@ -75,7 +75,8 @@ service cloud.firestore {
     }
 
     function validAppointmentTransition(before, after) {
-      return (before == 'confirmed' && after in ['cancelled', 'checkedIn', 'completed'])
+      return (before == 'pending' && after in ['confirmed', 'rejected', 'cancelled'])
+        || (before == 'confirmed' && after in ['cancelled', 'checkedIn', 'completed'])
         || (before == 'checkedIn' && after in ['cancelled', 'completed']);
     }
 
@@ -128,7 +129,7 @@ service cloud.firestore {
         && svc.priceMillimes == a.priceMillimes
         && svc.name == a.serviceName
         && barber.name == a.barberName
-        && a.status == 'confirmed'
+        && a.status == 'pending'
         && a.usesSlotLocks == true
         && a.start is timestamp
         && a.start > request.time
@@ -153,7 +154,7 @@ service cloud.firestore {
         && appointment.customerId == request.auth.uid
         && appointment.shopId == shopId
         && appointment.barberId == barberId
-        && appointment.status == 'confirmed'
+        && appointment.status == 'pending'
         && (lock.slotStart == appointment.start
           || (appointment.minutes > 30
             && epochSeconds(lock.slotStart) == epochSeconds(appointment.start) + 1800))
@@ -531,7 +532,7 @@ service cloud.firestore {
           && resource.data.shopId == shopId
           && resource.data.barberId == barberId
           && existsAfter(/databases/$(database)/documents/appointments/$(resource.data.appointmentId))
-          && getAfter(/databases/$(database)/documents/appointments/$(resource.data.appointmentId)).data.status == 'cancelled';
+          && getAfter(/databases/$(database)/documents/appointments/$(resource.data.appointmentId)).data.status in ['cancelled', 'rejected'];
 
         allow update: if false;
       }
@@ -630,14 +631,15 @@ service cloud.firestore {
         && validAppointmentTransition(resource.data.status, request.resource.data.status)
         && (
           (resource.data.customerId == request.auth.uid
-            && resource.data.status == 'confirmed'
+            && resource.data.status in ['pending', 'confirmed']
             && request.resource.data.status == 'cancelled')
           || isPlatformAdmin()
           || isOwnerOf(resource.data.shopId)
-          || (isActiveEmployeeOf(resource.data.shopId)
+          || (resource.data.status != 'pending'
+            && isActiveEmployeeOf(resource.data.shopId)
             && resource.data.employeeId == request.auth.uid)
         )
-        && (request.resource.data.status != 'cancelled'
+        && (!(request.resource.data.status in ['cancelled', 'rejected'])
           || bookingLocksReleased(resource.data));
 
       allow delete: if false;

@@ -59,7 +59,7 @@ class AppointmentProvider extends ChangeNotifier {
   List<Appointment> forBarberDay(String barberId, DateTime d) => _items
       .where((a) =>
           a.barberId == barberId &&
-          a.status != Status.cancelled &&
+          !a.status.releasesSlot &&
           a.start.year == d.year &&
           a.start.month == d.month &&
           a.start.day == d.day)
@@ -69,7 +69,7 @@ class AppointmentProvider extends ChangeNotifier {
   List<Appointment> forEmployeeDay(String employeeId, DateTime d) => _items
       .where((a) =>
           a.employeeId == employeeId &&
-          a.status != Status.cancelled &&
+          !a.status.releasesSlot &&
           a.start.year == d.year &&
           a.start.month == d.month &&
           a.start.day == d.day)
@@ -130,6 +130,7 @@ class AppointmentProvider extends ChangeNotifier {
         start: start,
         minutes: service.minutes,
         priceMillimes: service.priceMillimes,
+        status: Status.pending,
         shopId: barber.shopId,
         employeeId: barber.userId));
     await load(customer);

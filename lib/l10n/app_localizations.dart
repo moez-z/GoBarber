@@ -576,6 +576,25 @@ abstract class AppLocalizations {
   ///
   /// In fr, this message translates to:
   /// **'Annulé'**
+  /// No description provided for @statusPending.
+  String get statusPending;
+
+  /// No description provided for @statusRejected.
+  String get statusRejected;
+
+  /// No description provided for @acceptBooking.
+  String get acceptBooking;
+
+  /// No description provided for @rejectBooking.
+  String get rejectBooking;
+
+  /// No description provided for @bookingRequests.
+  String bookingRequests(int count);
+
+  /// No description provided for @bookingRequested.
+  String bookingRequested(String when, String name);
+
+  /// No description provided for @statusCancelled.
   String get statusCancelled;
 
   /// No description provided for @ownerTitle.

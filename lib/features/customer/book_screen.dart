@@ -92,7 +92,7 @@ class _BookState extends State<BookScreen> {
           .read<AppointmentProvider>()
           .book(customer: me, barber: b, service: s, start: at);
       m.showSnackBar(
-          SnackBar(content: Text(l.booked(whenLabel(l, at), b.name))));
+          SnackBar(content: Text(l.bookingRequested(whenLabel(l, at), b.name))));
       nav.pop();
     } on AppException catch (e) {
       m.showSnackBar(SnackBar(content: Text(errorText(l, e.code))));

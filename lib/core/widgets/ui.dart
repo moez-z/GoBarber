@@ -56,17 +56,21 @@ Widget stat(String l, String v) => Expanded(
         p: const EdgeInsets.all(12)));
 
 Color statusColor(Status s) => switch (s) {
+      Status.pending => C.muted,
       Status.confirmed => C.amber,
       Status.checkedIn => C.blue,
       Status.completed => C.ok,
       Status.cancelled => C.err,
+      Status.rejected => C.err,
     };
 
 String statusLabel(AppLocalizations l, Status s) => switch (s) {
+      Status.pending => l.statusPending,
       Status.confirmed => l.statusConfirmed,
       Status.checkedIn => l.statusCheckedIn,
       Status.completed => l.statusCompleted,
       Status.cancelled => l.statusCancelled,
+      Status.rejected => l.statusRejected,
     };
 
 String roleLabel(AppLocalizations l, Role r) => switch (r) {

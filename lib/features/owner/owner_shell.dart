@@ -115,14 +115,26 @@ class _OwnerState extends State<OwnerShell> {
     final auth = context.watch<AuthProvider>();
     final currentUser = auth.user;
     String money(int v) => formatTnd(v, l.localeName);
-    final live = ap.all.where((a) => a.status != Status.cancelled);
+    final live = ap.all.where((a) => !a.status.releasesSlot);
+    final requests = ap.all
+        .where((a) =>
+            a.status == Status.pending && a.start.isAfter(DateTime.now()))
+        .toList()
+      ..sort((a, b) => a.start.compareTo(b.start));
     final revenue = ap.all
         .where((a) => a.status == Status.completed)
         .fold<int>(0, (a, x) => a + x.priceMillimes);
     final recent =
         (ap.all.toList()..sort((a, b) => b.start.compareTo(a.start))).take(20);
     final pages = [
-      ListView(padding: const EdgeInsets.all(16), children: [
+      RefreshIndicator(
+          onRefresh: () async {
+            if (currentUser != null) await ap.load(currentUser);
+          },
+          child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.all(16),
+              children: [
         Row(children: [
           stat(l.statBarbers, '${cat.barbers.length}'),
           const SizedBox(width: 8),
@@ -134,6 +146,43 @@ class _OwnerState extends State<OwnerShell> {
           const SizedBox(width: 8),
           stat(l.statRevenue, money(revenue)),
         ]),
+        if (requests.isNotEmpty) ...[
+          Text(l.bookingRequests(requests.length),
+              style:
+                  const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 8),
+          for (final a in requests)
+            box(
+                Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text('${a.customerName} → ${a.barberName}',
+                          style: const TextStyle(fontWeight: FontWeight.w600)),
+                      Text(
+                          '${a.serviceName} • ${fmtDate('d MMM', a.start, l.localeName)}, ${hm(a.start)}',
+                          style: muted),
+                      const SizedBox(height: 10),
+                      Row(children: [
+                        Expanded(
+                            child: OutlinedButton(
+                                style: OutlinedButton.styleFrom(
+                                    foregroundColor: C.err,
+                                    side: const BorderSide(color: C.err)),
+                                onPressed: () => run(
+                                    () => ap.setStatus(a, Status.rejected)),
+                                child: Text(l.rejectBooking))),
+                        const SizedBox(width: 8),
+                        Expanded(
+                            child: ElevatedButton(
+                                onPressed: () => run(
+                                    () => ap.setStatus(a, Status.confirmed)),
+                                child: Text(l.acceptBooking))),
+                      ]),
+                    ]),
+                p: const EdgeInsets.all(12),
+                border: C.amber),
+          const SizedBox(height: 8),
+        ],
         Text(l.latestAppointments,
             style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
         const SizedBox(height: 8),
@@ -153,7 +202,7 @@ class _OwnerState extends State<OwnerShell> {
                 pill(statusLabel(l, a.status), statusColor(a.status)),
               ]),
               p: const EdgeInsets.all(12)),
-      ]),
+      ])),
       ListView(padding: const EdgeInsets.all(16), children: [
         for (final b in cat.barbers)
           box(Row(children: [

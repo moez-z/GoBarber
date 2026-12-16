@@ -24,7 +24,7 @@ class AppointmentsScreen extends StatelessWidget {
     final all = ap.forCustomer(me.id);
     final up = all
         .where((a) =>
-            a.status != Status.cancelled &&
+            !a.status.releasesSlot &&
             a.status != Status.completed &&
             a.end.isAfter(now))
         .toList();
@@ -54,14 +54,22 @@ class AppointmentsScreen extends StatelessWidget {
         ]),
         Expanded(
           child: TabBarView(children: [
-            ListView(padding: const EdgeInsets.all(16), children: [
+            RefreshIndicator(
+                onRefresh: () => ap.load(me),
+                child: ListView(
+                    physics: const AlwaysScrollableScrollPhysics(),
+                    padding: const EdgeInsets.all(16),
+                    children: [
               if (up.isEmpty) Center(child: Text(l.noUpcoming, style: muted)),
               for (final a in up)
                 box(
                     Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          pill(l.confirmedSession, C.amber),
+                          if (a.status == Status.pending)
+                            pill(statusLabel(l, a.status), C.muted)
+                          else
+                            pill(l.confirmedSession, C.amber),
                           const SizedBox(height: 8),
                           Text(whenLabel(l, a.start),
                               style: const TextStyle(
@@ -82,7 +90,7 @@ class AppointmentsScreen extends StatelessWidget {
                               child: Text(l.cancelAppointment)),
                         ]),
                     border: C.amber.withValues(alpha: .4)),
-            ]),
+            ])),
             ListView(padding: const EdgeInsets.all(16), children: [
               if (past.isEmpty) Center(child: Text(l.noHistory, style: muted)),
               for (final a in past)

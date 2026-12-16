@@ -691,7 +691,7 @@ describe('appointments: privacy and status changes', () => {
     b.set(ref(db, id), {
       customerId: U.customer, customerName: U.customer, shopId: 'shopA', employeeId,
       barberId: 'barberA', barberName: 'Barber A', serviceId: 'serviceA', serviceName: 'Cut',
-      start, minutes: 30, priceMillimes: 25000, status: 'confirmed',
+      start, minutes: 30, priceMillimes: 25000, status: 'pending',
       usesSlotLocks: true, createdAt: serverTimestamp(),
     });
     b.set(doc(db, 'shops', 'shopA', 'barberSlots', 'barberA', 'slots', `${start.getTime() / 1000}`), {
@@ -718,6 +718,23 @@ describe('appointments: privacy and status changes', () => {
     await linkBarber(U.empA);
     await assertSucceeds(book(at(10)));
     await assertFails(book(at(10), U.empA, 'second-attempt'));
+  });
+
+  it('lets only the owner accept or reject a pending booking', async () => {
+    await linkBarber(U.empA);
+    const start = at(14);
+    const id = `new-${start.getTime()}`;
+    const lock = (db) => doc(db, 'shops', 'shopA', 'barberSlots', 'barberA', 'slots', `${start.getTime() / 1000}`);
+    await assertSucceeds(book(start));
+    await assertFails(updateDoc(ref(as(U.customer), id), { status: 'confirmed' }));
+    await assertFails(updateDoc(ref(as(U.empA), id), { status: 'confirmed' }));
+    await assertFails(updateDoc(ref(as(U.ownerB), id), { status: 'confirmed' }));
+    // Rejecting must free the slot in the same batch.
+    await assertFails(updateDoc(ref(as(U.ownerA), id), { status: 'rejected' }));
+    const db = as(U.ownerA);
+    await assertSucceeds(writeBatch(db).update(ref(db, id), { status: 'rejected' }).delete(lock(db)).commit());
+    await assertSucceeds(book(start, U.empA, 'rebooked'));
+    await assertSucceeds(updateDoc(ref(as(U.ownerA), 'rebooked'), { status: 'confirmed' }));
   });
 
   it('lets a customer book an owner who is also a barber', async () => {

@@ -280,6 +280,28 @@ class AppLocalizationsAr extends AppLocalizations {
   String get statusCompleted => 'مكتمل';
 
   @override
+  String get statusPending => 'في الانتظار';
+
+  @override
+  String get statusRejected => 'مرفوض';
+
+  @override
+  String get acceptBooking => 'أقبل';
+
+  @override
+  String get rejectBooking => 'أرفض';
+
+  @override
+  String bookingRequests(int count) {
+    return 'طلبات الحجز ($count)';
+  }
+
+  @override
+  String bookingRequested(String when, String name) {
+    return 'تبعث طلبك ليوم $when مع $name';
+  }
+
+  @override
   String get statusCancelled => 'ملغى';
 
   @override

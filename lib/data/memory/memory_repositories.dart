@@ -151,7 +151,9 @@ class MemoryCatalogRepository implements CatalogRepository {
     for (final a in _db.appointments) {
       if (a.barberId == id &&
           a.end.isAfter(now) &&
-          (a.status == Status.confirmed || a.status == Status.checkedIn)) {
+          (a.status == Status.pending ||
+              a.status == Status.confirmed ||
+              a.status == Status.checkedIn)) {
         a.status = Status.cancelled;
       }
     }
@@ -235,7 +237,7 @@ class MemoryAppointmentRepository implements AppointmentRepository {
     final starts = <DateTime>[];
     for (final appointment in _db.appointments) {
       if (appointment.barberId != barber.id ||
-          appointment.status == Status.cancelled ||
+          appointment.status.releasesSlot ||
           appointment.start.isBefore(startOfDay) ||
           !appointment.start.isBefore(endOfDay)) continue;
       starts.add(appointment.start);

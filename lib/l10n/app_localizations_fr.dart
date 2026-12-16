@@ -280,6 +280,28 @@ class AppLocalizationsFr extends AppLocalizations {
   String get statusCompleted => 'Terminé';
 
   @override
+  String get statusPending => 'En attente';
+
+  @override
+  String get statusRejected => 'Refusé';
+
+  @override
+  String get acceptBooking => 'Accepter';
+
+  @override
+  String get rejectBooking => 'Refuser';
+
+  @override
+  String bookingRequests(int count) {
+    return 'Demandes de réservation ($count)';
+  }
+
+  @override
+  String bookingRequested(String when, String name) {
+    return 'Demande envoyée pour $when avec $name';
+  }
+
+  @override
   String get statusCancelled => 'Annulé';
 
   @override
