@@ -28,7 +28,7 @@ void main() {
 
     expect(find.text('Barber King'), findsOneWidget);
     expect(find.text('Barbier'), findsOneWidget);
-    expect(find.text('Acceptée'), findsOneWidget);
+    expect(find.text('ACCEPTÉE'), findsOneWidget);
     expect(find.text('Accepter'), findsNothing);
     expect(find.byType(ElevatedButton), findsNothing);
   });

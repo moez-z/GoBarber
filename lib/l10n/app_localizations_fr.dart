@@ -71,7 +71,7 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get errBarberNotLinked =>
-      "Ce coiffeur doit d’abord accepter votre invitation. Pour vous ajouter, utilisez votre propre e-mail.";
+      'Ce coiffeur doit d’abord accepter votre invitation. Pour vous ajouter, utilisez votre propre e-mail.';
 
   @override
   String get errSlotTaken => 'Ce créneau vient d’être réservé.';

@@ -218,13 +218,16 @@ abstract class AppLocalizations {
   /// **'Informations invalides ou e-mail déjà utilisé. Vérifiez les champs (e-mail valide, mot de passe de 6 caractères minimum).'**
   String get errInvalidInput;
 
+  /// No description provided for @errBarberNotLinked.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ce coiffeur doit d’abord accepter votre invitation. Pour vous ajouter, utilisez votre propre e-mail.'**
+  String get errBarberNotLinked;
+
   /// No description provided for @errSlotTaken.
   ///
   /// In fr, this message translates to:
   /// **'Ce créneau vient d’être réservé.'**
-  String get errBarberNotLinked;
-
-  /// No description provided for @errSlotTaken.
   String get errSlotTaken;
 
   /// No description provided for @errUnknown.

@@ -79,7 +79,7 @@ service cloud.firestore {
         || (before == 'checkedIn' && after in ['cancelled', 'completed']);
     }
 
-    function bookingSlotPath(shopId, barberId, slotSeconds) {
+    function epochSeconds(t) { return int(t.toMillis() / 1000); } function bookingSlotPath(shopId, barberId, slotSeconds) {
       return /databases/$(database)/documents/shops/$(shopId)/barberSlots/$(barberId)/slots/$(string(slotSeconds));
     }
 
@@ -98,19 +98,19 @@ service cloud.firestore {
         && getAfter(lockPath).data.appointmentId == appointmentId
         && getAfter(lockPath).data.shopId == shopId
         && getAfter(lockPath).data.barberId == barberId
-        && getAfter(lockPath).data.slotStart.seconds() == slotSeconds;
+        && epochSeconds(getAfter(lockPath).data.slotStart) == slotSeconds;
     }
 
     function bookingLocksExist(appointmentId, a) {
-      return bookingLockMatches(appointmentId, a.shopId, a.barberId, a.start.seconds())
+      return bookingLockMatches(appointmentId, a.shopId, a.barberId, epochSeconds(a.start))
         && (a.minutes <= 30
-          || bookingLockMatches(appointmentId, a.shopId, a.barberId, a.start.seconds() + 1800));
+          || bookingLockMatches(appointmentId, a.shopId, a.barberId, epochSeconds(a.start) + 1800));
     }
 
     function validCustomerBooking(appointmentId, a) {
       let shop = get(/databases/$(database)/documents/shops/$(a.shopId)).data;
       let barber = get(/databases/$(database)/documents/shops/$(a.shopId)/barbers/$(a.barberId)).data;
-      let service = get(/databases/$(database)/documents/shops/$(a.shopId)/services/$(a.serviceId)).data;
+      let svc = get(/databases/$(database)/documents/shops/$(a.shopId)/services/$(a.serviceId)).data;
       let customer = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
       // Rules read timestamps in UTC; shop hours are Tunisian time (UTC+1, no DST).
       let startMinute = ((a.start.hours() + 1) % 24) * 60 + a.start.minutes();
@@ -123,16 +123,16 @@ service cloud.firestore {
         && barber.active == true
         && barber.employeeId == a.employeeId
         && (a.employeeId == ownerId || activeBarberMember(a.shopId, a.employeeId))
-        && service.active == true
-        && service.minutes == a.minutes
-        && service.priceMillimes == a.priceMillimes
-        && service.name == a.serviceName
+        && svc.active == true
+        && svc.minutes == a.minutes
+        && svc.priceMillimes == a.priceMillimes
+        && svc.name == a.serviceName
         && barber.name == a.barberName
         && a.status == 'confirmed'
         && a.usesSlotLocks == true
         && a.start is timestamp
         && a.start > request.time
-        && a.start.seconds() % 1800 == 0
+        && epochSeconds(a.start) % 1800 == 0
         && a.start.nanos() == 0
         && a.minutes > 0 && a.minutes <= 60
         && a.priceMillimes >= 0
@@ -146,7 +146,7 @@ service cloud.firestore {
       let appointmentPath = /databases/$(database)/documents/appointments/$(lock.appointmentId);
       let appointment = getAfter(appointmentPath).data;
       return slotSeconds.matches('^[0-9]{1,12}$')
-        && int(slotSeconds) == lock.slotStart.seconds()
+        && int(slotSeconds) == epochSeconds(lock.slotStart)
         && lock.slotStart.nanos() == 0
         && lock.shopId == shopId
         && lock.barberId == barberId
@@ -156,15 +156,15 @@ service cloud.firestore {
         && appointment.status == 'confirmed'
         && (lock.slotStart == appointment.start
           || (appointment.minutes > 30
-            && lock.slotStart.seconds() == appointment.start.seconds() + 1800))
+            && epochSeconds(lock.slotStart) == epochSeconds(appointment.start) + 1800))
         && lock.createdAt == request.time;
     }
 
     function bookingLocksReleased(a) {
       return !a.get('usesSlotLocks', false)
-        || (!existsAfter(bookingSlotPath(a.shopId, a.barberId, a.start.seconds()))
+        || (!existsAfter(bookingSlotPath(a.shopId, a.barberId, epochSeconds(a.start)))
           && (a.minutes <= 30
-            || !existsAfter(bookingSlotPath(a.shopId, a.barberId, a.start.seconds() + 1800))));
+            || !existsAfter(bookingSlotPath(a.shopId, a.barberId, epochSeconds(a.start) + 1800))));
     }
 
     // ---------------------------------------- approval batch: cross-document checks

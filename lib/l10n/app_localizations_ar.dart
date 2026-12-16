@@ -71,7 +71,7 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get errBarberNotLinked =>
-      "لازم الحلاق يقبل الدعوة متاعك قبل. باش تزيد روحك، استعمل الإيميل متاعك.";
+      'لازم الحلاق يقبل الدعوة متاعك قبل. باش تزيد روحك، استعمل الإيميل متاعك.';
 
   @override
   String get errSlotTaken => 'الموعد هذا تحجز توّا.';
