@@ -23,8 +23,9 @@ void main() {
 
     AppNotifier.error('رسالة');
     AppNotifier.error('رسالة');
-    await tester.pump();
-    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(); // builds the overlay and adds the toast
+    await tester.pump(); // starts the entry animation, still zero height
+    await tester.pump(const Duration(milliseconds: 400)); // finishes it
 
     expect(find.text('رسالة'), findsOneWidget);
     expect(find.text('صار مشكل'), findsOneWidget);

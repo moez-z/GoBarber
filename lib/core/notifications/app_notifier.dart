@@ -15,6 +15,9 @@ abstract final class AppNotifier {
   /// Toasts on screen, by content, so repeated taps do not stack copies.
   static final _active = <Object, String>{};
 
+  /// Requested but not added yet: toastification adds items after the frame.
+  static final _pending = <Object>{};
+
   static void success(String message, {String? title}) =>
       _show(ToastificationType.success, message, title);
 
@@ -29,6 +32,7 @@ abstract final class AppNotifier {
 
   static void dismissAll() {
     _active.clear();
+    _pending.clear();
     toastification.dismissAll(delayForAnimation: false);
   }
 
@@ -42,8 +46,9 @@ abstract final class AppNotifier {
 
     final signature = (type, title, message);
     final previous = _active[signature];
-    if (previous != null &&
-        toastification.findToastificationItem(previous) != null) {
+    if (_pending.contains(signature) ||
+        previous != null &&
+            toastification.findToastificationItem(previous) != null) {
       return;
     }
 
@@ -96,6 +101,9 @@ abstract final class AppNotifier {
       ),
     );
     _active[signature] = item.id;
+    _pending.add(signature);
+    SchedulerBinding.instance
+        .addPostFrameCallback((_) => _pending.remove(signature));
     // The item is added after the next frame; make sure one is coming.
     SchedulerBinding.instance.ensureVisualUpdate();
   }
