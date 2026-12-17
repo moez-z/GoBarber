@@ -6,6 +6,38 @@ import 'package:gobarber/models/user.dart';
 import 'package:gobarber/providers/appointment_provider.dart';
 
 void main() {
+  test('customers cannot cancel a checked-in appointment from stale data',
+      () async {
+    final staleAppointment = _appointment(
+      'checked-in',
+      'Ari',
+      DateTime(2026, 12, 16, 9),
+      status: Status.confirmed,
+    );
+    final latestAppointment = _appointment(
+      'checked-in',
+      'Ari',
+      DateTime(2026, 12, 16, 9),
+      status: Status.checkedIn,
+    );
+    final repository = _AppointmentRepository([latestAppointment]);
+    final provider = AppointmentProvider(repository);
+    const customer = AppUser(
+      id: 'customer',
+      name: 'Customer',
+      email: 'customer@example.com',
+      role: Role.customer,
+    );
+    await provider.load(customer);
+
+    await expectLater(
+      provider.setStatus(staleAppointment, Status.cancelled),
+      completes,
+    );
+    expect(repository.lastStatus, isNull);
+    expect(provider.forCustomer(customer.id).single.status, Status.checkedIn);
+  });
+
   test(
       'shop agenda filters by date, groups by barber name, and keeps all statuses',
       () async {
@@ -52,6 +84,7 @@ class _AppointmentRepository implements AppointmentRepository {
   _AppointmentRepository(this.appointments);
 
   final List<Appointment> appointments;
+  Status? lastStatus;
 
   @override
   Future<List<Appointment>> allFor(AppUser user) async => appointments;
@@ -68,5 +101,7 @@ class _AppointmentRepository implements AppointmentRepository {
       [];
 
   @override
-  Future<void> setStatus(String id, Status status) async {}
+  Future<void> setStatus(String id, Status status) async {
+    lastStatus = status;
+  }
 }

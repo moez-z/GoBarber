@@ -125,6 +125,13 @@ class AuthProvider extends ChangeNotifier {
     }
   }
 
+  void updateProfile({required String name, required String languageCode}) {
+    final current = _remoteUser;
+    if (current == null) return;
+    _remoteUser = current.copyWith(name: name, languageCode: languageCode);
+    notifyListeners();
+  }
+
   /// Debug builds only. Never calls the repository, so it cannot create a Firebase session.
   bool signInDemo(Role role) {
     if (!demoEnabled) {

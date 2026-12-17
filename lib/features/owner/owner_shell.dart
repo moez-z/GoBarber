@@ -9,6 +9,7 @@ import 'package:gobarber/core/l10n_ext.dart';
 import 'package:gobarber/core/theme/app_theme.dart';
 import 'package:gobarber/core/widgets/ui.dart';
 import 'package:gobarber/features/owner/employee_invitations_screen.dart';
+import 'package:gobarber/features/profile/profile_screen.dart';
 import 'package:gobarber/models/appointment.dart';
 import 'package:gobarber/models/employee_invitation.dart';
 import 'package:gobarber/models/user.dart';
@@ -145,7 +146,9 @@ class _OwnerState extends State<OwnerShell> {
     }
     final requests = ap.all
         .where((a) =>
-            a.status == Status.pending && a.start.isAfter(DateTime.now()))
+            a.status == Status.pending &&
+            a.employeeId == currentUser?.id &&
+            a.start.isAfter(DateTime.now()))
         .toList()
       ..sort((a, b) => a.start.compareTo(b.start));
     final revenue = ap.all
@@ -176,7 +179,8 @@ class _OwnerState extends State<OwnerShell> {
             Row(children: [
               pill(statusLabel(l, a.status), statusColor(a.status)),
               const Spacer(),
-              if (a.status == Status.pending) ...[
+              if (a.status == Status.pending &&
+                  a.employeeId == currentUser?.id) ...[
                 OutlinedButton(
                     style: OutlinedButton.styleFrom(
                         foregroundColor: C.err,
@@ -402,6 +406,11 @@ class _OwnerState extends State<OwnerShell> {
                       context,
                       MaterialPageRoute(
                           builder: (_) => const EmployeeInvitationsScreen()))),
+            IconButton(
+                tooltip: l.profileTitle,
+                icon: const Icon(Icons.person_outline),
+                onPressed: () => Navigator.push(context,
+                    MaterialPageRoute(builder: (_) => const ProfileScreen()))),
           ]),
       body: pages[i],
       floatingActionButton: i < 2

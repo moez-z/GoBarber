@@ -32,6 +32,7 @@ class AppUser {
     this.shopId,
     this.ownerApplication,
     this.barberId,
+    this.languageCode,
   });
   final String id, name, email;
   final Role role;
@@ -49,4 +50,24 @@ class AppUser {
 
   /// Barber catalog profile linked by the invitation, when the owner invited a listed barber.
   final String? barberId;
+
+  /// Stored preferred language (`fr` or `ar`), if the account has chosen one.
+  final String? languageCode;
+
+  AppUser copyWith({
+    String? name,
+    String? languageCode,
+  }) =>
+      AppUser(
+        id: id,
+        name: name ?? this.name,
+        email: email,
+        role: role,
+        emailVerified: emailVerified,
+        isDemo: isDemo,
+        shopId: shopId,
+        ownerApplication: ownerApplication,
+        barberId: barberId,
+        languageCode: languageCode ?? this.languageCode,
+      );
 }

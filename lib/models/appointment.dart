@@ -3,6 +3,9 @@ enum Status { pending, confirmed, checkedIn, completed, cancelled, rejected }
 extension StatusX on Status {
   /// Cancelled and rejected bookings no longer occupy the barber's time.
   bool get releasesSlot => this == Status.cancelled || this == Status.rejected;
+
+  bool get customerCanCancel =>
+      this == Status.pending || this == Status.confirmed;
 }
 
 class Appointment {

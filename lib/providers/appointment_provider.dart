@@ -161,8 +161,23 @@ class AppointmentProvider extends ChangeNotifier {
   }
 
   Future<void> setStatus(Appointment a, Status s) async {
-    await _repo.setStatus(a.id, s);
     final user = _user;
+    if (user?.role == Role.customer && s == Status.cancelled) {
+      final generation = _generation;
+      final latestItems = await _repo.allFor(user!);
+      if (generation != _generation) return;
+      _items = latestItems;
+      _loaded = true;
+      _error = null;
+      notifyListeners();
+      final latestAppointment =
+          latestItems.where((item) => item.id == a.id).firstOrNull;
+      if (latestAppointment == null ||
+          !latestAppointment.status.customerCanCancel) {
+        return;
+      }
+    }
+    await _repo.setStatus(a.id, s);
     if (user != null) await load(user);
   }
 }

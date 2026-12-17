@@ -17,6 +17,16 @@ class UserProfile {
   final String? shopId;
   final String? languageCode;
   final String? barberId;
+
+  UserProfile copyWith({String? name, String? languageCode}) => UserProfile(
+        uid: uid,
+        name: name ?? this.name,
+        email: email,
+        role: role,
+        shopId: shopId,
+        languageCode: languageCode ?? this.languageCode,
+        barberId: barberId,
+      );
 }
 
 /// Seam over the identity data in Firestore (profiles, owner applications, shop provisioning),
@@ -27,6 +37,16 @@ class UserProfile {
 /// `ErrorCode.permissionDenied`.
 abstract class IdentityStore {
   Future<UserProfile?> profile(String uid);
+
+  /// Profile directory. Firestore rules restrict this to platform administrators.
+  Future<List<UserProfile>> allProfiles();
+
+  /// Updates only the profile name and language preference.
+  Future<void> updateProfile({
+    required String uid,
+    required String name,
+    required String languageCode,
+  });
 
   /// Status at `shops/{shopId}/employees/{uid}`. A missing document returns null.
   Future<String?> employeeMembershipStatus(String uid, String shopId);

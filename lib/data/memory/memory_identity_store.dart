@@ -40,8 +40,9 @@ class MemoryIdentityStore implements IdentityStore {
   void promoteToEmployee(String uid, String shopId,
       {required EmployeeType employeeType, required String invitationId}) {
     final p = profiles[uid];
-    if (p == null || p.role != Role.customer)
+    if (p == null || p.role != Role.customer) {
       throw const AppException(ErrorCode.permissionDenied);
+    }
     employees.putIfAbsent(shopId, () => {})[uid] = 'active';
     employeeTypes.putIfAbsent(shopId, () => {})[uid] = employeeType.name;
     employeeInvitationIds.putIfAbsent(shopId, () => {})[uid] = invitationId;
@@ -70,6 +71,41 @@ class MemoryIdentityStore implements IdentityStore {
   }
 
   @override
+  Future<List<UserProfile>> allProfiles() async {
+    _check();
+    return profiles.values.toList()
+      ..sort((a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+  }
+
+  @override
+  Future<void> updateProfile({
+    required String uid,
+    required String name,
+    required String languageCode,
+  }) async {
+    _check();
+    final profile = profiles[uid];
+    if (profile == null) {
+      throw const AppException(ErrorCode.profileMissing);
+    }
+    final trimmedName = name.trim();
+    if (trimmedName.isEmpty ||
+        trimmedName.length > 80 ||
+        !const ['fr', 'ar'].contains(languageCode)) {
+      throw const AppException(ErrorCode.invalidInput);
+    }
+    profiles[uid] = UserProfile(
+      uid: profile.uid,
+      name: trimmedName,
+      email: profile.email,
+      role: profile.role,
+      shopId: profile.shopId,
+      languageCode: languageCode,
+      barberId: profile.barberId,
+    );
+  }
+
+  @override
   Future<String?> employeeMembershipStatus(String uid, String shopId) async {
     _check();
     return employees[shopId]?[uid];
@@ -83,8 +119,9 @@ class MemoryIdentityStore implements IdentityStore {
     String? languageCode,
   }) async {
     _check();
-    if (profiles.containsKey(uid))
+    if (profiles.containsKey(uid)) {
       return; // never overwrite (and never downgrade) a profile
+    }
     profiles[uid] = UserProfile(
         uid: uid,
         name: name,
@@ -102,8 +139,9 @@ class MemoryIdentityStore implements IdentityStore {
   @override
   Future<void> submitApplication(OwnerApplication a) async {
     _check();
-    if (applications.containsKey(a.uid))
+    if (applications.containsKey(a.uid)) {
       throw const AppException(ErrorCode.alreadyApplied);
+    }
     applications[a.uid] = a.copyWith(status: ApplicationStatus.pending);
   }
 

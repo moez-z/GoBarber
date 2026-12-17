@@ -48,34 +48,78 @@ class FirestoreIdentityStore implements IdentityStore {
         final s = await _user(uid).get();
         final m = s.data();
         if (m == null) return null;
-        final wireRole = m['role'];
-        final name = m['name'];
-        final email = m['email'];
-        if (wireRole is! String ||
-            !Role.values.any((role) => role.name == wireRole) ||
-            name is! String ||
-            name.trim().isEmpty ||
-            email is! String ||
-            email.trim().isEmpty) {
-          throw const AppException(ErrorCode.profileInvalid);
+        return _profileFrom(uid, m);
+      });
+
+  UserProfile _profileFrom(String uid, Map<String, dynamic> m) {
+    final wireRole = m['role'];
+    final name = m['name'];
+    final email = m['email'];
+    if (wireRole is! String ||
+        !Role.values.any((role) => role.name == wireRole) ||
+        name is! String ||
+        name.trim().isEmpty ||
+        email is! String ||
+        email.trim().isEmpty) {
+      throw const AppException(ErrorCode.profileInvalid);
+    }
+    final role = roleFromWire(wireRole);
+    final shopId = m['shopId'];
+    if ((role == Role.owner || role == Role.employee) &&
+        (shopId is! String || shopId.isEmpty)) {
+      throw const AppException(ErrorCode.profileInvalid);
+    }
+    if (shopId != null && shopId is! String) {
+      throw const AppException(ErrorCode.profileInvalid);
+    }
+    final languageCode = m['languageCode'];
+    final barberId = m['barberId'];
+    if ((languageCode != null && languageCode is! String) ||
+        (barberId != null && barberId is! String)) {
+      throw const AppException(ErrorCode.profileInvalid);
+    }
+    return UserProfile(
+      uid: uid,
+      name: name,
+      email: email,
+      role: role,
+      shopId: shopId as String?,
+      languageCode: languageCode as String?,
+      barberId: barberId as String?,
+    );
+  }
+
+  @override
+  Future<List<UserProfile>> allProfiles() => _guard(() async {
+        final snapshot = await _db
+            .collection('users')
+            .get()
+            .timeout(const Duration(seconds: 15));
+        final profiles = [
+          for (final doc in snapshot.docs) _profileFrom(doc.id, doc.data()),
+        ];
+        profiles.sort(
+            (a, b) => a.name.toLowerCase().compareTo(b.name.toLowerCase()));
+        return profiles;
+      });
+
+  @override
+  Future<void> updateProfile({
+    required String uid,
+    required String name,
+    required String languageCode,
+  }) =>
+      _guard(() async {
+        final trimmedName = name.trim();
+        if (trimmedName.isEmpty ||
+            trimmedName.length > 80 ||
+            !const ['fr', 'ar'].contains(languageCode)) {
+          throw const AppException(ErrorCode.invalidInput);
         }
-        final role = roleFromWire(wireRole);
-        final shopId = m['shopId'];
-        if ((role == Role.owner || role == Role.employee) &&
-            (shopId is! String || shopId.isEmpty)) {
-          throw const AppException(ErrorCode.profileInvalid);
-        }
-        if (shopId != null && shopId is! String)
-          throw const AppException(ErrorCode.profileInvalid);
-        return UserProfile(
-          uid: uid,
-          name: name,
-          email: email,
-          role: role,
-          shopId: shopId as String?,
-          languageCode: m['languageCode'] as String?,
-          barberId: m['barberId'] as String?,
-        );
+        await _user(uid).update({
+          'name': trimmedName,
+          'languageCode': languageCode,
+        });
       });
 
   @override
@@ -119,8 +163,9 @@ class FirestoreIdentityStore implements IdentityStore {
         // a previous (e.g. rejected) application. The rules also forbid updates by the applicant.
         await _db.runTransaction((tx) async {
           final ref = _app(a.uid);
-          if ((await tx.get(ref)).exists)
+          if ((await tx.get(ref)).exists) {
             throw const AppException(ErrorCode.alreadyApplied);
+          }
           tx.set(ref,
               {...a.toSubmitMap(), 'createdAt': FieldValue.serverTimestamp()});
         });

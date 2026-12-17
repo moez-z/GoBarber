@@ -6,6 +6,8 @@ import 'package:gobarber/core/theme/app_theme.dart';
 import 'package:gobarber/core/widgets/ui.dart';
 import 'package:gobarber/providers/auth_provider.dart';
 import 'package:gobarber/providers/owner_application_provider.dart';
+import 'package:gobarber/features/profile/profile_screen.dart';
+import 'package:gobarber/features/platform_admin/users_management_screen.dart';
 
 /// Platform administration. Phase 2.4: review shop-owner applications (approve / reject).
 /// Moderation and analytics come in later phases. Real authorization is in firestore.rules:
@@ -94,6 +96,22 @@ class _PlatformAdminShellState extends State<PlatformAdminShell> {
         ]),
       );
     }
-    return Scaffold(appBar: bar(context, l.platformTitle), body: body);
+    return Scaffold(
+        appBar: bar(context, l.platformTitle, actions: [
+          IconButton(
+              tooltip: l.profileTitle,
+              icon: const Icon(Icons.person_outline),
+              onPressed: () => Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const ProfileScreen()))),
+          if (reviewer != null && !reviewer.isDemo)
+            IconButton(
+                tooltip: l.usersTitle,
+                icon: const Icon(Icons.people_outline),
+                onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => const UsersManagementScreen()))),
+        ]),
+        body: body);
   }
 }

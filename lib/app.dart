@@ -21,6 +21,7 @@ import 'package:gobarber/data/memory/memory_invitation_repository.dart';
 import 'package:gobarber/providers/invitation_provider.dart';
 import 'package:gobarber/data/identity/identity_store.dart';
 import 'package:gobarber/data/identity/store_owner_application_repository.dart';
+import 'package:gobarber/data/identity/store_user_profile_repository.dart';
 import 'package:gobarber/data/memory/memory_identity_store.dart';
 import 'package:gobarber/data/memory/memory_repositories.dart';
 import 'package:gobarber/data/unavailable_repositories.dart';
@@ -49,13 +50,15 @@ class AppDependencies {
     required this.ownerApplications,
     required this.invitations,
     required this.shops,
-  });
+    UserProfileRepository? profiles,
+  }) : profiles = profiles ?? const UnavailableUserProfileRepository();
   final AuthRepository auth;
   final CatalogRepository catalog;
   final AppointmentRepository appointments;
   final OwnerApplicationRepository ownerApplications;
   final InvitationRepository invitations;
   final ShopRepository shops;
+  final UserProfileRepository profiles;
 
   /// In-memory catalog/appointments. Auth defaults to "disabled" (tests / unsupported platforms).
   /// [identity] backs owner applications; by default a private in-memory store.
@@ -71,6 +74,7 @@ class AppDependencies {
         catalog: MemoryCatalogRepository(db),
         appointments: MemoryAppointmentRepository(db),
         ownerApplications: StoreOwnerApplicationRepository(store),
+        profiles: StoreUserProfileRepository(store),
         invitations: invitations ??
             MemoryInvitationRepository(
                 store is MemoryIdentityStore ? store : MemoryIdentityStore()),
@@ -98,6 +102,7 @@ class AppDependencies {
       catalog: FirestoreCatalogRepository(shops),
       appointments: FirestoreAppointmentRepository(),
       ownerApplications: StoreOwnerApplicationRepository(identity),
+      profiles: StoreUserProfileRepository(identity),
       invitations: FirestoreInvitationRepository(),
       shops: shops,
     );
@@ -139,6 +144,7 @@ class GoBarberApp extends StatelessWidget {
               create: (_) => OwnerApplicationProvider(deps.ownerApplications)),
           ChangeNotifierProvider(
               create: (_) => InvitationProvider(deps.invitations)),
+          Provider<UserProfileRepository>.value(value: deps.profiles),
         ],
         child: _PushTokenRegistration(
             child: _AppView(useGoogleFonts: useGoogleFonts)),
@@ -246,7 +252,10 @@ class _AppView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final chosen = context.watch<LocaleProvider>().locale;
-    final code = chosen?.languageCode ??
+    final preferredLanguage = context.watch<AuthProvider>().user?.languageCode;
+    final locale = chosen ??
+        (preferredLanguage == null ? null : Locale(preferredLanguage));
+    final code = locale?.languageCode ??
         WidgetsBinding.instance.platformDispatcher.locale.languageCode;
     final lang = code == 'ar' ? 'ar' : 'fr';
     return MaterialApp(
@@ -254,7 +263,7 @@ class _AppView extends StatelessWidget {
       debugShowCheckedModeBanner: false,
       scaffoldMessengerKey: _rootScaffoldMessengerKey,
       theme: appTheme(lang, googleFonts: useGoogleFonts),
-      locale: chosen,
+      locale: locale,
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: AppLocalizations.localizationsDelegates,
       localeResolutionCallback: (locale, supported) {

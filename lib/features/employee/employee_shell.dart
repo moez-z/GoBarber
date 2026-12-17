@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:gobarber/core/errors/app_exception.dart';
 import 'package:gobarber/core/format/date_format.dart';
 import 'package:gobarber/core/format/money.dart';
 import 'package:gobarber/core/l10n_ext.dart';
@@ -7,6 +8,7 @@ import 'package:gobarber/core/theme/app_theme.dart';
 import 'package:gobarber/core/widgets/ui.dart';
 import 'package:gobarber/models/appointment.dart';
 import 'package:gobarber/features/employee/accepted_invitation_card.dart';
+import 'package:gobarber/features/profile/profile_screen.dart';
 import 'package:gobarber/providers/appointment_provider.dart';
 import 'package:gobarber/providers/auth_provider.dart';
 import 'package:gobarber/providers/invitation_provider.dart';
@@ -20,6 +22,19 @@ class EmployeeShell extends StatefulWidget {
 
 class _EmployeeShellState extends State<EmployeeShell> {
   DateTime day = DateTime.now();
+
+  Future<void> run(Future<void> Function() action) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final l = context.l10n;
+    try {
+      await action();
+    } on AppException catch (e) {
+      messenger.showSnackBar(SnackBar(content: Text(errorText(l, e.code))));
+    } catch (_) {
+      messenger.showSnackBar(
+          SnackBar(content: Text(errorText(l, ErrorCode.unknown))));
+    }
+  }
 
   @override
   void initState() {
@@ -52,7 +67,13 @@ class _EmployeeShellState extends State<EmployeeShell> {
         .firstOrNull;
     String money(int v) => formatTnd(v, l.localeName);
     return Scaffold(
-      appBar: bar(context, l.mySchedule),
+      appBar: bar(context, l.mySchedule, actions: [
+        IconButton(
+            tooltip: l.profileTitle,
+            icon: const Icon(Icons.person_outline),
+            onPressed: () => Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const ProfileScreen()))),
+      ]),
       body: ListView(padding: const EdgeInsets.all(16), children: [
         if (invitationProvider.loading &&
             invitationProvider.acceptedEmploymentInvitation == null)
@@ -104,13 +125,14 @@ class _EmployeeShellState extends State<EmployeeShell> {
                     Expanded(
                         child: OutlinedButton(
                             onPressed: () =>
-                                ap.setStatus(next, Status.checkedIn),
+                                run(() => ap.setStatus(next, Status.checkedIn)),
                             child: Text(l.checkIn))),
                     const SizedBox(width: 8),
                   ],
                   Expanded(
                       child: ElevatedButton(
-                          onPressed: () => ap.setStatus(next, Status.completed),
+                          onPressed: () =>
+                              run(() => ap.setStatus(next, Status.completed)),
                           child: Text(l.complete))),
                 ]),
               ]),
@@ -153,10 +175,23 @@ class _EmployeeShellState extends State<EmployeeShell> {
                               style: muted),
                         ])),
                     pill(statusLabel(l, a.status), statusColor(a.status)),
-                    if (a.status == Status.confirmed ||
+                    if (a.status == Status.pending)
+                      PopupMenuButton<Status>(
+                        onSelected: (status) =>
+                            run(() => ap.setStatus(a, status)),
+                        itemBuilder: (_) => [
+                          PopupMenuItem(
+                              value: Status.confirmed,
+                              child: Text(l.acceptBooking)),
+                          PopupMenuItem(
+                              value: Status.rejected,
+                              child: Text(l.rejectBooking)),
+                        ],
+                      )
+                    else if (a.status == Status.confirmed ||
                         a.status == Status.checkedIn)
                       PopupMenuButton<Status>(
-                        onSelected: (v) => ap.setStatus(a, v),
+                        onSelected: (v) => run(() => ap.setStatus(a, v)),
                         itemBuilder: (_) => [
                           PopupMenuItem(
                               value: Status.checkedIn, child: Text(l.checkIn)),

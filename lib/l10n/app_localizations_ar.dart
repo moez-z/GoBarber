@@ -57,6 +57,51 @@ class AppLocalizationsAr extends AppLocalizations {
   String get languageAr => 'العربية';
 
   @override
+  String get profileTitle => 'ملفي الشخصي';
+
+  @override
+  String get profileName => 'الاسم الكامل';
+
+  @override
+  String get profileEmail => 'البريد الإلكتروني';
+
+  @override
+  String get profileRole => 'الدور';
+
+  @override
+  String get profileShop => 'الصالون';
+
+  @override
+  String get profilePhoto => 'إضافة أو تغيير الصورة الشخصية';
+
+  @override
+  String get profilePhotoSaved => 'تم تحديث الصورة الشخصية.';
+
+  @override
+  String get profileSaved => 'تم تحديث الملف الشخصي.';
+
+  @override
+  String get profileDemoReadOnly => 'ملفات التجربة للقراءة فقط.';
+
+  @override
+  String get profileNameRequired => 'اكتب اسمًا من حرف إلى 80 حرفًا.';
+
+  @override
+  String get saveChanges => 'حفظ التغييرات';
+
+  @override
+  String get usersTitle => 'المستخدمون';
+
+  @override
+  String get usersSearchHint => 'ابحث بالاسم أو البريد الإلكتروني أو الدور…';
+
+  @override
+  String get usersEmpty => 'ما لقينا حتى مستخدم.';
+
+  @override
+  String get editProfile => 'تعديل الملف الشخصي';
+
+  @override
   String get signOut => 'خروج';
 
   @override

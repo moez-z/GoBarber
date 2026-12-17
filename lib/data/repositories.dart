@@ -5,6 +5,7 @@ import 'package:gobarber/models/owner_application.dart';
 import 'package:gobarber/models/service.dart';
 import 'package:gobarber/models/shop.dart';
 import 'package:gobarber/models/user.dart';
+import 'package:gobarber/data/identity/identity_store.dart';
 
 /// Repository interfaces: the UI and Providers depend only on these, so the in-memory
 /// demo implementation can be replaced by Firebase (Phase 2/3) without touching screens.
@@ -98,6 +99,18 @@ abstract class OwnerApplicationRepository {
   /// Approving creates the shop and promotes the applicant to owner atomically.
   Future<void> review(String uid,
       {required bool approve, required String reviewerUid});
+}
+
+abstract class UserProfileRepository {
+  /// Lists profiles for the platform-admin user directory.
+  Future<List<UserProfile>> allUsers();
+
+  /// Updates only the name and language preference. Authorization is enforced by Firestore.
+  Future<void> updateProfile({
+    required String uid,
+    required String name,
+    required String languageCode,
+  });
 }
 
 /// Employee invitations (Phase 2.6). Authorization is enforced by Firestore rules, not here.

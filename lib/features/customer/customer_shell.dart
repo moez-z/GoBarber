@@ -6,6 +6,7 @@ import 'package:gobarber/core/l10n_ext.dart';
 import 'package:gobarber/core/widgets/ui.dart';
 import 'package:gobarber/features/customer/appointments_screen.dart';
 import 'package:gobarber/features/customer/explore_screen.dart';
+import 'package:gobarber/features/profile/profile_screen.dart';
 
 class CustomerShell extends StatefulWidget {
   const CustomerShell({super.key});
@@ -28,6 +29,11 @@ class _CShellState extends State<CustomerShell> {
                   context,
                   MaterialPageRoute(
                       builder: (_) => const MyInvitationsScreen()))),
+        IconButton(
+            tooltip: l.profileTitle,
+            icon: const Icon(Icons.person_outline),
+            onPressed: () => Navigator.push(context,
+                MaterialPageRoute(builder: (_) => const ProfileScreen()))),
       ]),
       body: i == 0 ? const ExploreScreen() : const AppointmentsScreen(),
       bottomNavigationBar: NavigationBar(

@@ -46,6 +46,34 @@ void main() {
       expect(p.email, 'ali@example.com');
       expect(p.languageCode, 'ar');
       expect(u.role, Role.customer);
+      expect(u.languageCode, 'ar');
+    });
+
+    test('profile directory updates preserve account authority fields',
+        () async {
+      store.seedProfile(const UserProfile(
+        uid: 'employee-1',
+        name: 'Barber',
+        email: 'barber@example.com',
+        role: Role.employee,
+        shopId: 'shop-1',
+        languageCode: 'fr',
+      ));
+
+      final users = await store.allProfiles();
+      expect(users.single.uid, 'employee-1');
+      await store.updateProfile(
+        uid: 'employee-1',
+        name: 'Updated Barber',
+        languageCode: 'ar',
+      );
+
+      final updated = store.profiles['employee-1']!;
+      expect(updated.name, 'Updated Barber');
+      expect(updated.languageCode, 'ar');
+      expect(updated.email, 'barber@example.com');
+      expect(updated.role, Role.employee);
+      expect(updated.shopId, 'shop-1');
     });
 
     test('the role is read from the stored profile on sign-in', () async {

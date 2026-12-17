@@ -194,6 +194,96 @@ abstract class AppLocalizations {
   /// **'العربية'**
   String get languageAr;
 
+  /// No description provided for @profileTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mon profil'**
+  String get profileTitle;
+
+  /// No description provided for @profileName.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nom complet'**
+  String get profileName;
+
+  /// No description provided for @profileEmail.
+  ///
+  /// In fr, this message translates to:
+  /// **'E-mail'**
+  String get profileEmail;
+
+  /// No description provided for @profileRole.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rôle'**
+  String get profileRole;
+
+  /// No description provided for @profileShop.
+  ///
+  /// In fr, this message translates to:
+  /// **'Salon'**
+  String get profileShop;
+
+  /// No description provided for @profilePhoto.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter ou modifier la photo de profil'**
+  String get profilePhoto;
+
+  /// No description provided for @profilePhotoSaved.
+  ///
+  /// In fr, this message translates to:
+  /// **'Photo de profil mise à jour.'**
+  String get profilePhotoSaved;
+
+  /// No description provided for @profileSaved.
+  ///
+  /// In fr, this message translates to:
+  /// **'Profil mis à jour.'**
+  String get profileSaved;
+
+  /// No description provided for @profileDemoReadOnly.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les profils de démonstration sont en lecture seule.'**
+  String get profileDemoReadOnly;
+
+  /// No description provided for @profileNameRequired.
+  ///
+  /// In fr, this message translates to:
+  /// **'Saisissez un nom de 1 à 80 caractères.'**
+  String get profileNameRequired;
+
+  /// No description provided for @saveChanges.
+  ///
+  /// In fr, this message translates to:
+  /// **'Enregistrer les modifications'**
+  String get saveChanges;
+
+  /// No description provided for @usersTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Utilisateurs'**
+  String get usersTitle;
+
+  /// No description provided for @usersSearchHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rechercher par nom, e-mail ou rôle…'**
+  String get usersSearchHint;
+
+  /// No description provided for @usersEmpty.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun utilisateur trouvé.'**
+  String get usersEmpty;
+
+  /// No description provided for @editProfile.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier le profil'**
+  String get editProfile;
+
   /// No description provided for @signOut.
   ///
   /// In fr, this message translates to:

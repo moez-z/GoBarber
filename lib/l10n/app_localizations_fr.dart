@@ -57,6 +57,52 @@ class AppLocalizationsFr extends AppLocalizations {
   String get languageAr => 'العربية';
 
   @override
+  String get profileTitle => 'Mon profil';
+
+  @override
+  String get profileName => 'Nom complet';
+
+  @override
+  String get profileEmail => 'E-mail';
+
+  @override
+  String get profileRole => 'Rôle';
+
+  @override
+  String get profileShop => 'Salon';
+
+  @override
+  String get profilePhoto => 'Ajouter ou modifier la photo de profil';
+
+  @override
+  String get profilePhotoSaved => 'Photo de profil mise à jour.';
+
+  @override
+  String get profileSaved => 'Profil mis à jour.';
+
+  @override
+  String get profileDemoReadOnly =>
+      'Les profils de démonstration sont en lecture seule.';
+
+  @override
+  String get profileNameRequired => 'Saisissez un nom de 1 à 80 caractères.';
+
+  @override
+  String get saveChanges => 'Enregistrer les modifications';
+
+  @override
+  String get usersTitle => 'Utilisateurs';
+
+  @override
+  String get usersSearchHint => 'Rechercher par nom, e-mail ou rôle…';
+
+  @override
+  String get usersEmpty => 'Aucun utilisateur trouvé.';
+
+  @override
+  String get editProfile => 'Modifier le profil';
+
+  @override
   String get signOut => 'Déconnexion';
 
   @override

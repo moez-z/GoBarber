@@ -333,6 +333,20 @@ describe('4. customers cannot modify role or shopId', () => {
   });
 });
 
+describe('platform admin user directory', () => {
+  it('can list profiles and update only names and language preferences', async () => {
+    const adminDb = as(U.admin);
+    const users = await assertSucceeds(getDocs(collection(adminDb, 'users')));
+    assert(users.size > 0);
+    const customer = doc(adminDb, 'users', U.customer);
+    await assertSucceeds(updateDoc(customer, { name: 'Updated by admin' }));
+    await assertSucceeds(updateDoc(customer, { languageCode: 'ar' }));
+    await assertFails(updateDoc(customer, { role: 'owner' }));
+    await assertFails(updateDoc(customer, { email: 'changed@example.com' }));
+    await assertFails(updateDoc(customer, { shopId: 'shopB' }));
+  });
+});
+
 // ================================================================== 5-7. applications
 describe('5. applications for another uid', () => {
   it('cannot create an application at another uid\'s path', async () => {
@@ -685,6 +699,33 @@ describe('appointments: privacy and status changes', () => {
     await assertFails(updateDoc(ref(as(U.stranger)), { status: 'cancelled' }));
     await assertSucceeds(updateDoc(ref(as(U.ownerA), 'apptOther'), { status: 'checkedIn' }));
     await assertSucceeds(updateDoc(ref(as(U.empA), 'apptEmp'), { status: 'checkedIn' }));
+    await assertFails(updateDoc(ref(as(U.stranger), 'apptOther'), { status: 'cancelled' }));
+  });
+
+  it('lets employees and owners approve only bookings assigned to them', async () => {
+    const pending = (employeeId) => ({
+      customerId: U.stranger, customerName: 'Stranger', shopId: 'shopA', employeeId,
+      barberId: 'barberA', barberName: 'Barber A', serviceId: 'serviceA', serviceName: 'Cut',
+      start: new Date(Date.now() + 86400000), minutes: 30, priceMillimes: 25000,
+      status: 'pending',
+    });
+    await privileged(async (db) => {
+      await Promise.all([
+        setDoc(ref(db, 'pendingEmployeeAccept'), pending(U.empA)),
+        setDoc(ref(db, 'pendingEmployeeReject'), pending(U.empA)),
+        setDoc(ref(db, 'pendingOwnerAccept'), pending(U.ownerA)),
+        setDoc(ref(db, 'pendingOwnerReject'), pending(U.ownerA)),
+      ]);
+    });
+
+    await assertSucceeds(updateDoc(ref(as(U.empA), 'pendingEmployeeAccept'), { status: 'confirmed' }));
+    await assertSucceeds(updateDoc(ref(as(U.empA), 'pendingEmployeeReject'), { status: 'rejected' }));
+    await assertFails(updateDoc(ref(as(U.ownerA), 'pendingEmployeeAccept'), { status: 'confirmed' }));
+    await assertFails(updateDoc(ref(as(U.ownerA), 'pendingEmployeeReject'), { status: 'rejected' }));
+    await assertFails(updateDoc(ref(as(U.empA), 'pendingOwnerAccept'), { status: 'confirmed' }));
+    await assertFails(updateDoc(ref(as(U.empA), 'pendingOwnerReject'), { status: 'rejected' }));
+    await assertSucceeds(updateDoc(ref(as(U.ownerA), 'pendingOwnerAccept'), { status: 'confirmed' }));
+    await assertSucceeds(updateDoc(ref(as(U.ownerA), 'pendingOwnerReject'), { status: 'rejected' }));
   });
 
   it('rejects tampering with immutable fields, invalid transitions, and deletes', async () => {
@@ -766,7 +807,7 @@ describe('appointments: privacy and status changes', () => {
     const start = at(10);
     const id = `queue-${start.getTime()}`;
     await assertSucceeds(book(start, U.empA, id));
-    await assertSucceeds(updateDoc(ref(as(U.ownerA), id), { status: 'confirmed' }));
+    await assertSucceeds(updateDoc(ref(as(U.empA), id), { status: 'confirmed' }));
 
     const employeeDb = as(U.empA);
     const queueRef = doc(employeeDb, 'shops', 'shopA', 'barberQueue', id);
@@ -810,21 +851,27 @@ describe('appointments: privacy and status changes', () => {
     await assertFails(bookTwoServices(at(12), 1));
   });
 
-  it('lets only the owner accept or reject a pending booking', async () => {
+  it('lets assigned employees accept or reject a pending booking and release its slot', async () => {
     await linkBarber(U.empA);
     const start = at(14);
     const id = `new-${start.getTime()}`;
     const lock = (db) => doc(db, 'shops', 'shopA', 'barberSlots', 'barberA', 'slots', `${start.getTime() / 1000}`);
     await assertSucceeds(book(start));
     await assertFails(updateDoc(ref(as(U.customer), id), { status: 'confirmed' }));
-    await assertFails(updateDoc(ref(as(U.empA), id), { status: 'confirmed' }));
+    await assertFails(updateDoc(ref(as(U.ownerA), id), { status: 'confirmed' }));
     await assertFails(updateDoc(ref(as(U.ownerB), id), { status: 'confirmed' }));
-    // Rejecting must free the slot in the same batch.
-    await assertFails(updateDoc(ref(as(U.ownerA), id), { status: 'rejected' }));
-    const db = as(U.ownerA);
-    await assertSucceeds(writeBatch(db).update(ref(db, id), { status: 'rejected' }).delete(lock(db)).commit());
-    await assertSucceeds(book(start, U.empA, 'rebooked'));
-    await assertSucceeds(updateDoc(ref(as(U.ownerA), 'rebooked'), { status: 'confirmed' }));
+    await assertSucceeds(updateDoc(ref(as(U.empA), id), { status: 'confirmed' }));
+
+    const rejectStart = at(15);
+    const rejectId = `new-${rejectStart.getTime()}`;
+    const rejectLock = (db) => doc(db, 'shops', 'shopA', 'barberSlots', 'barberA', 'slots', `${rejectStart.getTime() / 1000}`);
+    await assertSucceeds(book(rejectStart));
+    const ownerDb = as(U.ownerA);
+    await assertFails(writeBatch(ownerDb).update(ref(ownerDb, rejectId), { status: 'rejected' }).delete(rejectLock(ownerDb)).commit());
+    const employeeDb = as(U.empA);
+    await assertSucceeds(writeBatch(employeeDb).update(ref(employeeDb, rejectId), { status: 'rejected' }).delete(rejectLock(employeeDb)).commit());
+    await assertSucceeds(book(rejectStart, U.empA, 'rebooked'));
+    await assertSucceeds(updateDoc(ref(as(U.empA), 'rebooked'), { status: 'confirmed' }));
   });
 
   it('lets a customer book an owner who is also a barber', async () => {

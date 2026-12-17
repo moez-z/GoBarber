@@ -7,6 +7,7 @@ import 'package:gobarber/models/owner_application.dart';
 import 'package:gobarber/models/service.dart';
 import 'package:gobarber/models/shop.dart';
 import 'package:gobarber/models/user.dart';
+import 'package:gobarber/data/identity/identity_store.dart';
 
 /// Explicit production-mode failure when Firebase did not initialize. It never returns demo data.
 Never _unavailable() => throw const AppException(ErrorCode.unavailable);
@@ -115,6 +116,19 @@ class UnavailableOwnerApplicationRepository
   @override
   Future<void> review(String uid,
           {required bool approve, required String reviewerUid}) async =>
+      _unavailable();
+}
+
+class UnavailableUserProfileRepository implements UserProfileRepository {
+  const UnavailableUserProfileRepository();
+  @override
+  Future<List<UserProfile>> allUsers() async => _unavailable();
+  @override
+  Future<void> updateProfile({
+    required String uid,
+    required String name,
+    required String languageCode,
+  }) async =>
       _unavailable();
 }
 

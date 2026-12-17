@@ -25,7 +25,7 @@ class BackendAuthRepository implements AuthRepository {
 
   Future<AppUser> _toUser(AuthAccount a) async {
     var role = Role.customer;
-    String? shopId, name, barberId;
+    String? shopId, name, barberId, languageCode;
     ApplicationStatus? application;
     final store = _store;
     if (store != null) {
@@ -35,6 +35,7 @@ class BackendAuthRepository implements AuthRepository {
         final isAdmin = await store.isPlatformAdmin(a.uid);
         final p = await store.profile(a.uid);
         if (p != null && p.name.trim().isNotEmpty) name = p.name.trim();
+        languageCode = p?.languageCode;
         if (isAdmin) {
           role = Role.platformAdmin;
         } else {
@@ -79,7 +80,8 @@ class BackendAuthRepository implements AuthRepository {
         emailVerified: a.emailVerified,
         shopId: shopId,
         barberId: barberId,
-        ownerApplication: application);
+        ownerApplication: application,
+        languageCode: languageCode);
   }
 
   /// Heals accounts created before profiles existed (or whose profile write failed).

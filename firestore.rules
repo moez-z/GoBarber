@@ -368,6 +368,13 @@ service cloud.firestore {
         && (request.resource.data.get('languageCode', null) == null
             || request.resource.data.get('languageCode', null) in ['fr', 'ar']);
 
+      // Platform admins may edit only presentation fields across the user directory.
+      allow update: if isPlatformAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'languageCode'])
+        && validText(request.resource.data.name, 1, 80)
+        && (request.resource.data.get('languageCode', null) == null
+            || request.resource.data.get('languageCode', null) in ['fr', 'ar']);
+
       // Owner provisioning leg of the approval batch (administrator only).
       allow update: if isPlatformAdmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'shopId'])
@@ -695,10 +702,14 @@ service cloud.firestore {
             && resource.data.status in ['pending', 'confirmed']
             && request.resource.data.status == 'cancelled')
           || isPlatformAdmin()
-          || isOwnerOf(resource.data.shopId)
-          || (resource.data.status != 'pending'
-            && isActiveEmployeeOf(resource.data.shopId)
-            && resource.data.employeeId == request.auth.uid)
+          || (isOwnerOf(resource.data.shopId)
+            && (!(resource.data.status == 'pending'
+                && request.resource.data.status in ['confirmed', 'rejected'])
+              || resource.data.employeeId == request.auth.uid))
+          || (isActiveEmployeeOf(resource.data.shopId)
+            && resource.data.employeeId == request.auth.uid
+            && (resource.data.status != 'pending'
+              || request.resource.data.status in ['confirmed', 'rejected']))
         )
         && (!(request.resource.data.status in ['cancelled', 'rejected'])
           || bookingLocksReleased(resource.data));

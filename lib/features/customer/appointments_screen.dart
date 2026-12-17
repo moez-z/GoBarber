@@ -68,10 +68,8 @@ class AppointmentsScreen extends StatelessWidget {
                             Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  if (a.status == Status.pending)
-                                    pill(statusLabel(l, a.status), C.muted)
-                                  else
-                                    pill(l.confirmedSession, C.amber),
+                                  pill(statusLabel(l, a.status),
+                                      statusColor(a.status)),
                                   const SizedBox(height: 8),
                                   Text(whenLabel(l, a.start),
                                       style: const TextStyle(
@@ -90,47 +88,56 @@ class AppointmentsScreen extends StatelessWidget {
                                   AppointmentTrackingPanel(
                                       appointment: a, provider: ap),
                                   const SizedBox(height: 12),
-                                  OutlinedButton(
-                                      style: OutlinedButton.styleFrom(
-                                          foregroundColor: C.err,
-                                          side: const BorderSide(color: C.err)),
-                                      onPressed: () =>
-                                          ap.setStatus(a, Status.cancelled),
-                                      child: Text(l.cancelAppointment)),
+                                  if (a.status.customerCanCancel)
+                                    OutlinedButton(
+                                        style: OutlinedButton.styleFrom(
+                                            foregroundColor: C.err,
+                                            side:
+                                                const BorderSide(color: C.err)),
+                                        onPressed: () =>
+                                            ap.setStatus(a, Status.cancelled),
+                                        child: Text(l.cancelAppointment)),
                                 ]),
                             border: C.amber.withValues(alpha: .4)),
                     ])),
             ListView(padding: const EdgeInsets.all(16), children: [
               if (past.isEmpty) Center(child: Text(l.noHistory, style: muted)),
               for (final a in past)
-                box(Row(children: [
-                  Expanded(
-                      child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                        Text(
-                            '${a.displayServiceName} • ${formatTnd(a.priceMillimes, l.localeName)}',
-                            style:
-                                const TextStyle(fontWeight: FontWeight.w600)),
-                        Text(
-                            '${a.barberName} • ${fmtDate('d MMM y', a.start, l.localeName)}',
-                            style: muted),
-                        const SizedBox(height: 6),
-                        pill(statusLabel(l, a.status), statusColor(a.status)),
-                      ])),
-                  if (cat.barberById(a.barberId) != null)
-                    SizedBox(
-                        width: 110,
-                        child: ElevatedButton(
-                            onPressed: () {
-                              final sv = cat.services
-                                  .where((x) => x.id == a.serviceId);
-                              openBooking(context, cat.barberById(a.barberId)!,
-                                  sv.isEmpty ? null : sv.first);
-                            },
-                            child:
-                                Text(l.rebook, textAlign: TextAlign.center))),
-                ])),
+                box(
+                    Row(children: [
+                      Expanded(
+                          child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                            Text(
+                                '${a.displayServiceName} • ${formatTnd(a.priceMillimes, l.localeName)}',
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w600)),
+                            Text(
+                                '${a.barberName} • ${fmtDate('d MMM y', a.start, l.localeName)}',
+                                style: muted),
+                            const SizedBox(height: 6),
+                            pill(statusLabel(l, a.status),
+                                statusColor(a.status)),
+                          ])),
+                      if (cat.barberById(a.barberId) != null)
+                        SizedBox(
+                            width: 110,
+                            child: ElevatedButton(
+                                onPressed: () {
+                                  final sv = cat.services
+                                      .where((x) => x.id == a.serviceId);
+                                  openBooking(
+                                      context,
+                                      cat.barberById(a.barberId)!,
+                                      sv.isEmpty ? null : sv.first);
+                                },
+                                child: Text(l.rebook,
+                                    textAlign: TextAlign.center))),
+                    ]),
+                    border: a.status.releasesSlot
+                        ? C.err.withValues(alpha: .4)
+                        : null),
             ]),
           ]),
         ),
