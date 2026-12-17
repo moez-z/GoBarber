@@ -78,8 +78,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -87,9 +86,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
     delegate,
-    GlobalMaterialLocalizations.delegate,
-    GlobalCupertinoLocalizations.delegate,
-    GlobalWidgetsLocalizations.delegate,
+    ...GlobalMaterialLocalizations.delegates,
   ];
 
   /// A list of this localizations delegate's supported locales.
@@ -1352,18 +1349,26 @@ abstract class AppLocalizations {
   /// **'Votre compte démarre avec le rôle client. Demandez au propriétaire du salon de vous inviter, vérifiez votre adresse e-mail, puis acceptez l’invitation. Votre compte rejoindra l’équipe avec le type choisi par le propriétaire.'**
   String get barberRegisterIntro;
 
+  /// No description provided for @notifySuccessTitle.
+  ///
   /// In fr, this message translates to:
   /// **'C’est fait'**
   String get notifySuccessTitle;
 
+  /// No description provided for @notifyErrorTitle.
+  ///
   /// In fr, this message translates to:
   /// **'Erreur'**
   String get notifyErrorTitle;
 
+  /// No description provided for @notifyWarningTitle.
+  ///
   /// In fr, this message translates to:
   /// **'Attention'**
   String get notifyWarningTitle;
 
+  /// No description provided for @notifyInfoTitle.
+  ///
   /// In fr, this message translates to:
   /// **'Information'**
   String get notifyInfoTitle;
