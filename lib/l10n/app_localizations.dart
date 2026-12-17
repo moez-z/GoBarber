@@ -1351,6 +1351,22 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Votre compte démarre avec le rôle client. Demandez au propriétaire du salon de vous inviter, vérifiez votre adresse e-mail, puis acceptez l’invitation. Votre compte rejoindra l’équipe avec le type choisi par le propriétaire.'**
   String get barberRegisterIntro;
+
+  /// In fr, this message translates to:
+  /// **'C’est fait'**
+  String get notifySuccessTitle;
+
+  /// In fr, this message translates to:
+  /// **'Erreur'**
+  String get notifyErrorTitle;
+
+  /// In fr, this message translates to:
+  /// **'Attention'**
+  String get notifyWarningTitle;
+
+  /// In fr, this message translates to:
+  /// **'Information'**
+  String get notifyInfoTitle;
 }
 
 class _AppLocalizationsDelegate

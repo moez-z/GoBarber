@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:gobarber/core/errors/app_exception.dart';
 import 'package:gobarber/core/format/date_format.dart';
 import 'package:gobarber/core/l10n_ext.dart';
+import 'package:gobarber/core/notifications/app_notifier.dart';
 import 'package:gobarber/core/theme/app_theme.dart';
 import 'package:gobarber/core/widgets/ui.dart';
 import 'package:gobarber/models/employee_invitation.dart';
@@ -43,7 +44,6 @@ class _EmployeeInvitationsState extends State<EmployeeInvitationsScreen> {
     final id = user?.shopId;
     if (user == null || id == null) return;
     final l = context.l10n;
-    final m = ScaffoldMessenger.of(context);
     final p = context.read<InvitationProvider>();
     final ok = await p.invite(
         shopId: id,
@@ -54,7 +54,7 @@ class _EmployeeInvitationsState extends State<EmployeeInvitationsScreen> {
     if (!mounted) return;
     if (ok) {
       email.clear();
-      m.showSnackBar(SnackBar(content: Text(l.inviteSent)));
+      AppNotifier.success(l.inviteSent);
     }
   }
 

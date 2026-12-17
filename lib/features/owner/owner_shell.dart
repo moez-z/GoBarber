@@ -6,6 +6,7 @@ import 'package:gobarber/core/errors/app_exception.dart';
 import 'package:gobarber/core/format/date_format.dart';
 import 'package:gobarber/core/format/money.dart';
 import 'package:gobarber/core/l10n_ext.dart';
+import 'package:gobarber/core/notifications/app_notifier.dart';
 import 'package:gobarber/core/theme/app_theme.dart';
 import 'package:gobarber/core/widgets/ui.dart';
 import 'package:gobarber/features/owner/employee_invitations_screen.dart';
@@ -89,14 +90,13 @@ class _OwnerState extends State<OwnerShell> {
   }
 
   Future<void> run(Future<void> Function() action) async {
-    final m = ScaffoldMessenger.of(context);
     final l = context.l10n;
     try {
       await action();
     } on AppException catch (e) {
-      m.showSnackBar(SnackBar(content: Text(errorText(l, e.code))));
+      AppNotifier.error(errorText(l, e.code));
     } catch (_) {
-      m.showSnackBar(SnackBar(content: Text(errorText(l, ErrorCode.unknown))));
+      AppNotifier.error(errorText(l, ErrorCode.unknown));
     }
   }
 

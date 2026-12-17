@@ -357,5 +357,9 @@
   "accountTypeBarberHint": "Créez votre compte, puis acceptez l’invitation du propriétaire du salon.",
   "accountTypeOwner": "Barbier avec mon salon",
   "accountTypeOwnerHint": "J’inscris et je gère mon propre salon.",
-  "barberRegisterIntro": "Votre compte démarre avec le rôle client. Demandez au propriétaire du salon de vous inviter, vérifiez votre adresse e-mail, puis acceptez l’invitation. Votre compte rejoindra l’équipe avec le type choisi par le propriétaire."
+  "barberRegisterIntro": "Votre compte démarre avec le rôle client. Demandez au propriétaire du salon de vous inviter, vérifiez votre adresse e-mail, puis acceptez l’invitation. Votre compte rejoindra l’équipe avec le type choisi par le propriétaire.",
+  "notifySuccessTitle": "C’est fait",
+  "notifyErrorTitle": "Erreur",
+  "notifyWarningTitle": "Attention",
+  "notifyInfoTitle": "Information"
 }

@@ -6,8 +6,10 @@ import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/foundation.dart';
 import 'package:provider/provider.dart';
+import 'package:toastification/toastification.dart';
 import 'package:gobarber/core/config/app_config.dart';
 import 'package:gobarber/core/l10n_ext.dart';
+import 'package:gobarber/core/notifications/app_notifier.dart';
 import 'package:gobarber/core/theme/app_theme.dart';
 import 'package:gobarber/data/auth/backend_auth_repository.dart';
 import 'package:gobarber/data/auth/disabled_auth_repository.dart';
@@ -151,8 +153,6 @@ class GoBarberApp extends StatelessWidget {
       );
 }
 
-final _rootScaffoldMessengerKey = GlobalKey<ScaffoldMessengerState>();
-
 class _PushTokenRegistration extends StatefulWidget {
   const _PushTokenRegistration({required this.child});
   final Widget child;
@@ -206,8 +206,7 @@ class _PushTokenRegistrationState extends State<_PushTokenRegistration> {
       _messageSubscription = FirebaseMessaging.onMessage.listen((message) {
         final body = message.notification?.body;
         if (body != null) {
-          _rootScaffoldMessengerKey.currentState
-              ?.showSnackBar(SnackBar(content: Text(body)));
+          AppNotifier.info(body, title: message.notification?.title);
         }
       });
       await messaging.register(
@@ -261,7 +260,7 @@ class _AppView extends StatelessWidget {
     return MaterialApp(
       title: 'GoBarber',
       debugShowCheckedModeBanner: false,
-      scaffoldMessengerKey: _rootScaffoldMessengerKey,
+      navigatorKey: AppNotifier.navigatorKey,
       theme: appTheme(lang, googleFonts: useGoogleFonts),
       locale: locale,
       supportedLocales: AppLocalizations.supportedLocales,
@@ -276,14 +275,17 @@ class _AppView extends StatelessWidget {
         final u = context.watch<AuthProvider>().user;
         final banner = u != null && !u.isDemo && !u.emailVerified;
         // Same widget structure whether or not the banner shows, so navigation state survives.
-        return Column(children: [
-          const VerificationBanner(),
-          Expanded(
-              child: MediaQuery.removePadding(
-                  context: context,
-                  removeTop: banner,
-                  child: child ?? const SizedBox.shrink())),
-        ]);
+        return ToastificationConfigProvider(
+          config: const ToastificationConfig(maxToastLimit: 3),
+          child: Column(children: [
+            const VerificationBanner(),
+            Expanded(
+                child: MediaQuery.removePadding(
+                    context: context,
+                    removeTop: banner,
+                    child: child ?? const SizedBox.shrink())),
+          ]),
+        );
       },
       home: const _Gate(),
     );

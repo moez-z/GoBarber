@@ -5,6 +5,7 @@ import 'package:gobarber/core/config/app_config.dart';
 import 'package:gobarber/core/format/date_format.dart';
 import 'package:gobarber/core/format/money.dart';
 import 'package:gobarber/core/l10n_ext.dart';
+import 'package:gobarber/core/notifications/app_notifier.dart';
 import 'package:gobarber/core/theme/app_theme.dart';
 import 'package:gobarber/core/widgets/ui.dart';
 import 'package:gobarber/models/barber.dart';
@@ -91,7 +92,6 @@ class _BookState extends State<BookScreen> {
 
   Future<void> confirm() async {
     final l = context.l10n;
-    final m = ScaffoldMessenger.of(context);
     final nav = Navigator.of(context);
     final b = widget.barber, services = selectedServices, at = slot!;
     final me = context.read<AuthProvider>().user!;
@@ -100,11 +100,10 @@ class _BookState extends State<BookScreen> {
       await context
           .read<AppointmentProvider>()
           .book(customer: me, barber: b, services: services, start: at);
-      m.showSnackBar(SnackBar(
-          content: Text(l.bookingRequested(whenLabel(l, at), b.name))));
+      AppNotifier.success(l.bookingRequested(whenLabel(l, at), b.name));
       nav.pop();
     } on AppException catch (e) {
-      m.showSnackBar(SnackBar(content: Text(errorText(l, e.code))));
+      AppNotifier.error(errorText(l, e.code));
       if (mounted) {
         setState(() {
           saving = false;
@@ -113,7 +112,7 @@ class _BookState extends State<BookScreen> {
         await _loadAvailability();
       }
     } catch (_) {
-      m.showSnackBar(SnackBar(content: Text(errorText(l, ErrorCode.unknown))));
+      AppNotifier.error(errorText(l, ErrorCode.unknown));
       if (mounted) setState(() => saving = false);
     }
   }
@@ -170,8 +169,7 @@ class _BookState extends State<BookScreen> {
                 if (!selectedServiceIds.contains(v.id) &&
                     (selectedServiceIds.length >= 2 ||
                         totalMinutes + v.minutes > 60)) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text(l.serviceSelectionLimit)));
+                  AppNotifier.warning(l.serviceSelectionLimit);
                   return;
                 }
                 setState(() {

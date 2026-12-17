@@ -715,4 +715,16 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get barberRegisterIntro =>
       'Votre compte démarre avec le rôle client. Demandez au propriétaire du salon de vous inviter, vérifiez votre adresse e-mail, puis acceptez l’invitation. Votre compte rejoindra l’équipe avec le type choisi par le propriétaire.';
+
+  @override
+  String get notifySuccessTitle => 'C’est fait';
+
+  @override
+  String get notifyErrorTitle => 'Erreur';
+
+  @override
+  String get notifyWarningTitle => 'Attention';
+
+  @override
+  String get notifyInfoTitle => 'Information';
 }

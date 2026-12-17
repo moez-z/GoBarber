@@ -705,4 +705,16 @@ class AppLocalizationsAr extends AppLocalizations {
   @override
   String get barberRegisterIntro =>
       'حسابك يبدأ بدور حريف. اطلب من صاحب الصالون يبعثلك دعوة، أكّد الإيميل وبعد اقبلها. وقتها تنضم للفريق بالنوع اللي يختارو صاحب الصالون.';
+
+  @override
+  String get notifySuccessTitle => 'تمّت';
+
+  @override
+  String get notifyErrorTitle => 'صار مشكل';
+
+  @override
+  String get notifyWarningTitle => 'رد بالك';
+
+  @override
+  String get notifyInfoTitle => 'معلومة';
 }
