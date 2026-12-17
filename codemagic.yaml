@@ -11,11 +11,18 @@ workflows:
       - name: Get packages
         script: flutter pub get
       - name: Build iOS without signing
-        script: flutter build ios --release --no-codesign
+        script: |
+          flutter build ios --release --no-codesign --config-only
+          xcodebuild -workspace ios/Runner.xcworkspace -scheme Runner \
+            -configuration Release -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/ios_dd \
+            CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
+            build
       - name: Package IPA
         script: |
           mkdir -p Payload
-          cp -r build/ios/iphoneos/Runner.app Payload/
+          cp -r build/ios_dd/Build/Products/Release-iphoneos/Runner.app Payload/
           zip -r GoBarber-unsigned.ipa Payload
     artifacts:
       - GoBarber-unsigned.ipa
