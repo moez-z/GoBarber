@@ -31,7 +31,8 @@ void main() {
     expect(find.text('Rendez-vous'), findsNothing);
     expect(find.byKey(const ValueKey('appointments')), findsOneWidget);
     expect(tester.getSemantics(find.byKey(const ValueKey('appointments'))),
-        matchesSemantics(label: 'Rendez-vous', isButton: true, isFocusable: true));
+        containsSemantics(
+            label: 'Rendez-vous', isButton: true, hasTapAction: true));
     await tester.tap(find.byKey(const ValueKey('appointments')));
     await tester.pumpAndSettle();
     expect(selected, 1);

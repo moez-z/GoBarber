@@ -9,6 +9,7 @@ import 'package:gobarber/core/l10n_ext.dart';
 import 'package:gobarber/core/notifications/app_notifier.dart';
 import 'package:gobarber/core/theme/app_theme.dart';
 import 'package:gobarber/core/widgets/ui.dart';
+import 'package:gobarber/core/ui/ui.dart' as gb;
 import 'package:gobarber/features/owner/employee_invitations_screen.dart';
 import 'package:gobarber/features/profile/profile_screen.dart';
 import 'package:gobarber/models/appointment.dart';
@@ -421,25 +422,33 @@ class _OwnerState extends State<OwnerShell> {
           ])),
       ]),
     ];
-    return Scaffold(
-      appBar: bar(
-          context, auth.user?.role == Role.owner ? l.ownerTitle : 'GoBarber',
-          actions: [
-            if (auth.user != null && !auth.user!.isDemo)
-              IconButton(
-                  tooltip: l.inviteEmployeeTitle,
-                  icon: const Icon(Icons.person_add_alt_1),
-                  onPressed: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (_) => const EmployeeInvitationsScreen()))),
+    final initials =
+        (auth.user?.name.trim().split(RegExp(r'\s+')) ?? const <String>[])
+            .where((part) => part.isNotEmpty)
+            .take(2)
+            .map((part) => part.substring(0, 1).toUpperCase())
+            .join();
+    return gb.GbScaffold(
+      appBar: gb.GbAppBar(
+        title: auth.user?.role == Role.owner ? l.ownerTitle : 'GoBarber',
+        variant: gb.GbAppBarVariant.owner,
+        actions: [
+          if (auth.user != null && !auth.user!.isDemo)
             IconButton(
-                tooltip: l.profileTitle,
-                icon: const Icon(Icons.person_outline),
-                onPressed: () => Navigator.push(context,
-                    MaterialPageRoute(builder: (_) => const ProfileScreen()))),
-          ]),
-      body: pages[i],
+                tooltip: l.inviteEmployeeTitle,
+                icon: const Icon(Icons.person_add),
+                onPressed: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => const EmployeeInvitationsScreen()))),
+          const LanguageMenu(),
+          IconButton(
+              tooltip: l.signOut,
+              icon: const Icon(Icons.logout),
+              onPressed: () => confirmSignOut(context)),
+        ],
+      ),
+      child: pages[i],
       floatingActionButton: i < 2
           ? null
           : FloatingActionButton(
@@ -447,19 +456,36 @@ class _OwnerState extends State<OwnerShell> {
               foregroundColor: Colors.white,
               onPressed: add,
               child: const Icon(Icons.add)),
-      bottomNavigationBar: NavigationBar(
+      bottomNavigationBar: gb.GbFloatingNav(
+        owner: true,
         selectedIndex: i,
-        onDestinationSelected: (v) => setState(() => i = v),
-        destinations: [
-          NavigationDestination(
-              icon: const Icon(Icons.dashboard_outlined), label: l.navOverview),
-          NavigationDestination(
-              icon: const Icon(Icons.calendar_month_outlined),
-              label: l.timeline),
-          NavigationDestination(
-              icon: const Icon(Icons.content_cut), label: l.navBarbers),
-          NavigationDestination(
-              icon: const Icon(Icons.list_alt), label: l.navServices),
+        profileInitials: initials.isEmpty ? '?' : initials,
+        onProfileTap: () => Navigator.push(
+            context, MaterialPageRoute(builder: (_) => const ProfileScreen())),
+        items: [
+          gb.GbNavItem(
+              id: 'overview',
+              icon: Icons.grid_view_outlined,
+              selectedIcon: Icons.grid_view,
+              label: l.navOverview,
+              onTap: () => setState(() => i = 0)),
+          gb.GbNavItem(
+              id: 'agenda',
+              icon: Icons.calendar_today_outlined,
+              selectedIcon: Icons.calendar_today,
+              label: l.timeline,
+              onTap: () => setState(() => i = 1)),
+          gb.GbNavItem(
+              id: 'barbers',
+              icon: Icons.content_cut,
+              label: l.navBarbers,
+              onTap: () => setState(() => i = 2)),
+          gb.GbNavItem(
+              id: 'services',
+              icon: Icons.list_alt,
+              selectedIcon: Icons.list_alt,
+              label: l.navServices,
+              onTap: () => setState(() => i = 3)),
         ],
       ),
     );

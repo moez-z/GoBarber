@@ -8,10 +8,14 @@ class GbScaffold extends StatelessWidget {
   const GbScaffold(
       {super.key,
       required this.child,
+      this.appBar,
       this.bottomNavigationBar,
+      this.floatingActionButton,
       this.extendBody = false});
   final Widget child;
+  final PreferredSizeWidget? appBar;
   final Widget? bottomNavigationBar;
+  final Widget? floatingActionButton;
   final bool extendBody;
   @override
   Widget build(BuildContext context) {
@@ -19,6 +23,8 @@ class GbScaffold extends StatelessWidget {
     return Scaffold(
         extendBody: extendBody,
         backgroundColor: Colors.transparent,
+        appBar: appBar,
+        floatingActionButton: floatingActionButton,
         body: DecoratedBox(
             decoration: BoxDecoration(
                 gradient: LinearGradient(
@@ -135,9 +141,8 @@ class _NavButton extends StatelessWidget {
                   Icon(
                     icon,
                     size: 20,
-                    color: selected
-                        ? scheme.onSurface
-                        : scheme.onSurfaceVariant,
+                    color:
+                        selected ? scheme.onSurface : scheme.onSurfaceVariant,
                   ),
                   if (!owner && selected) ...[
                     const SizedBox(width: 6),
@@ -252,7 +257,18 @@ class GbAppBar extends StatelessWidget implements PreferredSizeWidget {
           Expanded(
               child: Text(title, style: Theme.of(context).textTheme.titleLarge))
         ]),
-        actions: actions);
+        actions: [
+          for (final action in actions)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 8),
+              child: Material(
+                color: scheme.surfaceContainerLowest,
+                shape: const CircleBorder(),
+                child: SizedBox(
+                    width: 36, height: 36, child: Center(child: action)),
+              ),
+            ),
+        ]);
   }
 }
 
