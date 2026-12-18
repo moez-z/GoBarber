@@ -1,0 +1,537 @@
+import 'package:flutter/material.dart';
+import 'package:gobarber/core/theme/app_theme.dart';
+
+GoBarberColors _tokens(BuildContext context) =>
+    Theme.of(context).extension<GoBarberColors>()!;
+
+class GbScaffold extends StatelessWidget {
+  const GbScaffold(
+      {super.key,
+      required this.child,
+      this.bottomNavigationBar,
+      this.extendBody = false});
+  final Widget child;
+  final Widget? bottomNavigationBar;
+  final bool extendBody;
+  @override
+  Widget build(BuildContext context) {
+    final c = _tokens(context);
+    return Scaffold(
+        extendBody: extendBody,
+        backgroundColor: Colors.transparent,
+        body: DecoratedBox(
+            decoration: BoxDecoration(
+                gradient: LinearGradient(
+                    begin: Alignment.topLeft,
+                    end: Alignment.bottomRight,
+                    colors: [c.mistStart, c.mistMid, c.mistEnd])),
+            child: SafeArea(
+                child: Center(
+                    child: ConstrainedBox(
+                        constraints: const BoxConstraints(maxWidth: 448),
+                        child: Padding(
+                            padding: const EdgeInsets.only(bottom: 112),
+                            child: child))))),
+        bottomNavigationBar: bottomNavigationBar);
+  }
+}
+
+class GbNavItem {
+  const GbNavItem(
+      {required this.id,
+      required this.icon,
+      required this.label,
+      required this.onTap,
+      this.selectedIcon});
+  final String id;
+  final IconData icon;
+  final IconData? selectedIcon;
+  final String label;
+  final VoidCallback onTap;
+}
+
+class GbFloatingNav extends StatelessWidget {
+  const GbFloatingNav(
+      {super.key,
+      required this.items,
+      required this.selectedIndex,
+      required this.profileInitials,
+      required this.onProfileTap,
+      this.owner = false});
+  final List<GbNavItem> items;
+  final int selectedIndex;
+  final String profileInitials;
+  final VoidCallback onProfileTap;
+  final bool owner;
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return SafeArea(
+        top: false,
+        child: Padding(
+            padding:
+                const EdgeInsets.only(left: 16, right: 16, bottom: 20, top: 8),
+            child: Row(
+                mainAxisSize: MainAxisSize.min,
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Container(
+                      padding: EdgeInsets.all(owner ? 4 : 4),
+                      decoration: BoxDecoration(
+                          color: scheme.surfaceContainerLowest,
+                          borderRadius: BorderRadius.circular(9999),
+                          boxShadow: [
+                            BoxShadow(
+                                color: scheme.shadow.withValues(alpha: .12),
+                                blurRadius: 16,
+                                offset: const Offset(0, 6))
+                          ]),
+                      child: Row(mainAxisSize: MainAxisSize.min, children: [
+                        for (var i = 0; i < items.length; i++)
+                          _NavButton(
+                              item: items[i],
+                              selected: i == selectedIndex,
+                              owner: owner),
+                      ])),
+                  const SizedBox(width: 8),
+                  GbAvatar(
+                      initials: profileInitials, onTap: onProfileTap, size: 48),
+                ])));
+  }
+}
+
+class _NavButton extends StatelessWidget {
+  const _NavButton(
+      {required this.item, required this.selected, required this.owner});
+  final GbNavItem item;
+  final bool selected, owner;
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final icon = selected ? (item.selectedIcon ?? item.icon) : item.icon;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: item.label,
+      child: Tooltip(
+        message: item.label,
+        child: AnimatedContainer(
+          key: ValueKey<String>(item.id),
+          duration: const Duration(milliseconds: 120),
+          curve: Curves.easeOut,
+          height: owner ? 40 : 40,
+          decoration: BoxDecoration(
+            color: selected ? scheme.surfaceContainerHigh : Colors.transparent,
+            borderRadius: BorderRadius.circular(9999),
+          ),
+          child: InkWell(
+            onTap: item.onTap,
+            borderRadius: BorderRadius.circular(9999),
+            child: Padding(
+              padding: EdgeInsets.symmetric(horizontal: owner ? 10 : 12),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Icon(
+                    icon,
+                    size: 20,
+                    color: selected
+                        ? scheme.onSurface
+                        : scheme.onSurfaceVariant,
+                  ),
+                  if (!owner && selected) ...[
+                    const SizedBox(width: 6),
+                    Text(
+                      item.label,
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                            color: scheme.onSurface,
+                            fontWeight: FontWeight.w600,
+                          ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class GbAvatar extends StatelessWidget {
+  const GbAvatar(
+      {super.key,
+      required this.initials,
+      this.image,
+      this.onTap,
+      this.size = 40});
+  final String initials;
+  final ImageProvider? image;
+  final VoidCallback? onTap;
+  final double size;
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+        color: scheme.surfaceContainerLowest,
+        shape: const CircleBorder(),
+        elevation: 2,
+        shadowColor: scheme.shadow.withValues(alpha: .12),
+        child: InkWell(
+            onTap: onTap,
+            customBorder: const CircleBorder(),
+            child: Container(
+                width: size,
+                height: size,
+                decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                        color: scheme.surfaceContainerLowest, width: 2),
+                    image: image == null
+                        ? null
+                        : DecorationImage(image: image!, fit: BoxFit.cover)),
+                alignment: Alignment.center,
+                child: image == null
+                    ? Text(initials,
+                        style: Theme.of(context).textTheme.labelLarge)
+                    : null)));
+  }
+}
+
+enum GbAppBarVariant { client, owner }
+
+class GbAppBar extends StatelessWidget implements PreferredSizeWidget {
+  const GbAppBar(
+      {super.key,
+      required this.title,
+      required this.variant,
+      this.avatarInitials = '',
+      this.actions = const [],
+      this.onAvatarTap});
+  final String title, avatarInitials;
+  final GbAppBarVariant variant;
+  final List<Widget> actions;
+  final VoidCallback? onAvatarTap;
+  @override
+  Size get preferredSize => const Size.fromHeight(kToolbarHeight);
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    final c = _tokens(context);
+    if (variant == GbAppBarVariant.client) {
+      return AppBar(
+          leadingWidth: 56,
+          leading: Center(
+              child: GbAvatar(
+                  initials: avatarInitials, onTap: onAvatarTap, size: 36)),
+          centerTitle: true,
+          title: Text('GOBARBER',
+              style: Theme.of(context)
+                  .textTheme
+                  .titleMedium
+                  ?.copyWith(fontWeight: FontWeight.w700, letterSpacing: 1.8)),
+          actions: [
+            for (final action in actions)
+              Padding(padding: const EdgeInsets.only(right: 8), child: action)
+          ]);
+    }
+    return AppBar(
+        titleSpacing: 16,
+        backgroundColor: c.mistStart.withValues(alpha: .95),
+        shape: Border(bottom: BorderSide(color: scheme.outlineVariant)),
+        title: Row(children: [
+          Container(
+              width: 36,
+              height: 36,
+              decoration:
+                  BoxDecoration(color: scheme.primary, shape: BoxShape.circle),
+              child:
+                  Icon(Icons.content_cut, color: scheme.onPrimary, size: 18)),
+          const SizedBox(width: 10),
+          Expanded(
+              child: Text(title, style: Theme.of(context).textTheme.titleLarge))
+        ]),
+        actions: actions);
+  }
+}
+
+class GbCard extends StatelessWidget {
+  const GbCard(
+      {super.key,
+      required this.child,
+      this.padding = const EdgeInsets.all(16),
+      this.salon = false,
+      this.onTap});
+  final Widget child;
+  final EdgeInsetsGeometry padding;
+  final bool salon;
+  final VoidCallback? onTap;
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Material(
+        color: scheme.surfaceContainerLowest,
+        elevation: 1,
+        shadowColor: scheme.shadow.withValues(alpha: .06),
+        borderRadius: BorderRadius.circular(salon ? 24 : 20),
+        child: InkWell(
+            onTap: onTap,
+            borderRadius: BorderRadius.circular(salon ? 24 : 20),
+            child: Padding(padding: padding, child: child)));
+  }
+}
+
+class GbKpiCard extends StatelessWidget {
+  const GbKpiCard({super.key, required this.label, required this.value});
+  final String label, value;
+  @override
+  Widget build(BuildContext context) => GbCard(
+      padding: const EdgeInsets.all(12),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(label,
+            style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant)),
+        const SizedBox(height: 6),
+        Text(value,
+            style: GoBarberTypography.monoMd()
+                .copyWith(color: Theme.of(context).colorScheme.onSurface))
+      ]));
+}
+
+class GbHeroRevenueCard extends StatelessWidget {
+  const GbHeroRevenueCard(
+      {super.key,
+      required this.label,
+      required this.amount,
+      required this.caption,
+      required this.change});
+  final String label, amount, caption, change;
+  @override
+  Widget build(BuildContext context) {
+    final s = Theme.of(context).colorScheme;
+    final c = _tokens(context);
+    return GbCard(
+        child: Row(children: [
+      Expanded(
+          child:
+              Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+        Text(label,
+            style: Theme.of(context)
+                .textTheme
+                .labelSmall
+                ?.copyWith(color: s.onSurfaceVariant)),
+        const SizedBox(height: 8),
+        Text(amount,
+            style: GoBarberTypography.monoMd()
+                .copyWith(fontSize: 28, color: s.onSurface)),
+        const SizedBox(height: 4),
+        Text(caption,
+            style: Theme.of(context)
+                .textTheme
+                .bodySmall
+                ?.copyWith(color: s.onSurfaceVariant))
+      ])),
+      Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+          decoration: BoxDecoration(
+              color: c.lime, borderRadius: BorderRadius.circular(9999)),
+          child: Text(change,
+              style: Theme.of(context)
+                  .textTheme
+                  .labelSmall
+                  ?.copyWith(color: s.onSurface, fontWeight: FontWeight.w700)))
+    ]));
+  }
+}
+
+class GbPillButton extends StatelessWidget {
+  const GbPillButton(
+      {super.key, required this.label, required this.onPressed, this.icon});
+  final String label;
+  final VoidCallback? onPressed;
+  final Widget? icon;
+  @override
+  Widget build(BuildContext context) => SizedBox(
+      width: double.infinity,
+      child: FilledButton.icon(
+          onPressed: onPressed,
+          icon: icon ?? const SizedBox.shrink(),
+          label: Text(label),
+          style: FilledButton.styleFrom(
+              shape: const StadiumBorder(),
+              padding: const EdgeInsets.symmetric(vertical: 14))));
+}
+
+class GbSecondaryButton extends StatelessWidget {
+  const GbSecondaryButton(
+      {super.key, required this.label, required this.onPressed, this.icon});
+  final String label;
+  final VoidCallback? onPressed;
+  final Widget? icon;
+  @override
+  Widget build(BuildContext context) => OutlinedButton.icon(
+      onPressed: onPressed,
+      icon: icon ?? const SizedBox.shrink(),
+      label: Text(label),
+      style: OutlinedButton.styleFrom(shape: const StadiumBorder()));
+}
+
+class GbIconButton extends StatelessWidget {
+  const GbIconButton(
+      {super.key, required this.icon, required this.onPressed, this.tooltip});
+  final IconData icon;
+  final VoidCallback? onPressed;
+  final String? tooltip;
+  @override
+  Widget build(BuildContext context) {
+    final s = Theme.of(context).colorScheme;
+    return Material(
+        color: s.surfaceContainerLowest,
+        shape: const CircleBorder(),
+        elevation: 1,
+        shadowColor: s.shadow.withValues(alpha: .08),
+        child: IconButton(
+            onPressed: onPressed,
+            tooltip: tooltip,
+            icon: Icon(icon, color: s.onSurfaceVariant),
+            iconSize: 20,
+            constraints: const BoxConstraints.tightFor(width: 36, height: 36),
+            padding: EdgeInsets.zero));
+  }
+}
+
+class GbFilterChipData {
+  const GbFilterChipData(this.label, {this.count});
+  final String label;
+  final int? count;
+}
+
+class GbFilterChips extends StatelessWidget {
+  const GbFilterChips(
+      {super.key,
+      required this.items,
+      required this.selectedIndex,
+      required this.onSelected});
+  final List<GbFilterChipData> items;
+  final int selectedIndex;
+  final ValueChanged<int> onSelected;
+  @override
+  Widget build(BuildContext context) {
+    final s = Theme.of(context).colorScheme;
+    return SingleChildScrollView(
+      scrollDirection: Axis.horizontal,
+      child: Row(
+        children: [
+          for (var i = 0; i < items.length; i++)
+            Padding(
+              padding: const EdgeInsetsDirectional.only(end: 8),
+              child: AnimatedContainer(
+                duration: const Duration(milliseconds: 120),
+                curve: Curves.easeOut,
+                decoration: BoxDecoration(
+                  color:
+                      i == selectedIndex ? s.primary : s.surfaceContainerLowest,
+                  borderRadius: BorderRadius.circular(9999),
+                ),
+                child: InkWell(
+                  onTap: () => onSelected(i),
+                  borderRadius: BorderRadius.circular(9999),
+                  child: Padding(
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
+                    child: Text(
+                      '${items[i].label}${items[i].count == null ? '' : '  ${items[i].count}'}',
+                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                          color: i == selectedIndex
+                              ? s.onPrimary
+                              : s.onSurfaceVariant),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
+}
+
+enum GbStatus { confirmed, pending, inProgress, cancelled }
+
+class GbStatusBadge extends StatelessWidget {
+  const GbStatusBadge({super.key, required this.status, required this.label});
+  final GbStatus status;
+  final String label;
+  @override
+  Widget build(BuildContext context) {
+    final c = _tokens(context);
+    final colors = switch (status) {
+      GbStatus.confirmed => (c.successContainer, c.onSuccess),
+      GbStatus.pending => (c.warningContainer, c.onWarning),
+      GbStatus.inProgress => (c.infoContainer, c.onInfo),
+      GbStatus.cancelled => (c.errorContainer, c.onError)
+    };
+    return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+            color: colors.$1, borderRadius: BorderRadius.circular(9999)),
+        child: Text(label,
+            style: Theme.of(context)
+                .textTheme
+                .labelSmall
+                ?.copyWith(color: colors.$2)));
+  }
+}
+
+class GbSearchField extends StatelessWidget {
+  const GbSearchField(
+      {super.key, this.controller, this.hintText, this.onChanged});
+  final TextEditingController? controller;
+  final String? hintText;
+  final ValueChanged<String>? onChanged;
+  @override
+  Widget build(BuildContext context) {
+    final s = Theme.of(context).colorScheme;
+    final outline = OutlineInputBorder(
+        borderRadius: BorderRadius.circular(9999),
+        borderSide: BorderSide(color: s.primary, width: 2));
+    return TextField(
+        controller: controller,
+        onChanged: onChanged,
+        decoration: InputDecoration(
+            hintText: hintText,
+            prefixIcon: Icon(Icons.search, color: s.onSurfaceVariant),
+            filled: true,
+            fillColor: s.surfaceContainerLowest,
+            contentPadding: const EdgeInsets.symmetric(vertical: 14),
+            border: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(9999),
+                borderSide: BorderSide.none),
+            enabledBorder: OutlineInputBorder(
+                borderRadius: BorderRadius.circular(9999),
+                borderSide: BorderSide.none),
+            focusedBorder: outline));
+  }
+}
+
+class GbRatingChip extends StatelessWidget {
+  const GbRatingChip({super.key, required this.rating});
+  final String rating;
+  @override
+  Widget build(BuildContext context) {
+    final c = _tokens(context);
+    final s = Theme.of(context).colorScheme;
+    return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+        decoration: BoxDecoration(
+            color: s.surfaceContainerLowest.withValues(alpha: .95),
+            borderRadius: BorderRadius.circular(9999)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(Icons.star, size: 14, color: c.accent),
+          const SizedBox(width: 4),
+          Text(rating,
+              style: GoBarberTypography.monoSm().copyWith(color: s.onSurface))
+        ]));
+  }
+}

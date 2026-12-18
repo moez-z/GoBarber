@@ -13,15 +13,15 @@ class ImageUploadService {
   Future<XFile?> pickImage() {
     return _picker.pickImage(
       source: ImageSource.gallery,
-      maxWidth: 1600,   // resize before upload to save bandwidth
+      maxWidth: 1600, // resize before upload to save bandwidth
       imageQuality: 80,
     );
   }
 
   /// Uploads to Cloudinary and returns the public image URL.
   Future<String> upload(XFile file) async {
-    final uri = Uri.parse(
-        'https://api.cloudinary.com/v1_1/$_cloudName/image/upload');
+    final uri =
+        Uri.parse('https://api.cloudinary.com/v1_1/$_cloudName/image/upload');
 
     final request = http.MultipartRequest('POST', uri)
       ..fields['upload_preset'] = _uploadPreset
