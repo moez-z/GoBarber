@@ -69,7 +69,8 @@ class DefaultFirebaseOptions {
     messagingSenderId: '98683283665',
     projectId: 'barbershop-7b59b',
     storageBucket: 'barbershop-7b59b.firebasestorage.app',
-    iosClientId: '98683283665-jf8gvl5qj78jmiie4aocf0ptnf76p7u4.apps.googleusercontent.com',
+    iosClientId:
+        '98683283665-jf8gvl5qj78jmiie4aocf0ptnf76p7u4.apps.googleusercontent.com',
     iosBundleId: 'tn.gobarber.app',
   );
 }

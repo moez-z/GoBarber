@@ -113,8 +113,12 @@ Future<void> confirmSignOut(BuildContext context) async {
       title: Text(d.l10n.signOut),
       content: Text(d.l10n.signOutConfirm),
       actions: [
-        TextButton(onPressed: () => Navigator.pop(d, false), child: Text(d.l10n.cancel)),
-        TextButton(onPressed: () => Navigator.pop(d, true), child: Text(d.l10n.signOut)),
+        TextButton(
+            onPressed: () => Navigator.pop(d, false),
+            child: Text(d.l10n.cancel)),
+        TextButton(
+            onPressed: () => Navigator.pop(d, true),
+            child: Text(d.l10n.signOut)),
       ],
     ),
   );

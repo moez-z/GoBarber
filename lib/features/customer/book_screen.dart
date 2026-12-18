@@ -210,7 +210,8 @@ class _BookState extends State<BookScreen> {
                           children: [
                             Text(fmtDate('EEE', d, l.localeName).toUpperCase(),
                                 style: TextStyle(
-                                    fontSize: 11, color: sel ? C.text : C.muted)),
+                                    fontSize: 11,
+                                    color: sel ? C.text : C.muted)),
                             Text('${d.day}',
                                 style: TextStyle(
                                     fontSize: 20,
@@ -241,9 +242,8 @@ class _BookState extends State<BookScreen> {
                     showCheckmark: false,
                     selectedColor: C.amber,
                     backgroundColor: C.card,
-                    labelStyle: TextStyle(
-                        color: C.text,
-                        fontWeight: FontWeight.w600),
+                    labelStyle:
+                        TextStyle(color: C.text, fontWeight: FontWeight.w600),
                     onSelected: (_) => setState(() => slot = t),
                   ),
               ]),
