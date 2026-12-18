@@ -154,6 +154,29 @@ class C {
 
 const muted = TextStyle(color: C.muted, fontSize: 13);
 
+/// Fixed-width numeric styles for prices, KPIs, appointment times, and counts.
+class GoBarberTypography {
+  GoBarberTypography._();
+
+  static TextStyle monoMd({bool googleFonts = true}) => TextStyle(
+        fontFamily:
+            googleFonts ? GoogleFonts.splineSansMono().fontFamily : null,
+        fontSize: 14,
+        height: 20 / 14,
+        fontWeight: FontWeight.w600,
+        fontFeatures: const [FontFeature.tabularFigures()],
+      );
+
+  static TextStyle monoSm({bool googleFonts = true}) => TextStyle(
+        fontFamily:
+            googleFonts ? GoogleFonts.splineSansMono().fontFamily : null,
+        fontSize: 12,
+        height: 16 / 12,
+        fontWeight: FontWeight.w500,
+        fontFeatures: const [FontFeature.tabularFigures()],
+      );
+}
+
 TextTheme _typography(TextTheme base,
     {required bool googleFonts, required bool arabic}) {
   if (!googleFonts) return base;
@@ -241,7 +264,7 @@ ThemeData appTheme(String lang,
         fillColor: scheme.surfaceContainerLowest,
         border: ob(scheme.outlineVariant),
         enabledBorder: ob(scheme.outlineVariant),
-        focusedBorder: ob(scheme.primary.copyWith(alpha: .5))),
+        focusedBorder: ob(scheme.primary.withValues(alpha: .5))),
     elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
             backgroundColor: scheme.primary,
