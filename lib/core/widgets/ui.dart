@@ -40,9 +40,9 @@ Widget pill(String t, Color c) => Container(
 
 Widget avatar(String name, {double r = 24}) => CircleAvatar(
     radius: r,
-    backgroundColor: C.el,
+    backgroundColor: const Color(0xFFF2F0EB),
     child: Text(name.isEmpty ? '?' : name[0],
-        style: const TextStyle(color: C.amberHi, fontWeight: FontWeight.w700)));
+        style: const TextStyle(color: C.text, fontWeight: FontWeight.w700)));
 
 Widget stat(String l, String v) => Expanded(
     child: box(

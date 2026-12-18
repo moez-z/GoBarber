@@ -220,16 +220,23 @@ class _OwnerState extends State<OwnerShell> {
               physics: const AlwaysScrollableScrollPhysics(),
               padding: const EdgeInsets.all(16),
               children: [
+                box(Row(children: [
+                  Expanded(child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                    Text(l.statRevenue, style: muted),
+                    const SizedBox(height: 6),
+                    Text(money(revenue), style: const TextStyle(fontSize: 28, fontWeight: FontWeight.w700, letterSpacing: -.5)),
+                    const SizedBox(height: 3),
+                    Text(l.latestAppointments, style: muted),
+                  ])),
+                  Container(width: 42, height: 42, decoration: const BoxDecoration(color: Color(0xFFC6F24E), shape: BoxShape.circle), child: const Icon(Icons.trending_up, color: C.text)),
+                ]), p: const EdgeInsets.all(18)),
                 Row(children: [
+                  stat(l.statBookings, '${live.length}'),
+                  const SizedBox(width: 8),
                   stat(l.statBarbers, '${cat.barbers.length}'),
                   const SizedBox(width: 8),
-                  stat(l.statBookings, '${live.length}'),
-                ]),
-                Row(children: [
                   stat(l.statCustomers,
                       '${ap.all.map((a) => a.customerId).toSet().length}'),
-                  const SizedBox(width: 8),
-                  stat(l.statRevenue, money(revenue)),
                 ]),
                 if (requests.isNotEmpty) ...[
                   Text(l.bookingRequests(requests.length),
@@ -270,9 +277,9 @@ class _OwnerState extends State<OwnerShell> {
                         border: C.amber),
                   const SizedBox(height: 8),
                 ],
-                Text(l.latestAppointments,
-                    style: const TextStyle(
-                        fontSize: 18, fontWeight: FontWeight.w700)),
+                Row(children: [Expanded(child: Text(l.latestAppointments,
+                    style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700))),
+                  TextButton(onPressed: () => setState(() => i = 1), child: Text(l.timeline))]),
                 const SizedBox(height: 8),
                 for (final a in recent)
                   box(
@@ -417,7 +424,7 @@ class _OwnerState extends State<OwnerShell> {
           ? null
           : FloatingActionButton(
               backgroundColor: C.amber,
-              foregroundColor: C.bg,
+              foregroundColor: Colors.white,
               onPressed: add,
               child: const Icon(Icons.add)),
       bottomNavigationBar: NavigationBar(

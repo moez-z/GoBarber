@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
@@ -39,13 +40,54 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Future<String?> _loadPhotoUrl(String uid) async {
     try {
-      return await FirebaseStorage.instance
+      final url = await FirebaseStorage.instance
           .ref('userProfilePhotos/$uid/avatar')
           .getDownloadURL();
+      return _cacheBustUrl(url);
     } on FirebaseException catch (e) {
       if (e.code == 'object-not-found') return null;
       rethrow;
     }
+  }
+
+  String _cacheBustUrl(String url) {
+    final separator = url.contains('?') ? '&' : '?';
+    return '$url${separator}cb=${DateTime.now().millisecondsSinceEpoch}';
+  }
+
+  String _photoContentType(XFile photo, Uint8List bytes) {
+    final nameType = switch (photo.name.toLowerCase()) {
+      final name when name.endsWith('.png') => 'image/png',
+      final name when name.endsWith('.webp') => 'image/webp',
+      final name when name.endsWith('.jpg') || name.endsWith('.jpeg') =>
+        'image/jpeg',
+      _ => null,
+    };
+    if (nameType != null) return nameType;
+
+    if (bytes.length >= 3 &&
+        bytes[0] == 0xff &&
+        bytes[1] == 0xd8 &&
+        bytes[2] == 0xff) {
+      return 'image/jpeg';
+    }
+    if (bytes.length >= 8 &&
+        bytes[0] == 0x89 &&
+        bytes[1] == 0x50 &&
+        bytes[2] == 0x4e &&
+        bytes[3] == 0x47 &&
+        bytes[4] == 0x0d &&
+        bytes[5] == 0x0a &&
+        bytes[6] == 0x1a &&
+        bytes[7] == 0x0a) {
+      return 'image/png';
+    }
+    if (bytes.length >= 12 &&
+        String.fromCharCodes(bytes.sublist(0, 4)) == 'RIFF' &&
+        String.fromCharCodes(bytes.sublist(8, 12)) == 'WEBP') {
+      return 'image/webp';
+    }
+    return photo.mimeType?.toLowerCase() ?? '';
   }
 
   @override
@@ -99,23 +141,27 @@ class _ProfileScreenState extends State<ProfileScreen> {
       );
       if (photo == null || !mounted) return;
 
-      final contentType = photo.mimeType?.toLowerCase() ?? 'image/jpeg';
-      if (await photo.length() > 5 * 1024 * 1024 ||
-          !const ['image/jpeg', 'image/png', 'image/webp'].contains(contentType)) {
+      final bytes = await photo.readAsBytes();
+      final contentType = _photoContentType(photo, bytes);
+      if (bytes.length > 5 * 1024 * 1024 ||
+          !const ['image/jpeg', 'image/png', 'image/webp']
+              .contains(contentType)) {
         throw const AppException(ErrorCode.invalidInput);
       }
-      final bytes = await photo.readAsBytes();
 
       setState(() => _uploadingPhoto = true);
       final reference =
           FirebaseStorage.instance.ref('userProfilePhotos/${user.id}/avatar');
       await reference.putData(
         bytes,
-        SettableMetadata(contentType: contentType),
+        SettableMetadata(
+          contentType: contentType,
+          cacheControl: 'public,max-age=3600',
+        ),
       );
       final url = await reference.getDownloadURL();
       if (!mounted) return;
-      setState(() => _photoUrl = Future.value(url));
+      setState(() => _photoUrl = Future.value(_cacheBustUrl(url)));
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(l.profilePhotoSaved)));
     } on AppException catch (e) {
@@ -128,6 +174,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
         final code = switch (e.code) {
           'unauthorized' || 'unauthenticated' => ErrorCode.permissionDenied,
           'retry-limit-exceeded' => ErrorCode.network,
+          _ => ErrorCode.unknown,
+        };
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(errorText(l, code))));
+      }
+    } on PlatformException catch (e) {
+      if (mounted) {
+        final code = switch (e.code) {
+          'photo_access_denied' ||
+          'camera_access_denied' ||
+          'permissionDenied' ||
+          'denied' =>
+            ErrorCode.permissionDenied,
           _ => ErrorCode.unknown,
         };
         ScaffoldMessenger.of(context)

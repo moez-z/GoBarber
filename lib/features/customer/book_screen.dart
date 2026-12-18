@@ -84,7 +84,7 @@ class _BookState extends State<BookScreen> {
             backgroundColor: C.amber,
             child: Text('$n',
                 style: const TextStyle(
-                    color: C.bg, fontSize: 12, fontWeight: FontWeight.w700))),
+                    color: C.text, fontSize: 12, fontWeight: FontWeight.w700))),
         const SizedBox(width: 8),
         Text(t,
             style: const TextStyle(fontSize: 17, fontWeight: FontWeight.w600)),
@@ -210,12 +210,12 @@ class _BookState extends State<BookScreen> {
                           children: [
                             Text(fmtDate('EEE', d, l.localeName).toUpperCase(),
                                 style: TextStyle(
-                                    fontSize: 11, color: sel ? C.bg : C.muted)),
+                                    fontSize: 11, color: sel ? C.text : C.muted)),
                             Text('${d.day}',
                                 style: TextStyle(
                                     fontSize: 20,
                                     fontWeight: FontWeight.w700,
-                                    color: sel ? C.bg : C.text)),
+                                    color: C.text)),
                           ]),
                     ),
                   );
@@ -242,7 +242,7 @@ class _BookState extends State<BookScreen> {
                     selectedColor: C.amber,
                     backgroundColor: C.card,
                     labelStyle: TextStyle(
-                        color: slot == t ? C.bg : C.text,
+                        color: C.text,
                         fontWeight: FontWeight.w600),
                     onSelected: (_) => setState(() => slot = t),
                   ),
