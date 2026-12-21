@@ -342,7 +342,14 @@ class _GateState extends State<_Gate> {
           appointments.load(user)
         else
           Future<void>.sync(appointments.clear),
-      ]);
+      ]).timeout(
+        const Duration(seconds: 12),
+        onTimeout: () {
+          // Keep startup usable when an optional network-backed repository stalls.
+          // Providers retain their own loading/error state and can retry in-screen.
+          return <void>[];
+        },
+      );
       if (mounted) setState(() => _dataReadyFor = key);
     });
     return key;

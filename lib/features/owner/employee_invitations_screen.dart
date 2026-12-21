@@ -28,8 +28,9 @@ class _EmployeeInvitationsState extends State<EmployeeInvitationsScreen> {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final id = shopId;
-      if (mounted && id != null)
+      if (mounted && id != null) {
         context.read<InvitationProvider>().loadShop(id);
+      }
     });
   }
 

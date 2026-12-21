@@ -2,7 +2,10 @@ import 'package:flutter/material.dart';
 import 'package:gobarber/core/theme/app_theme.dart';
 
 GoBarberColors _tokens(BuildContext context) =>
-    Theme.of(context).extension<GoBarberColors>()!;
+    Theme.of(context).extension<GoBarberColors>() ??
+    (Theme.of(context).brightness == Brightness.dark
+        ? GoBarberColors.dark
+        : GoBarberColors.light);
 
 class GbScaffold extends StatelessWidget {
   const GbScaffold(
@@ -21,7 +24,7 @@ class GbScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = _tokens(context);
     return Scaffold(
-        extendBody: extendBody,
+        extendBody: true,
         backgroundColor: Colors.transparent,
         appBar: appBar,
         floatingActionButton: floatingActionButton,
@@ -32,13 +35,15 @@ class GbScaffold extends StatelessWidget {
                     end: Alignment.bottomRight,
                     colors: [c.mistStart, c.mistMid, c.mistEnd])),
             child: SafeArea(
+                bottom: false,
                 child: Center(
                     child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 448),
-                        child: Padding(
-                            padding: const EdgeInsets.only(bottom: 112),
-                            child: child))))),
-        bottomNavigationBar: bottomNavigationBar);
+                        child: child)))),
+        bottomNavigationBar: bottomNavigationBar == null
+            ? null
+            : ColoredBox(
+                color: Colors.transparent, child: bottomNavigationBar));
   }
 }
 
@@ -348,15 +353,18 @@ class GbHeroRevenueCard extends StatelessWidget {
                 .bodySmall
                 ?.copyWith(color: s.onSurfaceVariant))
       ])),
-      Container(
-          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-          decoration: BoxDecoration(
-              color: c.lime, borderRadius: BorderRadius.circular(9999)),
-          child: Text(change,
-              style: Theme.of(context)
-                  .textTheme
-                  .labelSmall
-                  ?.copyWith(color: s.onSurface, fontWeight: FontWeight.w700)))
+      change.isNotEmpty
+          ? Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+              decoration: BoxDecoration(
+                  color: c.lime, borderRadius: BorderRadius.circular(9999)),
+              child: Text(change,
+                  style: Theme.of(context).textTheme.labelSmall?.copyWith(
+                      color: s.onSurface, fontWeight: FontWeight.w700)))
+          : Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(color: c.lime, shape: BoxShape.circle),
+              child: Icon(Icons.trending_up, color: s.onSurface, size: 18))
     ]));
   }
 }

@@ -1,13 +1,63 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:gobarber/app.dart';
 import 'package:gobarber/core/firebase/firebase_bootstrap.dart';
 
-Future<void> main() async {
+void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  await initializeDateFormatting('fr');
-  await initializeDateFormatting('ar');
-  final firebaseReady = await bootstrapFirebase();
-  runApp(GoBarberApp(
-      deps: AppDependencies.fromConfig(firebaseReady: firebaseReady)));
+  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
+    systemNavigationBarColor: Colors.transparent,
+    systemNavigationBarDividerColor: Colors.transparent,
+    systemNavigationBarContrastEnforced: false,
+  ));
+  runApp(const _StartupApp());
+}
+
+class _StartupApp extends StatefulWidget {
+  const _StartupApp();
+
+  @override
+  State<_StartupApp> createState() => _StartupAppState();
+}
+
+class _StartupAppState extends State<_StartupApp> {
+  late final Future<bool> _firebaseReady = _initialize();
+
+  Future<bool> _initialize() async {
+    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
+    await Future.wait([
+      initializeDateFormatting('fr'),
+      initializeDateFormatting('ar'),
+    ]);
+    return bootstrapFirebase();
+  }
+
+  @override
+  Widget build(BuildContext context) => FutureBuilder<bool>(
+        future: _firebaseReady,
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return MaterialApp(
+              home: Scaffold(
+                body: Center(
+                  child: Text('Startup failed: ${snapshot.error}'),
+                ),
+              ),
+            );
+          }
+          final firebaseReady = snapshot.data;
+          if (snapshot.connectionState != ConnectionState.done ||
+              firebaseReady == null) {
+            return const MaterialApp(
+              home: Scaffold(
+                body: Center(child: CircularProgressIndicator()),
+              ),
+            );
+          }
+          return GoBarberApp(
+            deps: AppDependencies.fromConfig(firebaseReady: firebaseReady),
+          );
+        },
+      );
 }
