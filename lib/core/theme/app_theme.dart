@@ -4,6 +4,8 @@ import 'package:google_fonts/google_fonts.dart';
 /// Semantic GoBarber colors that are not represented by Material's scheme.
 @immutable
 class GoBarberColors extends ThemeExtension<GoBarberColors> {
+  static const heroInk = Color(0xFF111111);
+  static const onHeroInk = Color(0xFFFFFFFF);
   const GoBarberColors({
     required this.mistStart,
     required this.mistMid,
@@ -235,15 +237,16 @@ ThemeData appTheme(String lang,
   final scheme = dark ? darkScheme : lightScheme;
   final base = ThemeData(
       useMaterial3: true, colorScheme: scheme, brightness: brightness);
+  final textTheme = _typography(base.textTheme,
+          googleFonts: googleFonts, arabic: lang == 'ar')
+      .apply(bodyColor: scheme.onSurface, displayColor: scheme.onSurface);
   OutlineInputBorder ob(Color c) => OutlineInputBorder(
       borderRadius: BorderRadius.circular(16),
       borderSide: BorderSide(color: c));
   return base.copyWith(
     scaffoldBackgroundColor: scheme.surface,
     extensions: [dark ? GoBarberColors.dark : GoBarberColors.light],
-    textTheme: _typography(base.textTheme,
-            googleFonts: googleFonts, arabic: lang == 'ar')
-        .apply(bodyColor: scheme.onSurface, displayColor: scheme.onSurface),
+    textTheme: textTheme,
     appBarTheme: AppBarTheme(
         backgroundColor: scheme.surface,
         foregroundColor: scheme.onSurface,
@@ -272,8 +275,8 @@ ThemeData appTheme(String lang,
             disabledBackgroundColor: scheme.surfaceContainerHigh,
             minimumSize: const Size.fromHeight(48),
             shape: const StadiumBorder(),
-            textStyle:
-                const TextStyle(fontWeight: FontWeight.w600, fontSize: 15))),
+            textStyle: textTheme.labelLarge
+                ?.copyWith(fontWeight: FontWeight.w600, fontSize: 14))),
     outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
             foregroundColor: scheme.onSurface,

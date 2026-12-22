@@ -14,8 +14,6 @@ Widget host(String lang) => MaterialApp(
     );
 
 void main() {
-  // One test on purpose: the toastification singleton keeps its overlay
-  // between tests, which would leak from one widget tree into the next.
   testWidgets('shows once, in the app direction, then closes itself',
       (tester) async {
     await tester.pumpWidget(host('ar'));
@@ -35,5 +33,21 @@ void main() {
     await tester.pump(const Duration(seconds: 7));
     await tester.pumpAndSettle();
     expect(find.text('رسالة'), findsNothing);
+    await tester.pump(const Duration(milliseconds: 100));
+  });
+
+  testWidgets('close button dismisses the toast', (tester) async {
+    await tester.pumpWidget(host('fr'));
+    await tester.pumpAndSettle();
+    AppNotifier.error('Message de test');
+    await tester.pump();
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    expect(find.text('Message de test'), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey('dismiss-toast')));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 400));
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.text('Message de test'), findsNothing);
   });
 }

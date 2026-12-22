@@ -9,6 +9,30 @@ class AppLocalizationsAr extends AppLocalizations {
   AppLocalizationsAr([String locale = 'ar']) : super(locale);
 
   @override
+  String get welcomeTitle => 'موعد التجميل الجاي على بُعد لمسة.';
+
+  @override
+  String get welcomeAction => 'احجز موعد';
+
+  @override
+  String get poweredBy => 'بدعم من';
+
+  @override
+  String get nearbyShops => 'صالونات قريبة';
+
+  @override
+  String get view => 'شوف';
+
+  @override
+  String get reserve => 'احجز';
+
+  @override
+  String get salonsLabel => 'صالونات';
+
+  @override
+  String get barbersLabel => 'حلاقين';
+
+  @override
   String get tagline => 'احجز كرسيك. نظّم نهارك.';
 
   @override
@@ -55,6 +79,24 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get languageAr => 'العربية';
+
+  @override
+  String get profileActiveAccount => 'حساب نشط';
+
+  @override
+  String get profilePersonalInfo => 'المعلومات الشخصية';
+
+  @override
+  String get profileAccount => 'الحساب';
+
+  @override
+  String get profileAccountSalon => 'الحساب والصالون';
+
+  @override
+  String get profileSaveSuccess => 'تم تحديث الملف الشخصي بنجاح.';
+
+  @override
+  String get copySalonId => 'نسخ معرّف الصالون';
 
   @override
   String get profileTitle => 'ملفي الشخصي';
@@ -717,4 +759,55 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get notifyInfoTitle => 'معلومة';
+
+  @override
+  String get bookingTitle => 'الحجز';
+
+  @override
+  String get confirmAction => 'أكّد';
+
+  @override
+  String get bookingDone => 'تمّ';
+
+  @override
+  String get portfolioTitle => 'أعماله';
+
+  @override
+  String get reviewsTitle => 'الآراء';
+
+  @override
+  String get noPortfolio => 'ما فماش تصاور توّا.';
+
+  @override
+  String get noReviews => 'ما فماش آراء توّا.';
+
+  @override
+  String get appointmentsSubtitle => 'تابع مواعيدك الجاية وتاريخ مواعيدك';
+
+  @override
+  String get payOnSite => '(الدفع في Salon)';
+
+  @override
+  String get waitingIn => 'بعد';
+
+  @override
+  String get dateTitle => 'النهار';
+
+  @override
+  String get todayLabel => 'اليوم';
+
+  @override
+  String get tomorrowLabel => 'غدوة';
+
+  @override
+  String get hoursShort => 'س';
+
+  @override
+  String get personAhead => 'شخص قبلك';
+
+  @override
+  String get peopleAhead => 'أشخاص قبلك';
+
+  @override
+  String get chooseTimePrompt => 'اختار ساعة';
 }

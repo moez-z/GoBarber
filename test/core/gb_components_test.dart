@@ -1,3 +1,5 @@
+import 'dart:ui' show SemanticsAction;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gobarber/core/theme/app_theme.dart';
@@ -30,9 +32,12 @@ void main() {
     expect(find.text('Explorer'), findsOneWidget);
     expect(find.text('Rendez-vous'), findsNothing);
     expect(find.byKey(const ValueKey('appointments')), findsOneWidget);
-    expect(tester.getSemantics(find.byKey(const ValueKey('appointments'))),
-        containsSemantics(
-            label: 'Rendez-vous', isButton: true, hasTapAction: true));
+    final semantics = tester
+        .getSemantics(find.byKey(const ValueKey('appointments')))
+        .getSemanticsData();
+    expect(semantics.label, contains('Rendez-vous'));
+    expect(semantics.flagsCollection.isButton, isTrue);
+    expect(semantics.hasAction(SemanticsAction.tap), isTrue);
     await tester.tap(find.byKey(const ValueKey('appointments')));
     await tester.pumpAndSettle();
     expect(selected, 1);
@@ -58,3 +63,4 @@ void main() {
         GoBarberColors.light.warningContainer);
   });
 }
+

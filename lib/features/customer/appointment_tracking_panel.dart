@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:gobarber/core/l10n_ext.dart';
 import 'package:gobarber/core/theme/app_theme.dart';
+import 'package:gobarber/core/ui/ui.dart';
 import 'package:gobarber/models/appointment.dart';
 import 'package:gobarber/providers/appointment_provider.dart';
 
@@ -55,51 +56,23 @@ class _AppointmentTrackingPanelState extends State<AppointmentTrackingPanel> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final secondsLeft = widget.appointment.start.difference(_now).inSeconds;
+    final totalMinutes = (secondsLeft + 59) ~/ 60;
     final countdown = secondsLeft <= 0
         ? l.appointmentStarting
-        : () {
-            final totalMinutes = (secondsLeft + 59) ~/ 60;
-            return l.appointmentTimeRemaining(
-                totalMinutes ~/ 60, totalMinutes % 60);
-          }();
-
-    return Container(
-      margin: const EdgeInsets.only(top: 12),
-      padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: C.card,
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: C.amber.withValues(alpha: .25)),
-      ),
-      child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          const Icon(Icons.hourglass_bottom, size: 18, color: C.amber),
-          const SizedBox(width: 8),
-          Expanded(child: Text(countdown, style: muted)),
-        ]),
-        const SizedBox(height: 8),
-        Row(children: [
-          const Icon(Icons.people_outline, size: 18, color: C.amber),
-          const SizedBox(width: 8),
-          Expanded(
-            child: StreamBuilder<int>(
-              stream: _ahead,
-              builder: (context, snapshot) {
-                if (snapshot.hasError) {
-                  return Text(l.queueUnavailable, style: muted);
-                }
-                if (!snapshot.hasData) {
-                  return const SizedBox(
-                    width: 16,
-                    height: 16,
-                    child: CircularProgressIndicator(strokeWidth: 2),
-                  );
-                }
-                return Text(l.queueAhead(snapshot.data!), style: muted);
-              },
-            ),
-          ),
-        ]),
+        : '${l.waitingIn} ${totalMinutes ~/ 60} ${l.hoursShort} ${l.minutesShort(totalMinutes % 60)}';
+    final colors =
+        Theme.of(context).extension<GoBarberColors>() ?? GoBarberColors.light;
+    return StreamBuilder<int>(
+      stream: _ahead,
+      builder: (context, snapshot) => Row(children: [
+        Icon(Icons.schedule, size: 16, color: colors.amberInk),
+        const SizedBox(width: 6),
+        Expanded(
+            child: Text(
+                snapshot.hasData && !snapshot.hasError
+                    ? '$countdown • ${snapshot.data} ${snapshot.data == 1 ? l.personAhead : l.peopleAhead}'
+                    : countdown,
+                style: GbCustomerText.muted(context))),
       ]),
     );
   }

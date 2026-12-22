@@ -3,10 +3,11 @@ import 'package:flutter/services.dart';
 import 'package:intl/date_symbol_data_local.dart';
 import 'package:gobarber/app.dart';
 import 'package:gobarber/core/firebase/firebase_bootstrap.dart';
+import 'package:gobarber/core/settings/welcome_settings.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
-  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
+  SystemChrome.setSystemUIOverlayStyle(SystemUiOverlayStyle.dark.copyWith(
     systemNavigationBarColor: Colors.transparent,
     systemNavigationBarDividerColor: Colors.transparent,
     systemNavigationBarContrastEnforced: false,
@@ -22,9 +23,11 @@ class _StartupApp extends StatefulWidget {
 }
 
 class _StartupAppState extends State<_StartupApp> {
+  bool _showWelcome = false;
   late final Future<bool> _firebaseReady = _initialize();
 
   Future<bool> _initialize() async {
+    _showWelcome = !await welcomeSeen();
     await SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
     await Future.wait([
       initializeDateFormatting('fr'),
@@ -57,6 +60,7 @@ class _StartupAppState extends State<_StartupApp> {
           }
           return GoBarberApp(
             deps: AppDependencies.fromConfig(firebaseReady: firebaseReady),
+            showWelcome: _showWelcome,
           );
         },
       );

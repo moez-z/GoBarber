@@ -46,8 +46,13 @@ class _VerificationBannerState extends State<VerificationBanner> {
     if (u == null || u.isDemo || u.emailVerified)
       return const SizedBox.shrink();
     final l = context.l10n;
+    final theme = Theme.of(context);
+    final colors = theme.extension<GoBarberColors>() ??
+        (theme.brightness == Brightness.dark
+            ? GoBarberColors.dark
+            : GoBarberColors.light);
     return Material(
-      color: const Color(0xFF2A2110),
+      color: colors.warningContainer,
       child: SafeArea(
         bottom: false,
         child: Padding(
@@ -55,21 +60,29 @@ class _VerificationBannerState extends State<VerificationBanner> {
           child:
               Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
             Row(children: [
-              const Icon(Icons.mark_email_unread_outlined,
-                  color: C.amberHi, size: 20),
+              Icon(Icons.mark_email_unread_outlined,
+                  color: colors.onWarning, size: 20),
               const SizedBox(width: 8),
               Expanded(
                   child: Text(l.verifyBanner(u.email),
-                      style: const TextStyle(fontSize: 13))),
+                      style: theme.textTheme.bodySmall
+                          ?.copyWith(color: colors.onWarning))),
             ]),
             if (note != null)
               Padding(
                   padding: const EdgeInsets.only(top: 4),
-                  child: Text(note!, style: muted)),
+                  child: Text(note!,
+                      style: theme.textTheme.bodySmall
+                          ?.copyWith(color: colors.onWarning))),
             Wrap(children: [
               TextButton(
-                  onPressed: busy ? null : resend, child: Text(l.verifyResend)),
+                  style:
+                      TextButton.styleFrom(foregroundColor: colors.onWarning),
+                  onPressed: busy ? null : resend,
+                  child: Text(l.verifyResend)),
               TextButton(
+                  style:
+                      TextButton.styleFrom(foregroundColor: colors.onWarning),
                   onPressed: busy ? null : refresh,
                   child: Text(l.verifyRefresh)),
             ]),

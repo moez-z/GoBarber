@@ -1,4 +1,6 @@
 import 'dart:async';
+import 'package:gobarber/core/settings/welcome_settings.dart';
+import 'package:gobarber/features/auth/welcome_screen.dart';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_core/firebase_core.dart';
@@ -125,9 +127,13 @@ class GoBarberApp extends StatelessWidget {
       {super.key,
       required this.deps,
       this.useGoogleFonts = true,
+      this.showWelcome = false,
+      this.onWelcomeSeen,
       this.demoEnabled});
   final AppDependencies deps;
   final bool useGoogleFonts;
+  final bool showWelcome;
+  final Future<void> Function()? onWelcomeSeen;
 
   /// Overrides AppConfig.demoEnabled (tests only). Null = use the build configuration.
   final bool? demoEnabled;
@@ -149,7 +155,10 @@ class GoBarberApp extends StatelessWidget {
           Provider<UserProfileRepository>.value(value: deps.profiles),
         ],
         child: _PushTokenRegistration(
-            child: _AppView(useGoogleFonts: useGoogleFonts)),
+            child: _AppView(
+                useGoogleFonts: useGoogleFonts,
+                showWelcome: showWelcome,
+                onWelcomeSeen: onWelcomeSeen)),
       );
 }
 
@@ -245,8 +254,13 @@ class _PushTokenRegistrationState extends State<_PushTokenRegistration> {
 }
 
 class _AppView extends StatelessWidget {
-  const _AppView({required this.useGoogleFonts});
+  const _AppView(
+      {required this.useGoogleFonts,
+      required this.showWelcome,
+      this.onWelcomeSeen});
   final bool useGoogleFonts;
+  final bool showWelcome;
+  final Future<void> Function()? onWelcomeSeen;
 
   @override
   Widget build(BuildContext context) {
@@ -287,7 +301,7 @@ class _AppView extends StatelessWidget {
           ]),
         );
       },
-      home: const _Gate(),
+      home: _Gate(showWelcome: showWelcome, onWelcomeSeen: onWelcomeSeen),
     );
   }
 }
@@ -295,13 +309,16 @@ class _AppView extends StatelessWidget {
 /// Waits for auth, loads only the role's repositories, then routes to that role's shell.
 /// Hiding screens is not security: real authorization is enforced by Firestore rules.
 class _Gate extends StatefulWidget {
-  const _Gate();
+  const _Gate({required this.showWelcome, this.onWelcomeSeen});
+  final bool showWelcome;
+  final Future<void> Function()? onWelcomeSeen;
 
   @override
   State<_Gate> createState() => _GateState();
 }
 
 class _GateState extends State<_Gate> {
+  late bool _showWelcome = widget.showWelcome;
   String? _dataLoadedFor;
   String? _dataReadyFor;
 
@@ -365,7 +382,19 @@ class _GateState extends State<_Gate> {
     if (auth.initializing) {
       return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
+    if (user != null && _showWelcome) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        await (widget.onWelcomeSeen ?? markWelcomeSeen)();
+        if (mounted) setState(() => _showWelcome = false);
+      });
+    }
     if (user == null) {
+      if (_showWelcome) {
+        return WelcomeScreen(onContinue: () async {
+          await (widget.onWelcomeSeen ?? markWelcomeSeen)();
+          if (mounted) setState(() => _showWelcome = false);
+        });
+      }
       return const LoginScreen();
     }
     final pendingOwnerApplication = user.role == Role.customer &&

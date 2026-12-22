@@ -3,7 +3,7 @@ import 'package:provider/provider.dart';
 import 'package:gobarber/core/errors/app_exception.dart';
 import 'package:gobarber/core/l10n_ext.dart';
 import 'package:gobarber/core/theme/app_theme.dart';
-import 'package:gobarber/core/widgets/ui.dart';
+import 'package:gobarber/core/ui/ui.dart';
 import 'package:gobarber/features/customer/shop_detail_screen.dart';
 import 'package:gobarber/models/shop.dart';
 import 'package:gobarber/providers/auth_provider.dart';
@@ -28,84 +28,63 @@ class _ExploreState extends State<ExploreScreen> {
         .where((shop) => '${shop.name} ${shop.city}'.toLowerCase().contains(q))
         .toList();
 
-    return ListView(padding: const EdgeInsets.all(16), children: [
-      if (user != null)
-        Text(l.hello(user.name.split(' ').first).toUpperCase(),
-            style: const TextStyle(
-                color: C.amberHi, fontSize: 12, fontWeight: FontWeight.w600)),
-      Text(l.findShops,
-          style: const TextStyle(
-              fontSize: 28, fontWeight: FontWeight.w700, letterSpacing: -.8)),
-      const SizedBox(height: 16),
-      TextField(
-        onChanged: (value) => setState(() => query = value),
-        decoration: InputDecoration(
-            prefixIcon: const Icon(Icons.search), hintText: l.searchShopsHint),
-      ),
-      const SizedBox(height: 20),
-      if (marketplace.loading && !marketplace.loaded)
-        const Padding(
-            padding: EdgeInsets.all(32),
-            child: Center(child: CircularProgressIndicator()))
-      else if (marketplace.error != null)
-        _MessageState(
-            text: errorText(l, marketplace.error!),
-            action: l.retry,
-            onPressed: marketplace.load)
-      else if (shops.isEmpty)
-        Padding(
-            padding: const EdgeInsets.all(24),
-            child: Center(child: Text(l.noShops, style: muted)))
-      else
-        for (final shop in shops) _shopCard(context, shop),
-    ]);
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return ListView(
+        padding: const EdgeInsets.fromLTRB(20, 20, 20, 112),
+        children: [
+          if (user != null)
+            Text(l.hello(user.name.split(' ').first).toUpperCase(),
+                style: GbCustomerText.label(context)),
+          Text(l.findShops, style: GbCustomerText.page(context)),
+          const SizedBox(height: 16),
+          GbSearchField(
+              onChanged: (value) => setState(() => query = value),
+              hintText: l.searchShopsHint),
+          const SizedBox(height: 20),
+          Row(children: [
+            Expanded(
+                child: Text(l.nearbyShops,
+                    style: GbCustomerText.section(context))),
+            Text.rich(
+                TextSpan(children: [
+                  TextSpan(
+                      text: '${shops.length}',
+                      style: GoBarberTypography.monoSm()
+                          .copyWith(color: scheme.onSurfaceVariant)),
+                  TextSpan(text: ' ${l.salonsLabel}'),
+                ]),
+                style: GbCustomerText.muted(context))
+          ]),
+          const SizedBox(height: 12),
+          if (marketplace.loading && !marketplace.loaded)
+            const Padding(
+                padding: EdgeInsets.all(32),
+                child: Center(child: CircularProgressIndicator()))
+          else if (marketplace.error != null)
+            _MessageState(
+                text: errorText(l, marketplace.error!),
+                action: l.retry,
+                onPressed: marketplace.load)
+          else if (shops.isEmpty)
+            Padding(
+                padding: const EdgeInsets.all(24),
+                child: Center(child: Text(l.noShops, style: muted)))
+          else
+            for (var i = 0; i < shops.length; i++)
+              _shopCard(context, shops[i], i == 0),
+        ]);
   }
 
-  Widget _shopCard(BuildContext context, Shop shop) => Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 720),
-          child: box(
-            Row(children: [
-              CircleAvatar(
-                radius: 28,
-                backgroundColor: C.el,
-                child: Text(shop.name.isEmpty ? '?' : shop.name[0],
-                    style: const TextStyle(
-                        color: C.amberHi, fontWeight: FontWeight.w700)),
-              ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(shop.name,
-                          style: const TextStyle(
-                              fontSize: 17, fontWeight: FontWeight.w600)),
-                      const SizedBox(height: 4),
-                      Row(children: [
-                        const Icon(Icons.location_on_outlined,
-                            size: 16, color: C.muted),
-                        const SizedBox(width: 4),
-                        Expanded(child: Text(shop.city, style: muted))
-                      ]),
-                      if (shop.description?.isNotEmpty == true) ...[
-                        const SizedBox(height: 6),
-                        Text(shop.description!,
-                            style: muted,
-                            maxLines: 2,
-                            overflow: TextOverflow.ellipsis),
-                      ],
-                    ]),
-              ),
-              const SizedBox(width: 8),
-              Icon(chevronForward(context), color: C.muted),
-            ]),
-            onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute<void>(
-                    builder: (_) => ShopDetailScreen(shopId: shop.id))),
-          ),
-        ),
+  Widget _shopCard(BuildContext context, Shop shop, bool primary) =>
+      GbSalonCard(
+        name: shop.name, subtitle: shop.city, action: context.l10n.view,
+        primary: primary,
+        // TODO(redesign): the public shop model has no photo, rating or barber count.
+        onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute<void>(
+                builder: (_) => ShopDetailScreen(shopId: shop.id))),
       );
 }
 

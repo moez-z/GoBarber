@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:gobarber/core/theme/app_theme.dart';
 
 GoBarberColors _tokens(BuildContext context) =>
@@ -14,7 +15,7 @@ class GbScaffold extends StatelessWidget {
       this.appBar,
       this.bottomNavigationBar,
       this.floatingActionButton,
-      this.extendBody = false});
+      this.extendBody = true});
   final Widget child;
   final PreferredSizeWidget? appBar;
   final Widget? bottomNavigationBar;
@@ -23,27 +24,27 @@ class GbScaffold extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final c = _tokens(context);
-    return Scaffold(
-        extendBody: true,
-        backgroundColor: Colors.transparent,
-        appBar: appBar,
-        floatingActionButton: floatingActionButton,
-        body: DecoratedBox(
-            decoration: BoxDecoration(
-                gradient: LinearGradient(
-                    begin: Alignment.topLeft,
-                    end: Alignment.bottomRight,
-                    colors: [c.mistStart, c.mistMid, c.mistEnd])),
-            child: SafeArea(
+    return DecoratedBox(
+        decoration: BoxDecoration(
+            gradient: LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [c.mistStart, c.mistMid, c.mistEnd])),
+        child: Scaffold(
+            extendBody: extendBody,
+            backgroundColor: Colors.transparent,
+            appBar: appBar,
+            floatingActionButton: floatingActionButton,
+            body: SafeArea(
                 bottom: false,
                 child: Center(
                     child: ConstrainedBox(
                         constraints: const BoxConstraints(maxWidth: 448),
-                        child: child)))),
-        bottomNavigationBar: bottomNavigationBar == null
-            ? null
-            : ColoredBox(
-                color: Colors.transparent, child: bottomNavigationBar));
+                        child: child))),
+            bottomNavigationBar: bottomNavigationBar == null
+                ? null
+                : ColoredBox(
+                    color: Colors.transparent, child: bottomNavigationBar)));
   }
 }
 
@@ -174,17 +175,20 @@ class GbAvatar extends StatelessWidget {
       {super.key,
       required this.initials,
       this.image,
+      this.soft = false,
       this.onTap,
       this.size = 40});
   final String initials;
   final ImageProvider? image;
+  final bool soft;
   final VoidCallback? onTap;
   final double size;
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Material(
-        color: scheme.surfaceContainerLowest,
+        color:
+            soft ? scheme.surfaceContainerLow : scheme.surfaceContainerLowest,
         shape: const CircleBorder(),
         elevation: 2,
         shadowColor: scheme.shadow.withValues(alpha: .12),
@@ -231,6 +235,12 @@ class GbAppBar extends StatelessWidget implements PreferredSizeWidget {
     final c = _tokens(context);
     if (variant == GbAppBarVariant.client) {
       return AppBar(
+          backgroundColor: Colors.transparent,
+          systemOverlayStyle: Theme.of(context).brightness == Brightness.light
+              ? SystemUiOverlayStyle.dark
+              : SystemUiOverlayStyle.light,
+          elevation: 0,
+          scrolledUnderElevation: 0,
           leadingWidth: 56,
           leading: Center(
               child: GbAvatar(
@@ -283,23 +293,29 @@ class GbCard extends StatelessWidget {
       required this.child,
       this.padding = const EdgeInsets.all(16),
       this.salon = false,
+      this.compact = false,
       this.onTap});
   final Widget child;
   final EdgeInsetsGeometry padding;
   final bool salon;
+  final bool compact;
   final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    return Material(
-        color: scheme.surfaceContainerLowest,
-        elevation: 1,
-        shadowColor: scheme.shadow.withValues(alpha: .06),
-        borderRadius: BorderRadius.circular(salon ? 24 : 20),
-        child: InkWell(
-            onTap: onTap,
-            borderRadius: BorderRadius.circular(salon ? 24 : 20),
-            child: Padding(padding: padding, child: child)));
+    final radius = BorderRadius.circular(salon ? 24 : (compact ? 16 : 20));
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 12),
+      child: Material(
+          color: scheme.surfaceContainerLowest,
+          elevation: 1,
+          shadowColor: scheme.shadow.withValues(alpha: .06),
+          borderRadius: radius,
+          child: InkWell(
+              onTap: onTap,
+              borderRadius: radius,
+              child: Padding(padding: padding, child: child))),
+    );
   }
 }
 
@@ -376,15 +392,28 @@ class GbPillButton extends StatelessWidget {
   final VoidCallback? onPressed;
   final Widget? icon;
   @override
-  Widget build(BuildContext context) => SizedBox(
-      width: double.infinity,
-      child: FilledButton.icon(
-          onPressed: onPressed,
-          icon: icon ?? const SizedBox.shrink(),
-          label: Text(label),
-          style: FilledButton.styleFrom(
+  Widget build(BuildContext context) => LayoutBuilder(
+        builder: (context, constraints) => SizedBox(
+          width: constraints.hasBoundedWidth ? double.infinity : null,
+          child: ElevatedButton(
+            onPressed: onPressed,
+            style: ElevatedButton.styleFrom(
               shape: const StadiumBorder(),
-              padding: const EdgeInsets.symmetric(vertical: 14))));
+              padding: const EdgeInsets.symmetric(vertical: 14),
+              textStyle: Theme.of(context)
+                  .textTheme
+                  .labelLarge
+                  ?.copyWith(fontSize: 14, fontWeight: FontWeight.w600),
+            ),
+            child: icon == null
+                ? Text(label)
+                : Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [icon!, const SizedBox(width: 8), Text(label)],
+                  ),
+          ),
+        ),
+      );
 }
 
 class GbSecondaryButton extends StatelessWidget {
@@ -403,10 +432,15 @@ class GbSecondaryButton extends StatelessWidget {
 
 class GbIconButton extends StatelessWidget {
   const GbIconButton(
-      {super.key, required this.icon, required this.onPressed, this.tooltip});
+      {super.key,
+      required this.icon,
+      required this.onPressed,
+      this.tooltip,
+      this.size = 36});
   final IconData icon;
   final VoidCallback? onPressed;
   final String? tooltip;
+  final double size;
   @override
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
@@ -415,13 +449,15 @@ class GbIconButton extends StatelessWidget {
         shape: const CircleBorder(),
         elevation: 1,
         shadowColor: s.shadow.withValues(alpha: .08),
-        child: IconButton(
-            onPressed: onPressed,
-            tooltip: tooltip,
-            icon: Icon(icon, color: s.onSurfaceVariant),
-            iconSize: 20,
-            constraints: const BoxConstraints.tightFor(width: 36, height: 36),
-            padding: EdgeInsets.zero));
+        child: Opacity(
+            opacity: onPressed == null ? .4 : 1,
+            child: IconButton(
+                onPressed: onPressed,
+                tooltip: tooltip,
+                icon: Icon(icon, color: s.onSurfaceVariant),
+                iconSize: 20,
+                constraints: BoxConstraints.tightFor(width: size, height: size),
+                padding: EdgeInsets.zero)));
   }
 }
 

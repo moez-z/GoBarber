@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:gobarber/core/l10n_ext.dart';
 import 'package:gobarber/core/theme/app_theme.dart';
+import 'package:gobarber/core/ui/gb_client_components.dart';
 import 'package:gobarber/models/appointment.dart';
 import 'package:gobarber/models/user.dart';
 import 'package:gobarber/providers/auth_provider.dart';
@@ -91,17 +92,27 @@ IconData chevronForward(BuildContext c) =>
         : Icons.chevron_right;
 
 class LanguageMenu extends StatelessWidget {
-  const LanguageMenu({super.key});
+  const LanguageMenu({super.key, this.chip = false});
+  final bool chip;
   @override
-  Widget build(BuildContext context) => PopupMenuButton<String>(
-        tooltip: context.l10n.language,
-        icon: const Icon(Icons.language),
-        onSelected: (v) => context.read<LocaleProvider>().set(Locale(v)),
-        itemBuilder: (_) => [
-          PopupMenuItem(value: 'fr', child: Text(context.l10n.languageFr)),
-          PopupMenuItem(value: 'ar', child: Text(context.l10n.languageAr)),
-        ],
-      );
+  Widget build(BuildContext context) {
+    if (chip) {
+      final l = context.l10n;
+      return GbLanguageChip(
+          code: l.localeName.split('_').first,
+          languages: {'fr': l.languageFr, 'ar': l.languageAr},
+          onSelected: (v) => context.read<LocaleProvider>().set(Locale(v)));
+    }
+    return PopupMenuButton<String>(
+      tooltip: context.l10n.language,
+      icon: const Icon(Icons.language),
+      onSelected: (v) => context.read<LocaleProvider>().set(Locale(v)),
+      itemBuilder: (_) => [
+        PopupMenuItem(value: 'fr', child: Text(context.l10n.languageFr)),
+        PopupMenuItem(value: 'ar', child: Text(context.l10n.languageAr)),
+      ],
+    );
+  }
 }
 
 /// Asks before signing out. Dismissing the dialog keeps the session.

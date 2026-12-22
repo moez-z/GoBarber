@@ -34,3 +34,5 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   generate: true # generates lib/l10n/app_localizations*.dart from the ARB files
+  assets:
+    - assets/images/welcome_hero.png

@@ -4,6 +4,7 @@ import 'package:gobarber/features/customer/invitations_screen.dart';
 import 'package:gobarber/providers/auth_provider.dart';
 import 'package:gobarber/core/l10n_ext.dart';
 import 'package:gobarber/core/widgets/ui.dart';
+import 'package:gobarber/core/ui/ui.dart' as gb;
 import 'package:gobarber/features/customer/appointments_screen.dart';
 import 'package:gobarber/features/customer/explore_screen.dart';
 import 'package:gobarber/features/profile/profile_screen.dart';
@@ -19,34 +20,55 @@ class _CShellState extends State<CustomerShell> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    return Scaffold(
-      appBar: bar(context, i == 0 ? 'GoBarber' : l.titleAppointments, actions: [
-        if (context.watch<AuthProvider>().user?.isDemo == false)
-          IconButton(
-              tooltip: l.myInvitationsTitle,
-              icon: const Icon(Icons.mail_outline),
-              onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                      builder: (_) => const MyInvitationsScreen()))),
-        IconButton(
-            tooltip: l.profileTitle,
-            icon: const Icon(Icons.person_outline),
-            onPressed: () => Navigator.push(context,
-                MaterialPageRoute(builder: (_) => const ProfileScreen()))),
-      ]),
-      body: i == 0 ? const ExploreScreen() : const AppointmentsScreen(),
-      bottomNavigationBar: NavigationBar(
+    final user = context.watch<AuthProvider>().user;
+    final initials =
+        (user?.name.trim().split(RegExp(r'\s+')) ?? const <String>[])
+            .where((part) => part.isNotEmpty)
+            .take(2)
+            .map((part) => part.substring(0, 1).toUpperCase())
+            .join();
+    void profile() => Navigator.push(
+        context, MaterialPageRoute(builder: (_) => const ProfileScreen()));
+    return gb.GbScaffold(
+      appBar: gb.GbAppBar(
+          variant: gb.GbAppBarVariant.client,
+          title: 'GoBarber',
+          avatarInitials: initials.isEmpty ? '?' : initials,
+          onAvatarTap: profile,
+          actions: [
+            if (context.watch<AuthProvider>().user?.isDemo == false)
+              gb.GbIconButton(
+                  tooltip: l.myInvitationsTitle,
+                  icon: Icons.mail_outline,
+                  onPressed: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => const MyInvitationsScreen()))),
+            gb.GbIconButton(
+                icon: Icons.logout,
+                tooltip: l.signOut,
+                onPressed: () => confirmSignOut(context)),
+          ]),
+      bottomNavigationBar: gb.GbFloatingNav(
         selectedIndex: i,
-        onDestinationSelected: (v) => setState(() => i = v),
-        destinations: [
-          NavigationDestination(
-              icon: const Icon(Icons.explore_outlined), label: l.navExplore),
-          NavigationDestination(
-              icon: const Icon(Icons.confirmation_number_outlined),
-              label: l.navAppointments),
+        profileInitials: initials.isEmpty ? '?' : initials,
+        onProfileTap: profile,
+        items: [
+          gb.GbNavItem(
+              id: 'explore',
+              icon: Icons.explore_outlined,
+              selectedIcon: Icons.explore,
+              label: l.navExplore,
+              onTap: () => setState(() => i = 0)),
+          gb.GbNavItem(
+              id: 'appointments',
+              icon: Icons.calendar_today_outlined,
+              selectedIcon: Icons.calendar_today,
+              label: l.navAppointments,
+              onTap: () => setState(() => i = 1)),
         ],
       ),
+      child: i == 0 ? const ExploreScreen() : const AppointmentsScreen(),
     );
   }
 }

@@ -95,6 +95,54 @@ abstract class AppLocalizations {
     Locale('fr')
   ];
 
+  /// No description provided for @welcomeTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre prochain rendez-vous beauté à portée de main.'**
+  String get welcomeTitle;
+
+  /// No description provided for @welcomeAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prendre rendez-vous'**
+  String get welcomeAction;
+
+  /// No description provided for @poweredBy.
+  ///
+  /// In fr, this message translates to:
+  /// **'Propulsé par'**
+  String get poweredBy;
+
+  /// No description provided for @nearbyShops.
+  ///
+  /// In fr, this message translates to:
+  /// **'Salons à proximité'**
+  String get nearbyShops;
+
+  /// No description provided for @view.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir'**
+  String get view;
+
+  /// No description provided for @reserve.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réserver'**
+  String get reserve;
+
+  /// No description provided for @salonsLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'salons'**
+  String get salonsLabel;
+
+  /// No description provided for @barbersLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'barbiers'**
+  String get barbersLabel;
+
   /// No description provided for @tagline.
   ///
   /// In fr, this message translates to:
@@ -190,6 +238,42 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'العربية'**
   String get languageAr;
+
+  /// No description provided for @profileActiveAccount.
+  ///
+  /// In fr, this message translates to:
+  /// **'Compte actif'**
+  String get profileActiveAccount;
+
+  /// No description provided for @profilePersonalInfo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Informations personnelles'**
+  String get profilePersonalInfo;
+
+  /// No description provided for @profileAccount.
+  ///
+  /// In fr, this message translates to:
+  /// **'Compte'**
+  String get profileAccount;
+
+  /// No description provided for @profileAccountSalon.
+  ///
+  /// In fr, this message translates to:
+  /// **'Compte & Salon'**
+  String get profileAccountSalon;
+
+  /// No description provided for @profileSaveSuccess.
+  ///
+  /// In fr, this message translates to:
+  /// **'Profil mis à jour avec succès.'**
+  String get profileSaveSuccess;
+
+  /// No description provided for @copySalonId.
+  ///
+  /// In fr, this message translates to:
+  /// **'Copier l’identifiant du salon'**
+  String get copySalonId;
 
   /// No description provided for @profileTitle.
   ///
@@ -1372,6 +1456,108 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Information'**
   String get notifyInfoTitle;
+
+  /// No description provided for @bookingTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réservation'**
+  String get bookingTitle;
+
+  /// No description provided for @confirmAction.
+  ///
+  /// In fr, this message translates to:
+  /// **'Confirmer'**
+  String get confirmAction;
+
+  /// No description provided for @bookingDone.
+  ///
+  /// In fr, this message translates to:
+  /// **'C\'est fait'**
+  String get bookingDone;
+
+  /// No description provided for @portfolioTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Portfolio'**
+  String get portfolioTitle;
+
+  /// No description provided for @reviewsTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Avis'**
+  String get reviewsTitle;
+
+  /// No description provided for @noPortfolio.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucune photo disponible pour le moment.'**
+  String get noPortfolio;
+
+  /// No description provided for @noReviews.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun avis disponible pour le moment.'**
+  String get noReviews;
+
+  /// No description provided for @appointmentsSubtitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Suivez vos réservations à venir et votre historique'**
+  String get appointmentsSubtitle;
+
+  /// No description provided for @payOnSite.
+  ///
+  /// In fr, this message translates to:
+  /// **'(à régler sur place)'**
+  String get payOnSite;
+
+  /// No description provided for @waitingIn.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dans'**
+  String get waitingIn;
+
+  /// No description provided for @dateTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Date'**
+  String get dateTitle;
+
+  /// No description provided for @todayLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aujourd\'hui'**
+  String get todayLabel;
+
+  /// No description provided for @tomorrowLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Demain'**
+  String get tomorrowLabel;
+
+  /// No description provided for @hoursShort.
+  ///
+  /// In fr, this message translates to:
+  /// **'h'**
+  String get hoursShort;
+
+  /// No description provided for @personAhead.
+  ///
+  /// In fr, this message translates to:
+  /// **'personne avant vous'**
+  String get personAhead;
+
+  /// No description provided for @peopleAhead.
+  ///
+  /// In fr, this message translates to:
+  /// **'personnes avant vous'**
+  String get peopleAhead;
+
+  /// No description provided for @chooseTimePrompt.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisissez une heure'**
+  String get chooseTimePrompt;
 }
 
 class _AppLocalizationsDelegate

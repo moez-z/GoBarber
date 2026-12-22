@@ -5,8 +5,8 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:gobarber/core/errors/app_exception.dart';
 import 'package:gobarber/core/l10n_ext.dart';
-import 'package:gobarber/core/theme/app_theme.dart';
-import 'package:gobarber/core/widgets/ui.dart';
+import 'package:gobarber/core/ui/ui.dart' as gb;
+import 'package:gobarber/core/widgets/ui.dart' show roleLabel, confirmSignOut;
 import 'package:gobarber/data/repositories.dart';
 import 'package:gobarber/models/user.dart';
 import 'package:gobarber/providers/auth_provider.dart';
@@ -26,6 +26,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   late Future<String?> _photoUrl;
   bool _saving = false;
   bool _uploadingPhoto = false;
+  bool _saved = false;
+  ErrorCode? _saveError;
 
   @override
   void initState() {
@@ -100,8 +102,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (!_formKey.currentState!.validate() || user.isDemo) return;
     final name = _name.text.trim();
     final languageCode = _languageCode;
-    final l = context.l10n;
-    setState(() => _saving = true);
+    setState(() {
+      _saving = true;
+      _saved = false;
+      _saveError = null;
+    });
     try {
       await context.read<UserProfileRepository>().updateProfile(
             uid: user.id,
@@ -113,17 +118,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
           .read<AuthProvider>()
           .updateProfile(name: name, languageCode: languageCode);
       context.read<LocaleProvider>().set(Locale(languageCode));
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(l.profileSaved)));
+      setState(() => _saved = true);
     } on AppException catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(errorText(l, e.code))));
+        setState(() => _saveError = e.code);
       }
     } catch (_) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(errorText(l, ErrorCode.unknown))));
+        setState(() => _saveError = ErrorCode.unknown);
       }
     } finally {
       if (mounted) setState(() => _saving = false);
@@ -202,122 +204,186 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
+  Future<void> _pickLanguage() async {
+    final l = context.l10n;
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (dialog) => SimpleDialog(
+        title: Text(l.language),
+        children: [
+          for (final entry in {'fr': l.languageFr, 'ar': l.languageAr}.entries)
+            SimpleDialogOption(
+              onPressed: () => Navigator.pop(dialog, entry.key),
+              child: Text(entry.value),
+            ),
+        ],
+      ),
+    );
+    if (choice == null || !mounted) return;
+    setState(() => _languageCode = choice);
+    context.read<LocaleProvider>().set(Locale(choice));
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
     final user = context.watch<AuthProvider>().user;
     if (user == null) {
-      return Scaffold(
-          appBar: bar(context, l.profileTitle),
-          body: const Center(child: CircularProgressIndicator()));
+      return const gb.GbScaffold(
+          child: Center(child: CircularProgressIndicator()));
     }
-    return Scaffold(
-      appBar: bar(context, l.profileTitle),
-      body: ListView(padding: const EdgeInsets.all(16), children: [
-        box(Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Center(
-            child: Column(children: [
-              FutureBuilder<String?>(
-                future: _photoUrl,
-                builder: (context, snapshot) => CircleAvatar(
-                  radius: 44,
-                  backgroundColor: C.el,
-                  backgroundImage: snapshot.data == null
-                      ? null
-                      : NetworkImage(snapshot.data!),
-                  child: snapshot.data == null
-                      ? Text(user.name.isEmpty ? '?' : user.name[0],
-                          style: const TextStyle(
-                              color: C.amberHi,
-                              fontSize: 28,
-                              fontWeight: FontWeight.w700))
-                      : null,
-                ),
-              ),
-              const SizedBox(height: 8),
-              OutlinedButton.icon(
-                onPressed: user.isDemo || _uploadingPhoto
-                    ? null
-                    : () => _choosePhoto(user),
-                icon: _uploadingPhoto
-                    ? const SizedBox(
-                        width: 18,
-                        height: 18,
-                        child: CircularProgressIndicator(strokeWidth: 2))
-                    : const Icon(Icons.photo_camera_outlined),
-                label: Text(l.profilePhoto),
-              ),
-            ]),
+    final owner = user.role == Role.owner;
+    final s = Theme.of(context).colorScheme;
+    final decoration =
+        gb.GbProfileLabeledField.decoration(context, owner: owner);
+    return gb.GbScaffold(
+      appBar: gb.GbProfileAppBar(
+        owner: owner,
+        title: l.profileTitle,
+        languageLabel: l.language,
+        logoutLabel: l.signOut,
+        onLanguage: _pickLanguage,
+        onLogout: () => confirmSignOut(context),
+      ),
+      child: ListView(
+        padding: EdgeInsets.fromLTRB(owner ? 16 : 20, owner ? 16 : 12,
+            owner ? 16 : 20, 24 + MediaQuery.paddingOf(context).bottom),
+        children: [
+          gb.GbProfileIdentityCard(
+            name: user.name,
+            role: user.role,
+            roleLabel: roleLabel(l, user.role),
+            subtitle:
+                owner ? '${l.ownerTitle} • ${l.profileActiveAccount}' : null,
+            photoLabel: l.profilePhoto,
+            onPhoto: user.isDemo || _uploadingPhoto
+                ? null
+                : () => _choosePhoto(user),
+            avatar: FutureBuilder<String?>(
+              future: _photoUrl,
+              builder: (context, snapshot) => snapshot.data != null
+                  ? Image.network(snapshot.data!,
+                      fit: BoxFit.cover,
+                      errorBuilder: (_, __, ___) => _initial(user))
+                  : _initial(user),
+            ),
           ),
-          const SizedBox(height: 12),
-          Text(user.name,
-              style:
-                  const TextStyle(fontSize: 22, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 4),
-          Text(roleLabel(l, user.role), style: muted),
-        ])),
-        if (user.isDemo)
-          Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: Text(l.profileDemoReadOnly, style: muted)),
-        Form(
-          key: _formKey,
-          child: Column(children: [
-            TextFormField(
-              controller: _name,
-              maxLength: 80,
-              textInputAction: TextInputAction.done,
-              decoration: InputDecoration(labelText: l.profileName),
-              validator: (value) => value == null ||
-                      value.trim().isEmpty ||
-                      value.trim().length > 80
-                  ? l.profileNameRequired
-                  : null,
-            ),
+          if (user.isDemo) ...[
             const SizedBox(height: 12),
-            DropdownButtonFormField<String>(
-              initialValue: _languageCode,
-              decoration: InputDecoration(labelText: l.language),
-              items: [
-                DropdownMenuItem(value: 'fr', child: Text(l.languageFr)),
-                DropdownMenuItem(value: 'ar', child: Text(l.languageAr)),
-              ],
-              onChanged: user.isDemo
-                  ? null
-                  : (value) {
-                      if (value != null) {
-                        setState(() => _languageCode = value);
-                      }
-                    },
-            ),
-            const SizedBox(height: 20),
-            _readOnlyField(l.profileEmail, user.email),
-            _readOnlyField(l.profileRole, roleLabel(l, user.role)),
-            if (user.shopId != null)
-              _readOnlyField(l.profileShop, user.shopId!),
-            const SizedBox(height: 8),
-            ElevatedButton(
-              onPressed: _saving || user.isDemo ? null : () => _save(user),
-              child: _saving
-                  ? const SizedBox(
-                      height: 20,
-                      width: 20,
-                      child: CircularProgressIndicator(strokeWidth: 2))
-                  : Text(l.saveChanges),
-            ),
-          ]),
-        ),
-      ]),
+            Text(l.profileDemoReadOnly,
+                style: Theme.of(context)
+                    .textTheme
+                    .bodySmall
+                    ?.copyWith(color: s.onSurfaceVariant)),
+          ],
+          const SizedBox(height: 24),
+          Form(
+            key: _formKey,
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  gb.GbSectionLabel(l.profilePersonalInfo, uppercase: !owner),
+                  const SizedBox(height: 12),
+                  gb.GbProfileLabeledField(
+                    label: l.profileName,
+                    counter: '${_name.text.length}/80',
+                    child: TextFormField(
+                      controller: _name,
+                      maxLength: 80,
+                      textInputAction: TextInputAction.done,
+                      style: Theme.of(context).textTheme.bodyMedium,
+                      decoration: decoration.copyWith(counterText: ''),
+                      onChanged: (_) => setState(() {
+                        _saved = false;
+                        _saveError = null;
+                      }),
+                      validator: (value) => value == null ||
+                              value.trim().isEmpty ||
+                              value.trim().length > 80
+                          ? l.profileNameRequired
+                          : null,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  gb.GbProfileLabeledField(
+                    label: l.language,
+                    child: DropdownButtonFormField<String>(
+                      key: ValueKey(_languageCode),
+                      initialValue: _languageCode,
+                      isExpanded: true,
+                      decoration: decoration,
+                      style: Theme.of(context).textTheme.bodyMedium,
+                      items: [
+                        DropdownMenuItem(
+                            value: 'fr', child: Text(l.languageFr)),
+                        DropdownMenuItem(
+                            value: 'ar', child: Text(l.languageAr)),
+                        // The app currently ships French and Arabic localizations.
+                        const DropdownMenuItem(
+                            value: 'en',
+                            enabled: false,
+                            child: Text('English')),
+                      ],
+                      onChanged: user.isDemo
+                          ? null
+                          : (value) {
+                              if (value != null)
+                                setState(() {
+                                  _languageCode = value;
+                                  _saved = false;
+                                  _saveError = null;
+                                });
+                            },
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  gb.GbSectionLabel(
+                      owner ? l.profileAccountSalon : l.profileAccount,
+                      uppercase: !owner),
+                  const SizedBox(height: 12),
+                  gb.GbInfoRowsCard(rows: [
+                    gb.GbInfoRow(
+                        label: l.profileEmail,
+                        value: user.email,
+                        icon: Icons.lock),
+                    gb.GbInfoRow(
+                        label: l.profileRole,
+                        value: roleLabel(l, user.role),
+                        icon: Icons.verified_user),
+                    if (owner && user.shopId != null)
+                      gb.GbInfoRow(
+                        label: l.profileShop,
+                        value: l.ownerTitle,
+                        detail: 'ID : ${user.shopId}',
+                        icon: Icons.content_copy,
+                        actionLabel: l.copySalonId,
+                        onAction: () => Clipboard.setData(
+                            ClipboardData(text: user.shopId!)),
+                      ),
+                  ]),
+                  const SizedBox(height: 24),
+                  gb.GbPillButton(
+                      label: l.saveChanges,
+                      onPressed:
+                          _saving || user.isDemo ? null : () => _save(user)),
+                  if (_saved || _saveError != null) ...[
+                    const SizedBox(height: 10),
+                    gb.GbProfileFeedback(
+                      message: _saved
+                          ? l.profileSaveSuccess
+                          : errorText(l, _saveError!),
+                      error: _saveError != null,
+                    ),
+                  ],
+                ]),
+          ),
+        ],
+      ),
     );
   }
 
-  Widget _readOnlyField(String label, String value) => Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: InputDecorator(
-          decoration: InputDecoration(labelText: label),
-          child: Align(
-              alignment: AlignmentDirectional.centerStart,
-              child: Text(value, style: muted)),
-        ),
+  Widget _initial(AppUser user) => Center(
+        child: Text(user.name.isEmpty ? '?' : user.name[0].toUpperCase(),
+            style: Theme.of(context).textTheme.titleLarge),
       );
 }

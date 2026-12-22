@@ -6,6 +6,7 @@ import 'package:gobarber/core/theme/app_theme.dart';
 import 'package:gobarber/core/validation/field_error_text.dart';
 import 'package:gobarber/core/validation/validators.dart';
 import 'package:gobarber/core/widgets/ui.dart';
+import 'package:gobarber/core/ui/ui.dart';
 import 'package:gobarber/features/auth/forgot_password_screen.dart';
 import 'package:gobarber/features/auth/account_type_screen.dart';
 import 'package:gobarber/models/user.dart';
@@ -21,6 +22,7 @@ class _LoginState extends State<LoginScreen> {
   final email = TextEditingController(), pw = TextEditingController();
   ErrorCode? err;
   FieldError? emailErr, pwErr;
+  bool passwordVisible = false;
 
   @override
   void dispose() {
@@ -54,84 +56,111 @@ class _LoginState extends State<LoginScreen> {
     final l = context.l10n;
     final auth = context.watch<AuthProvider>();
     String? msg(FieldError? e) => e == null ? null : fieldErrorText(l, e);
-    return Scaffold(
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    const Align(
-                        alignment: AlignmentDirectional.centerEnd,
-                        child: LanguageMenu()),
-                    const Icon(Icons.content_cut, size: 48, color: C.amber),
-                    const SizedBox(height: 8),
-                    const Text('GoBarber',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                            fontSize: 32,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: -1)),
-                    Text(l.tagline, textAlign: TextAlign.center, style: muted),
-                    const SizedBox(height: 28),
-                    TextField(
-                        controller: email,
-                        keyboardType: TextInputType.emailAddress,
-                        autocorrect: false,
-                        textDirection: TextDirection.ltr,
-                        decoration: InputDecoration(
-                            hintText: l.email, errorText: msg(emailErr))),
-                    const SizedBox(height: 12),
-                    TextField(
-                        controller: pw,
-                        obscureText: true,
-                        textDirection: TextDirection.ltr,
-                        decoration: InputDecoration(
-                            hintText: l.password, errorText: msg(pwErr))),
-                    if (err != null)
-                      Padding(
-                          padding: const EdgeInsets.only(top: 12),
-                          child: Text(errorText(l, err!),
-                              style: const TextStyle(color: C.err))),
-                    const SizedBox(height: 20),
-                    ElevatedButton(
-                        onPressed: auth.busy ? null : submit,
-                        child: Text(l.signIn)),
-                    TextButton(
-                        onPressed: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                                builder: (_) => ForgotPasswordScreen(
-                                    initialEmail: email.text))),
-                        child: Text(l.forgotPassword)),
-                    TextButton(
-                        onPressed: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                                builder: (_) => const AccountTypeScreen())),
-                        child: Text(l.newCustomer)),
-                    if (auth.demoEnabled) ...[
-                      const SizedBox(height: 16),
-                      Text(l.demoAccounts,
-                          textAlign: TextAlign.center,
-                          style: const TextStyle(
-                              color: C.muted, fontSize: 11, letterSpacing: 1)),
-                      const SizedBox(height: 8),
-                      Wrap(
-                          alignment: WrapAlignment.center,
-                          spacing: 8,
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final colors = theme.extension<GoBarberColors>() ?? GoBarberColors.light;
+    return GbScaffold(
+      child: Center(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(24),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: const LanguageMenu(chip: true)),
+                  const SizedBox(height: 32),
+                  const Center(child: GbBrandTile()),
+                  const SizedBox(height: 12),
+                  Text('GoBarber',
+                      textAlign: TextAlign.center,
+                      style: GbCustomerText.page(context)),
+                  Text(l.tagline,
+                      textAlign: TextAlign.center,
+                      style: GbCustomerText.muted(context)),
+                  const SizedBox(height: 28),
+                  GbCard(
+                      salon: true,
+                      padding: const EdgeInsets.all(24),
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                            for (final r in Role.values)
-                              ActionChip(
-                                  label: Text(roleLabel(l, r)),
-                                  onPressed: () => demo(r)),
-                          ]),
-                    ],
-                  ]),
-            ),
+                            GbLabeledField(
+                                label: l.email,
+                                controller: email,
+                                keyboardType: TextInputType.emailAddress,
+                                textDirection: TextDirection.ltr,
+                                error: msg(emailErr)),
+                            const SizedBox(height: 20),
+                            GbLabeledField(
+                                label: l.password,
+                                controller: pw,
+                                obscure: !passwordVisible,
+                                textDirection: TextDirection.ltr,
+                                error: msg(pwErr),
+                                trailingLabel: TextButton(
+                                    onPressed: () => Navigator.push(
+                                        context,
+                                        MaterialPageRoute(
+                                            builder: (_) =>
+                                                ForgotPasswordScreen(
+                                                    initialEmail: email.text))),
+                                    style: TextButton.styleFrom(
+                                        foregroundColor: colors.amberInk,
+                                        padding: EdgeInsets.zero,
+                                        minimumSize: Size.zero,
+                                        tapTargetSize:
+                                            MaterialTapTargetSize.shrinkWrap),
+                                    child: Text(l.forgotPassword)),
+                                suffix: IconButton(
+                                    onPressed: () => setState(() =>
+                                        passwordVisible = !passwordVisible),
+                                    icon: Icon(
+                                        passwordVisible
+                                            ? Icons.visibility_off
+                                            : Icons.visibility,
+                                        color: scheme.onSurfaceVariant))),
+                            if (err != null)
+                              Padding(
+                                  padding: const EdgeInsets.only(top: 12),
+                                  child: Text(errorText(l, err!),
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(color: scheme.error))),
+                            const SizedBox(height: 20),
+                            GbPillButton(
+                                onPressed: auth.busy ? null : submit,
+                                label: l.signIn),
+                          ])),
+                  TextButton(
+                      onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (_) => const AccountTypeScreen())),
+                      child: Text(l.newCustomer,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                              color: scheme.onSurface,
+                              fontWeight: FontWeight.w600,
+                              decoration: TextDecoration.underline))),
+                  if (auth.demoEnabled) ...[
+                    const SizedBox(height: 16),
+                    Text(l.demoAccounts,
+                        textAlign: TextAlign.center,
+                        style: theme.textTheme.labelSmall?.copyWith(
+                            color: scheme.onSurfaceVariant, letterSpacing: 1)),
+                    const SizedBox(height: 8),
+                    Wrap(
+                        alignment: WrapAlignment.center,
+                        spacing: 8,
+                        children: [
+                          for (final r in Role.values)
+                            ActionChip(
+                                label: Text(roleLabel(l, r)),
+                                onPressed: () => demo(r)),
+                        ]),
+                  ],
+                ]),
           ),
         ),
       ),

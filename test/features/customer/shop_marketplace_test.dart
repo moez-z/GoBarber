@@ -92,6 +92,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('City center cuts'), findsOneWidget);
     expect(find.text('Coupe & coiffage'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Marcus Vance'), 200,
+        scrollable: find.byType(Scrollable).last);
     expect(find.text('Marcus Vance'), findsOneWidget);
     expect(find.text('Voir les créneaux'), findsNothing);
   });

@@ -56,28 +56,36 @@ abstract final class AppNotifier {
     final l = context.l10n;
     final (accent, icon, fallbackTitle) = switch (type) {
       ToastificationType.success => (
-          C.ok,
+          (Theme.of(context).extension<GoBarberColors>() ??
+                  GoBarberColors.light)
+              .success,
           Icons.check_circle_outline,
           l.notifySuccessTitle
         ),
       ToastificationType.error => (
-          C.err,
+          Theme.of(context).colorScheme.error,
           Icons.error_outline,
           l.notifyErrorTitle
         ),
       ToastificationType.warning => (
-          C.amber,
+          (Theme.of(context).extension<GoBarberColors>() ??
+                  GoBarberColors.light)
+              .warning,
           Icons.warning_amber_rounded,
           l.notifyWarningTitle
         ),
-      _ => (C.blue, Icons.info_outline, l.notifyInfoTitle),
+      _ => (
+          (Theme.of(context).extension<GoBarberColors>() ??
+                  GoBarberColors.light)
+              .info,
+          Icons.info_outline,
+          l.notifyInfoTitle
+        ),
     };
 
-    final item = toastification.show(
+    final item = toastification.showCustom(
       context: context,
       overlayState: overlay,
-      type: type,
-      style: ToastificationStyle.flat,
       alignment: Alignment.topCenter,
       autoCloseDuration: Duration(
           seconds: type == ToastificationType.error ||
@@ -85,20 +93,12 @@ abstract final class AppNotifier {
               ? 6
               : 4),
       animationDuration: const Duration(milliseconds: 300),
-      title: Text(title ?? fallbackTitle),
-      description: Semantics(liveRegion: true, child: Text(message)),
-      icon: Icon(icon, color: accent),
-      primaryColor: accent,
-      backgroundColor: C.card,
-      foregroundColor: C.text,
-      borderSide: BorderSide(color: accent),
-      borderRadius: BorderRadius.circular(12),
-      showProgressBar: true,
-      progressBarTheme: ProgressIndicatorThemeData(
-        color: accent,
-        linearTrackColor: C.el,
-        linearMinHeight: 3,
-      ),
+      builder: (context, holder) => _AppToast(
+          title: title ?? fallbackTitle,
+          message: message,
+          icon: icon,
+          accent: accent,
+          item: holder),
     );
     _active[signature] = item.id;
     _pending.add(signature);
@@ -106,5 +106,68 @@ abstract final class AppNotifier {
         .addPostFrameCallback((_) => _pending.remove(signature));
     // The item is added after the next frame; make sure one is coming.
     SchedulerBinding.instance.ensureVisualUpdate();
+  }
+}
+
+class _AppToast extends StatelessWidget {
+  const _AppToast(
+      {required this.title,
+      required this.message,
+      required this.icon,
+      required this.accent,
+      required this.item});
+  final String title, message;
+  final IconData icon;
+  final Color accent;
+  final ToastificationItem item;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final s = theme.colorScheme;
+    return Material(
+      color: s.surfaceContainerLowest,
+      borderRadius: BorderRadius.circular(12),
+      clipBehavior: Clip.antiAlias,
+      elevation: 3,
+      child: ToastTimerAnimationBuilder(
+        item: item,
+        builder: (context, progress, _) =>
+            Column(mainAxisSize: MainAxisSize.min, children: [
+          Padding(
+              padding: const EdgeInsetsDirectional.fromSTEB(12, 8, 4, 8),
+              child: Row(children: [
+                Icon(icon, color: accent),
+                const SizedBox(width: 10),
+                Expanded(
+                    child: Semantics(
+                        liveRegion: true,
+                        child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(title, style: theme.textTheme.titleSmall),
+                              Text(message, style: theme.textTheme.bodySmall),
+                            ]))),
+                SizedBox.square(
+                    dimension: 40,
+                    child: IconButton(
+                        key: const ValueKey('dismiss-toast'),
+                        tooltip: MaterialLocalizations.of(context)
+                            .closeButtonTooltip,
+                        constraints: const BoxConstraints.tightFor(
+                            width: 40, height: 40),
+                        padding: EdgeInsets.zero,
+                        onPressed: () => toastification.dismiss(item),
+                        icon: Icon(Icons.close,
+                            color: s.onSurfaceVariant, size: 20))),
+              ])),
+          LinearProgressIndicator(
+              value: 1 - progress,
+              minHeight: 3,
+              color: accent,
+              backgroundColor: s.outlineVariant),
+        ]),
+      ),
+    );
   }
 }

@@ -54,6 +54,12 @@ void main() {
     await tester.tap(find.text('Client'));
     await tester.pumpAndSettle();
     expect(find.byType(CustomerShell), findsOneWidget);
+    expect(find.byKey(const ValueKey<String>('explore')), findsOneWidget);
+    await tester.tap(find.byKey(const ValueKey<String>('appointments')));
+    await tester.pumpAndSettle();
+    expect(find.text('Rendez-vous'), findsWidgets);
+    await tester.tap(find.byKey(const ValueKey<String>('explore')));
+    await tester.pumpAndSettle();
     expect(find.textContaining('Vérifiez votre e-mail'),
         findsNothing); // demo users get no banner
 

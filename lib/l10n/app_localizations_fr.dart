@@ -9,6 +9,31 @@ class AppLocalizationsFr extends AppLocalizations {
   AppLocalizationsFr([String locale = 'fr']) : super(locale);
 
   @override
+  String get welcomeTitle =>
+      'Votre prochain rendez-vous beauté à portée de main.';
+
+  @override
+  String get welcomeAction => 'Prendre rendez-vous';
+
+  @override
+  String get poweredBy => 'Propulsé par';
+
+  @override
+  String get nearbyShops => 'Salons à proximité';
+
+  @override
+  String get view => 'Voir';
+
+  @override
+  String get reserve => 'Réserver';
+
+  @override
+  String get salonsLabel => 'salons';
+
+  @override
+  String get barbersLabel => 'barbiers';
+
+  @override
   String get tagline => 'Réservez votre fauteuil. Gérez votre journée.';
 
   @override
@@ -55,6 +80,24 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get languageAr => 'العربية';
+
+  @override
+  String get profileActiveAccount => 'Compte actif';
+
+  @override
+  String get profilePersonalInfo => 'Informations personnelles';
+
+  @override
+  String get profileAccount => 'Compte';
+
+  @override
+  String get profileAccountSalon => 'Compte & Salon';
+
+  @override
+  String get profileSaveSuccess => 'Profil mis à jour avec succès.';
+
+  @override
+  String get copySalonId => 'Copier l’identifiant du salon';
 
   @override
   String get profileTitle => 'Mon profil';
@@ -727,4 +770,56 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get notifyInfoTitle => 'Information';
+
+  @override
+  String get bookingTitle => 'Réservation';
+
+  @override
+  String get confirmAction => 'Confirmer';
+
+  @override
+  String get bookingDone => 'C\'est fait';
+
+  @override
+  String get portfolioTitle => 'Portfolio';
+
+  @override
+  String get reviewsTitle => 'Avis';
+
+  @override
+  String get noPortfolio => 'Aucune photo disponible pour le moment.';
+
+  @override
+  String get noReviews => 'Aucun avis disponible pour le moment.';
+
+  @override
+  String get appointmentsSubtitle =>
+      'Suivez vos réservations à venir et votre historique';
+
+  @override
+  String get payOnSite => '(à régler sur place)';
+
+  @override
+  String get waitingIn => 'Dans';
+
+  @override
+  String get dateTitle => 'Date';
+
+  @override
+  String get todayLabel => 'Aujourd\'hui';
+
+  @override
+  String get tomorrowLabel => 'Demain';
+
+  @override
+  String get hoursShort => 'h';
+
+  @override
+  String get personAhead => 'personne avant vous';
+
+  @override
+  String get peopleAhead => 'personnes avant vous';
+
+  @override
+  String get chooseTimePrompt => 'Choisissez une heure';
 }

@@ -1,7 +1,8 @@
-import 'package:gobarber/models/employee_invitation.dart';
 import 'dart:async';
 
+import 'package:flutter/foundation.dart' show ValueKey;
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gobarber/models/employee_invitation.dart';
 import 'package:gobarber/app.dart';
 import 'package:gobarber/core/errors/app_exception.dart';
 import 'package:gobarber/data/appointment_query.dart';
@@ -72,7 +73,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Découvrez les salons'), findsOneWidget);
-    await tester.tap(find.text('Rendez-vous'));
+    await tester.tap(find.byKey(const ValueKey<String>('appointments')));
     await tester.pumpAndSettle();
     expect(find.text('Action non autorisée pour ce compte.'), findsOneWidget);
   });
