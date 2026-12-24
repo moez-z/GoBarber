@@ -74,6 +74,17 @@ abstract class ShopRepository {
 
   /// Returns the public shop only while it remains active and discoverable.
   Future<Shop?> activeShop(String shopId);
+
+  /// Reads a shop owned by the signed-in user, including suspended shops.
+  Future<Shop?> ownerShop(String shopId);
+
+  /// Updates the public address and map pin. Firestore rules enforce ownership.
+  Future<void> updateLocation({
+    required String shopId,
+    required String address,
+    required double latitude,
+    required double longitude,
+  });
 }
 
 abstract class AppointmentRepository {
@@ -104,6 +115,8 @@ abstract class OwnerApplicationRepository {
 abstract class UserProfileRepository {
   /// Lists profiles for the platform-admin user directory.
   Future<List<UserProfile>> allUsers();
+  Future<String?> photoUrl(String uid);
+  Future<void> updatePhotoUrl(String uid, String url);
 
   /// Updates only the name and language preference. Authorization is enforced by Firestore.
   Future<void> updateProfile({

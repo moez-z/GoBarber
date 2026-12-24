@@ -89,6 +89,16 @@ class UnavailableShopRepository implements ShopRepository {
   Future<List<Shop>> activeShops() async => _unavailable();
   @override
   Future<Shop?> activeShop(String shopId) async => _unavailable();
+  @override
+  Future<Shop?> ownerShop(String shopId) async => _unavailable();
+  @override
+  Future<void> updateLocation({
+    required String shopId,
+    required String address,
+    required double latitude,
+    required double longitude,
+  }) async =>
+      _unavailable();
 }
 
 class UnavailableAppointmentRepository implements AppointmentRepository {
@@ -123,6 +133,13 @@ class UnavailableUserProfileRepository implements UserProfileRepository {
   const UnavailableUserProfileRepository();
   @override
   Future<List<UserProfile>> allUsers() async => _unavailable();
+
+  @override
+  Future<String?> photoUrl(String uid) async => null;
+
+  @override
+  Future<void> updatePhotoUrl(String uid, String url) async =>
+      throw const AppException(ErrorCode.unknown);
   @override
   Future<void> updateProfile({
     required String uid,

@@ -11,10 +11,13 @@ class GbProfileAppBar extends StatelessWidget implements PreferredSizeWidget {
       required this.logoutLabel,
       required this.onLanguage,
       required this.onLogout,
-      this.owner = false});
+      this.owner = false,
+      this.showBack = false,
+      this.showLanguage = false});
   final String title, languageLabel, logoutLabel;
   final VoidCallback onLanguage, onLogout;
   final bool owner;
+  final bool showBack, showLanguage;
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
   @override
@@ -31,14 +34,16 @@ class GbProfileAppBar extends StatelessWidget implements PreferredSizeWidget {
       surfaceTintColor: Colors.transparent,
       elevation: 0,
       scrolledUnderElevation: 0,
-      leadingWidth: owner ? 52 : 60,
-      leading: Padding(
-          padding: EdgeInsetsDirectional.only(start: owner ? 16 : 20),
-          child: Center(
-              child: GbIconButton(
-                  size: owner ? 36 : 40,
-                  icon: rtl ? Icons.arrow_forward : Icons.arrow_back,
-                  onPressed: () => Navigator.maybePop(context)))),
+      leadingWidth: showBack ? 52 : 0,
+      leading: showBack
+          ? Padding(
+              padding: const EdgeInsetsDirectional.only(start: 16),
+              child: Center(
+                  child: GbIconButton(
+                      size: 36,
+                      icon: rtl ? Icons.arrow_forward : Icons.arrow_back,
+                      onPressed: () => Navigator.maybePop(context))))
+          : null,
       titleSpacing: 12,
       centerTitle: false,
       title: Text(title,
@@ -47,11 +52,13 @@ class GbProfileAppBar extends StatelessWidget implements PreferredSizeWidget {
               .titleLarge
               ?.copyWith(fontSize: 20, fontWeight: FontWeight.w700)),
       actions: [
-        GbIconButton(
-            icon: Icons.language,
-            tooltip: languageLabel,
-            onPressed: onLanguage),
-        const SizedBox(width: 8),
+        if (showLanguage) ...[
+          GbIconButton(
+              icon: Icons.language,
+              tooltip: languageLabel,
+              onPressed: onLanguage),
+          const SizedBox(width: 8),
+        ],
         GbIconButton(
             icon: Icons.logout, tooltip: logoutLabel, onPressed: onLogout),
         const SizedBox(width: 16),
@@ -85,7 +92,7 @@ class GbProfileLabeledField extends StatelessWidget {
   static InputDecoration decoration(BuildContext context,
       {bool owner = false}) {
     final s = Theme.of(context).colorScheme;
-    final shape = BorderRadius.circular(owner ? 20 : 16);
+    final shape = BorderRadius.circular(10);
     return InputDecoration(
       filled: true,
       fillColor: s.surfaceContainerLowest,
@@ -147,7 +154,7 @@ class GbInfoRowsCard extends StatelessWidget {
       color: s.surfaceContainerLowest,
       elevation: 1,
       shadowColor: s.shadow.withValues(alpha: .06),
-      borderRadius: BorderRadius.circular(24),
+      borderRadius: BorderRadius.circular(14),
       clipBehavior: Clip.antiAlias,
       child: Column(mainAxisSize: MainAxisSize.min, children: [
         for (var i = 0; i < rows.length; i++) ...[
@@ -207,66 +214,104 @@ class GbProfileIdentityCard extends StatelessWidget {
     final t = Theme.of(context);
     final s = t.colorScheme;
     final c = t.extension<GoBarberColors>() ?? GoBarberColors.light;
+    final employee = role == Role.employee;
+    final avatarSize = employee ? 56.0 : 80.0;
+    final avatarBackground =
+        role == Role.owner ? s.primary : s.surfaceContainerLow;
+    final badgeBackground =
+        role == Role.owner ? c.warningContainer : s.tertiaryContainer;
+    final badgeForeground =
+        role == Role.owner ? c.onWarning : s.onTertiaryContainer;
+    final identity = Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment:
+          employee ? CrossAxisAlignment.start : CrossAxisAlignment.center,
+      children: [
+        if (employee)
+          Row(children: [
+            Expanded(
+                child: Text(name,
+                    style: t.textTheme.titleMedium?.copyWith(
+                        color: s.onSurface, fontWeight: FontWeight.w700))),
+            const SizedBox(width: 8),
+            _roleBadge(t, roleLabel, badgeBackground, badgeForeground),
+          ])
+        else ...[
+          Text(name,
+              textAlign: TextAlign.center,
+              style: t.textTheme.headlineMedium
+                  ?.copyWith(color: s.onSurface, fontWeight: FontWeight.w700)),
+          const SizedBox(height: 4),
+          _roleBadge(t, roleLabel, badgeBackground, badgeForeground),
+        ],
+        if (subtitle != null)
+          Text(subtitle!,
+              textAlign: employee ? TextAlign.start : TextAlign.center,
+              style:
+                  t.textTheme.bodySmall?.copyWith(color: s.onSurfaceVariant)),
+        if (photoLabel != null)
+          TextButton(
+              onPressed: onPhoto,
+              style: TextButton.styleFrom(
+                  padding: EdgeInsets.zero,
+                  minimumSize: Size.zero,
+                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                  alignment: employee
+                      ? AlignmentDirectional.centerStart
+                      : Alignment.center),
+              child: Text(photoLabel!,
+                  textAlign: employee ? TextAlign.start : TextAlign.center,
+                  style: t.textTheme.labelSmall?.copyWith(color: c.accent))),
+      ],
+    );
+
+    final contents = employee
+        ? Row(children: [
+            _avatar(s, avatarBackground, avatarSize, avatar),
+            const SizedBox(width: 12),
+            Expanded(child: identity),
+          ])
+        : Column(mainAxisSize: MainAxisSize.min, children: [
+            _avatar(s, avatarBackground, avatarSize, avatar),
+            const SizedBox(height: 8),
+            identity,
+          ]);
+    if (!employee) return contents;
+
     return Material(
       color: s.surfaceContainerLowest,
       elevation: 1,
       shadowColor: s.shadow.withValues(alpha: .06),
-      borderRadius: BorderRadius.circular(role == Role.owner ? 20 : 24),
-      child: Padding(
-          padding: EdgeInsets.all(role == Role.owner ? 16 : 20),
-          child: Row(children: [
-            Container(
-                width: role == Role.customer ? 56 : 48,
-                height: role == Role.customer ? 56 : 48,
-                decoration: BoxDecoration(
-                    shape: BoxShape.circle,
-                    color: s.surfaceContainerLow,
-                    border:
-                        Border.all(color: s.surfaceContainerHigh, width: 2)),
-                padding: const EdgeInsets.all(2),
-                child: ClipOval(child: avatar)),
-            const SizedBox(width: 16),
-            Expanded(
-                child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                  Row(children: [
-                    Expanded(
-                        child: Text(name,
-                            style: t.textTheme.titleLarge?.copyWith(
-                                fontSize: role == Role.owner ? 20 : 18,
-                                fontWeight: FontWeight.w700))),
-                    const SizedBox(width: 8),
-                    Container(
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 12, vertical: 3),
-                        decoration: BoxDecoration(
-                            color: c.lime,
-                            borderRadius: BorderRadius.circular(9999)),
-                        child: Text(roleLabel,
-                            style: t.textTheme.labelSmall
-                                ?.copyWith(color: GoBarberColors.heroInk))),
-                  ]),
-                  if (subtitle != null)
-                    Text(subtitle!,
-                        style: t.textTheme.bodySmall
-                            ?.copyWith(color: s.onSurfaceVariant)),
-                  if (photoLabel != null)
-                    TextButton(
-                        onPressed: onPhoto,
-                        style: TextButton.styleFrom(
-                            padding: EdgeInsets.zero,
-                            minimumSize: Size.zero,
-                            tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                            alignment: AlignmentDirectional.centerStart),
-                        child: Text(photoLabel!,
-                            style: t.textTheme.labelSmall
-                                ?.copyWith(color: c.amberInk))),
-                ])),
-          ])),
+      borderRadius: BorderRadius.circular(14),
+      child: Padding(padding: const EdgeInsets.all(16), child: contents),
     );
   }
+
+  Widget _avatar(
+          ColorScheme scheme, Color background, double size, Widget child) =>
+      Container(
+        width: size,
+        height: size,
+        decoration: BoxDecoration(
+          shape: BoxShape.circle,
+          color: background,
+          border: Border.all(
+              color: role == Role.owner ? scheme.tertiary : scheme.primary,
+              width: 2),
+        ),
+        padding: const EdgeInsets.all(2),
+        child: ClipOval(child: child),
+      );
+
+  Widget _roleBadge(
+          ThemeData theme, String label, Color background, Color foreground) =>
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 3),
+        decoration: BoxDecoration(
+            color: background, borderRadius: BorderRadius.circular(9999)),
+        child: Text(label,
+            style: theme.textTheme.labelSmall?.copyWith(color: foreground)),
+      );
 }
 
 class GbProfileFeedback extends StatelessWidget {

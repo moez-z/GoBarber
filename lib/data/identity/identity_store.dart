@@ -41,6 +41,9 @@ abstract class IdentityStore {
   /// Profile directory. Firestore rules restrict this to platform administrators.
   Future<List<UserProfile>> allProfiles();
 
+  Future<String?> photoUrl(String uid);
+  Future<void> updatePhotoUrl(String uid, String url);
+
   /// Updates only the profile name and language preference.
   Future<void> updateProfile({
     required String uid,

@@ -142,4 +142,16 @@ class _ShopRepository implements ShopRepository {
   @override
   Future<Shop?> activeShop(String shopId) async =>
       result.where((shop) => shop.id == shopId).firstOrNull;
+
+  @override
+  Future<Shop?> ownerShop(String shopId) async =>
+      result.where((shop) => shop.id == shopId).firstOrNull;
+
+  @override
+  Future<void> updateLocation({
+    required String shopId,
+    required String address,
+    required double latitude,
+    required double longitude,
+  }) async {}
 }

@@ -1,11 +1,14 @@
+import 'dart:ui' show FontFeature;
+
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Semantic GoBarber colors that are not represented by Material's scheme.
+/// Semantic GoBarber colors used alongside the V3 Material color scheme.
 @immutable
 class GoBarberColors extends ThemeExtension<GoBarberColors> {
-  static const heroInk = Color(0xFF111111);
+  static const heroInk = Color(0xFF650018);
   static const onHeroInk = Color(0xFFFFFFFF);
+
   const GoBarberColors({
     required this.mistStart,
     required this.mistMid,
@@ -30,60 +33,55 @@ class GoBarberColors extends ThemeExtension<GoBarberColors> {
     required this.containerHighest,
   });
 
-  final Color mistStart, mistMid, mistEnd, accent, amberInk, lime;
-  final Color success, successContainer, onSuccess;
-  final Color warning, warningContainer, onWarning;
-  final Color info, infoContainer, onInfo;
-  final Color errorContainer, onError, inkMuted;
-  final Color containerLow, containerHigh, containerHighest;
+  final Color mistStart;
+  final Color mistMid;
+  final Color mistEnd;
+  final Color accent;
+  final Color amberInk;
+  final Color lime;
+  final Color success;
+  final Color successContainer;
+  final Color onSuccess;
+  final Color warning;
+  final Color warningContainer;
+  final Color onWarning;
+  final Color info;
+  final Color infoContainer;
+  final Color onInfo;
+  final Color errorContainer;
+  final Color onError;
+  final Color inkMuted;
+  final Color containerLow;
+  final Color containerHigh;
+  final Color containerHighest;
 
+  /// V3 is intentionally light-only; these are the page surface tokens.
   static const light = GoBarberColors(
-    mistStart: Color(0xFFF9F6F5),
-    mistMid: Color(0xFFEFE4EF),
-    mistEnd: Color(0xFFDAD8E7),
-    accent: Color(0xFFE59A1A),
-    amberInk: Color(0xFF92400E),
-    lime: Color(0xFFC6F24E),
-    success: Color(0xFF16A34A),
+    mistStart: Color(0xFFE6F1E2),
+    mistMid: Color(0xFFE6F1E2),
+    mistEnd: Color(0xFFE6F1E2),
+    accent: Color(0xFF7A4E24),
+    amberInk: Color(0xFF4A2810),
+    lime: Color(0xFFD1E7CD),
+    success: Color(0xFF166534),
     successContainer: Color(0xFFDCFCE7),
     onSuccess: Color(0xFF166534),
-    warning: Color(0xFFD97706),
-    warningContainer: Color(0xFFFEF3C7),
-    onWarning: Color(0xFF92400E),
-    info: Color(0xFF2563EB),
-    infoContainer: Color(0xFFDBEAFE),
-    onInfo: Color(0xFF1E40AF),
-    errorContainer: Color(0xFFFEE2E2),
-    onError: Color(0xFF991B1B),
-    inkMuted: Color(0xFF4B4843),
-    containerLow: Color(0xFFF2F0EB),
-    containerHigh: Color(0xFFE6E4DF),
-    containerHighest: Color(0xFFD5D2CA),
+    warning: Color(0xFF7A4E24),
+    warningContainer: Color(0xFFFFF4E6),
+    onWarning: Color(0xFF4A2810),
+    info: Color(0xFF1E4D3B),
+    infoContainer: Color(0xFFD1E7CD),
+    onInfo: Color(0xFF1E4D3B),
+    errorContainer: Color(0xFFFFDAD6),
+    onError: Color(0xFF93000A),
+    inkMuted: Color(0xFF4A3A3F),
+    containerLow: Color(0xFFF2F7F0),
+    containerHigh: Color(0xFFDCE9D8),
+    containerHighest: Color(0xFFCFE0CA),
   );
 
-  static const dark = GoBarberColors(
-    mistStart: Color(0xFF111215),
-    mistMid: Color(0xFF111215),
-    mistEnd: Color(0xFF111215),
-    accent: Color(0xFFF59E0B),
-    amberInk: Color(0xFFFBBF24),
-    lime: Color(0xFFC6F24E),
-    success: Color(0xFF16A34A),
-    successContainer: Color(0xFF14532D),
-    onSuccess: Color(0xFFDCFCE7),
-    warning: Color(0xFFD97706),
-    warningContainer: Color(0xFF713F12),
-    onWarning: Color(0xFFFEF3C7),
-    info: Color(0xFF2563EB),
-    infoContainer: Color(0xFF1E3A8A),
-    onInfo: Color(0xFFDBEAFE),
-    errorContainer: Color(0xFF7F1D1D),
-    onError: Color(0xFFFEE2E2),
-    inkMuted: Color(0xFFA1A1AA),
-    containerLow: Color(0xFF16171B),
-    containerHigh: Color(0xFF23252B),
-    containerHighest: Color(0xFF2E3038),
-  );
+  /// Kept for callers that select a dark theme; V3 references are light-only.
+  static const dark = light;
 
   @override
   GoBarberColors copyWith({Color? accent, Color? inkMuted}) => GoBarberColors(
@@ -140,18 +138,18 @@ class GoBarberColors extends ThemeExtension<GoBarberColors> {
   }
 }
 
-/// Compatibility aliases for existing screens during the visual migration.
+/// Compatibility aliases used by screens that have not yet been migrated.
 class C {
-  static const bg = Color(0xFFE6E4DF),
-      card = Color(0xFFFFFFFF),
-      el = Color(0xFFD5D2CA);
-  static const amber = Color(0xFFE59A1A),
-      amberHi = Color(0xFF92400E),
-      text = Color(0xFF111111);
-  static const muted = Color(0xFF4B4843),
-      ok = Color(0xFF16A34A),
-      err = Color(0xFFDC2626);
-  static const blue = Color(0xFF2563EB);
+  static const bg = Color(0xFFE6F1E2);
+  static const card = Color(0xFFFFFFFF);
+  static const el = Color(0xFFC5D4C0);
+  static const amber = Color(0xFF7A4E24);
+  static const amberHi = Color(0xFF4A2810);
+  static const text = Color(0xFF1D1014);
+  static const muted = Color(0xFF4A3A3F);
+  static const ok = Color(0xFF166534);
+  static const err = Color(0xFFBA1A1A);
+  static const blue = Color(0xFF1E4D3B);
 }
 
 const muted = TextStyle(color: C.muted, fontSize: 13);
@@ -161,8 +159,7 @@ class GoBarberTypography {
   GoBarberTypography._();
 
   static TextStyle monoMd({bool googleFonts = true}) => TextStyle(
-        fontFamily:
-            googleFonts ? GoogleFonts.splineSansMono().fontFamily : null,
+        fontFamily: googleFonts ? GoogleFonts.firaCode().fontFamily : null,
         fontSize: 14,
         height: 20 / 14,
         fontWeight: FontWeight.w600,
@@ -170,8 +167,7 @@ class GoBarberTypography {
       );
 
   static TextStyle monoSm({bool googleFonts = true}) => TextStyle(
-        fontFamily:
-            googleFonts ? GoogleFonts.splineSansMono().fontFamily : null,
+        fontFamily: googleFonts ? GoogleFonts.firaCode().fontFamily : null,
         fontSize: 12,
         height: 16 / 12,
         fontWeight: FontWeight.w500,
@@ -181,107 +177,150 @@ class GoBarberTypography {
 
 TextTheme _typography(TextTheme base,
     {required bool googleFonts, required bool arabic}) {
-  if (!googleFonts) return base;
-  final display = GoogleFonts.plusJakartaSansTextTheme(base);
+  final bodyFamily = googleFonts ? GoogleFonts.lato().fontFamily : null;
+  final displayFamily = googleFonts ? GoogleFonts.syne().fontFamily : null;
   final arabicFallback =
-      arabic ? GoogleFonts.notoSansArabic().fontFamily : null;
-  return display
-      .apply(fontFamilyFallback: [if (arabicFallback != null) arabicFallback]);
+      googleFonts && arabic ? GoogleFonts.notoSansArabic().fontFamily : null;
+  final fallback = [if (arabicFallback != null) arabicFallback];
+
+  TextStyle body(double size, double lineHeight, FontWeight weight,
+          {double spacing = 0}) =>
+      TextStyle(
+        fontFamily: bodyFamily,
+        fontFamilyFallback: fallback,
+        fontSize: size,
+        height: lineHeight / size,
+        fontWeight: weight,
+        letterSpacing: spacing,
+      );
+
+  TextStyle display(double size, double lineHeight, FontWeight weight,
+          {double spacing = 0}) =>
+      TextStyle(
+        fontFamily: displayFamily,
+        fontFamilyFallback: fallback,
+        fontSize: size,
+        height: lineHeight / size,
+        fontWeight: weight,
+        letterSpacing: spacing,
+      );
+
+  final monoMd = GoBarberTypography.monoMd(googleFonts: googleFonts)
+      .copyWith(fontFamilyFallback: fallback);
+  final monoSm = GoBarberTypography.monoSm(googleFonts: googleFonts)
+      .copyWith(fontFamilyFallback: fallback);
+
+  return base.copyWith(
+    displayLarge: display(36, 42, FontWeight.w700, spacing: -0.5),
+    displayMedium: display(28, 34, FontWeight.w700, spacing: -0.4),
+    headlineLarge: display(24, 30, FontWeight.w700, spacing: -0.3),
+    headlineMedium: display(20, 26, FontWeight.w700, spacing: -0.2),
+    titleLarge: display(18, 24, FontWeight.w700),
+    titleMedium: display(16, 22, FontWeight.w600),
+    titleSmall: display(14, 20, FontWeight.w600),
+    bodyLarge: body(16, 24, FontWeight.w400),
+    bodyMedium: body(14, 21, FontWeight.w400),
+    bodySmall: body(12, 18, FontWeight.w400),
+    labelLarge: body(14, 20, FontWeight.w700, spacing: 0.1),
+    labelMedium: body(12, 16, FontWeight.w700, spacing: 0.2),
+    labelSmall: body(12, 16, FontWeight.w700, spacing: 0.2),
+  );
 }
 
 ThemeData appTheme(String lang,
     {bool googleFonts = true, Brightness brightness = Brightness.light}) {
-  final dark = brightness == Brightness.dark;
-  const lightScheme = ColorScheme.light(
-    primary: Color(0xFF111111),
+  const scheme = ColorScheme.light(
+    primary: Color(0xFF650018),
     onPrimary: Color(0xFFFFFFFF),
-    primaryContainer: Color(0xFF27272A),
-    secondary: Color(0xFF4B4843),
-    secondaryContainer: Color(0xFFF2F0EB),
-    surface: Color(0xFFE6E4DF),
-    onSurface: Color(0xFF111111),
-    onSurfaceVariant: Color(0xFF4B4843),
-    surfaceDim: Color(0xFFD5D2CA),
-    surfaceBright: Color(0xFFF2F0EB),
+    primaryContainer: Color(0xFF82142D),
+    onPrimaryContainer: Color(0xFFFFFFFF),
+    secondary: Color(0xFF7A4E24),
+    onSecondary: Color(0xFFFFFFFF),
+    secondaryContainer: Color(0xFFFFF4E6),
+    onSecondaryContainer: Color(0xFF4A2810),
+    tertiary: Color(0xFF1E4D3B),
+    onTertiary: Color(0xFFFFFFFF),
+    tertiaryContainer: Color(0xFFD1E7CD),
+    onTertiaryContainer: Color(0xFF1E4D3B),
+    error: Color(0xFFBA1A1A),
+    onError: Color(0xFFFFFFFF),
+    errorContainer: Color(0xFFFFDAD6),
+    onErrorContainer: Color(0xFF93000A),
+    surface: Color(0xFFE6F1E2),
+    onSurface: Color(0xFF1D1014),
+    onSurfaceVariant: Color(0xFF4A3A3F),
+    surfaceDim: Color(0xFFCEDCC9),
+    surfaceBright: Color(0xFFF4F9F2),
     surfaceContainerLowest: Color(0xFFFFFFFF),
-    surfaceContainerLow: Color(0xFFF2F0EB),
+    surfaceContainerLow: Color(0xFFF2F7F0),
     surfaceContainer: Color(0xFFFFFFFF),
-    surfaceContainerHigh: Color(0xFFE6E4DF),
-    surfaceContainerHighest: Color(0xFFD5D2CA),
-    outline: Color(0xFF6B6862),
-    outlineVariant: Color(0xFFD5D2CA),
-    error: Color(0xFFDC2626),
+    surfaceContainerHigh: Color(0xFFDCE9D8),
+    surfaceContainerHighest: Color(0xFFCFE0CA),
+    outline: Color(0xFF6E5E62),
+    outlineVariant: Color(0xFFC5D4C0),
   );
-  const darkScheme = ColorScheme.dark(
-    primary: Color(0xFFFFFFFF),
-    onPrimary: Color(0xFF111215),
-    primaryContainer: Color(0xFFF59E0B),
-    onPrimaryContainer: Color(0xFF111215),
-    secondary: Color(0xFFA1A1AA),
-    secondaryContainer: Color(0xFF23252B),
-    surface: Color(0xFF111215),
-    onSurface: Color(0xFFF4F4F5),
-    onSurfaceVariant: Color(0xFFA1A1AA),
-    surfaceDim: Color(0xFF0C0D10),
-    surfaceBright: Color(0xFF2E3038),
-    surfaceContainerLowest: Color(0xFF0C0D10),
-    surfaceContainerLow: Color(0xFF16171B),
-    surfaceContainer: Color(0xFF1B1C20),
-    surfaceContainerHigh: Color(0xFF23252B),
-    surfaceContainerHighest: Color(0xFF2E3038),
-    outline: Color(0xFF71717A),
-    outlineVariant: Color(0xFF2E3038),
-    tertiary: Color(0xFF89CEFF),
-    error: Color(0xFFFFB4AB),
-  );
-  final scheme = dark ? darkScheme : lightScheme;
+
   final base = ThemeData(
-      useMaterial3: true, colorScheme: scheme, brightness: brightness);
+    useMaterial3: true,
+    colorScheme: scheme,
+    brightness: Brightness.light,
+  );
   final textTheme = _typography(base.textTheme,
           googleFonts: googleFonts, arabic: lang == 'ar')
       .apply(bodyColor: scheme.onSurface, displayColor: scheme.onSurface);
-  OutlineInputBorder ob(Color c) => OutlineInputBorder(
-      borderRadius: BorderRadius.circular(16),
-      borderSide: BorderSide(color: c));
+  OutlineInputBorder outline(Color color) => OutlineInputBorder(
+        borderRadius: BorderRadius.circular(8),
+        borderSide: BorderSide(color: color),
+      );
+
   return base.copyWith(
     scaffoldBackgroundColor: scheme.surface,
-    extensions: [dark ? GoBarberColors.dark : GoBarberColors.light],
+    extensions: const [GoBarberColors.light],
     textTheme: textTheme,
     appBarTheme: AppBarTheme(
-        backgroundColor: scheme.surface,
-        foregroundColor: scheme.onSurface,
-        elevation: 0,
-        scrolledUnderElevation: 0),
+      backgroundColor: scheme.surface,
+      foregroundColor: scheme.onSurface,
+      elevation: 0,
+      scrolledUnderElevation: 0,
+      titleTextStyle: textTheme.headlineMedium,
+    ),
     cardTheme: CardThemeData(
-        color: dark ? const Color(0xFF1B1C20) : Colors.white,
-        elevation: 1,
-        shadowColor: Colors.black.withValues(alpha: .06),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20))),
+      color: scheme.surfaceContainerLowest,
+      elevation: 1,
+      shadowColor: scheme.shadow.withValues(alpha: 0.06),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+    ),
     navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: scheme.surfaceContainerLowest,
-        indicatorColor: scheme.surfaceContainerHigh,
-        labelTextStyle:
-            WidgetStatePropertyAll(TextStyle(color: scheme.onSurface))),
+      backgroundColor: scheme.surfaceContainerLow,
+      indicatorColor: scheme.primary,
+      labelTextStyle: WidgetStatePropertyAll(
+        textTheme.labelSmall?.copyWith(color: scheme.onSurface),
+      ),
+    ),
     inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: scheme.surfaceContainerLowest,
-        border: ob(scheme.outlineVariant),
-        enabledBorder: ob(scheme.outlineVariant),
-        focusedBorder: ob(scheme.primary.withValues(alpha: .5))),
+      filled: true,
+      fillColor: scheme.surfaceContainerLow,
+      border: outline(scheme.outlineVariant),
+      enabledBorder: outline(scheme.outlineVariant),
+      focusedBorder: outline(scheme.primary),
+    ),
     elevatedButtonTheme: ElevatedButtonThemeData(
-        style: ElevatedButton.styleFrom(
-            backgroundColor: scheme.primary,
-            foregroundColor: scheme.onPrimary,
-            disabledBackgroundColor: scheme.surfaceContainerHigh,
-            minimumSize: const Size.fromHeight(48),
-            shape: const StadiumBorder(),
-            textStyle: textTheme.labelLarge
-                ?.copyWith(fontWeight: FontWeight.w600, fontSize: 14))),
+      style: ElevatedButton.styleFrom(
+        backgroundColor: scheme.primary,
+        foregroundColor: scheme.onPrimary,
+        disabledBackgroundColor: scheme.primary.withValues(alpha: 0.4),
+        minimumSize: const Size.fromHeight(48),
+        shape: const StadiumBorder(),
+        textStyle: textTheme.labelLarge,
+      ),
+    ),
     outlinedButtonTheme: OutlinedButtonThemeData(
-        style: OutlinedButton.styleFrom(
-            foregroundColor: scheme.onSurface,
-            side: BorderSide(color: scheme.outlineVariant),
-            minimumSize: const Size.fromHeight(48),
-            shape: const StadiumBorder())),
+      style: OutlinedButton.styleFrom(
+        foregroundColor: scheme.onSurface,
+        side: BorderSide(color: scheme.outlineVariant),
+        minimumSize: const Size.fromHeight(48),
+        shape: const StadiumBorder(),
+      ),
+    ),
   );
 }

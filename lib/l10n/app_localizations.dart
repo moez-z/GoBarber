@@ -113,6 +113,48 @@ abstract class AppLocalizations {
   /// **'Propulsé par'**
   String get poweredBy;
 
+  /// No description provided for @chooseShopTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisissez un salon'**
+  String get chooseShopTitle;
+
+  /// No description provided for @shopMapTab.
+  ///
+  /// In fr, this message translates to:
+  /// **'Carte'**
+  String get shopMapTab;
+
+  /// No description provided for @shopListTab.
+  ///
+  /// In fr, this message translates to:
+  /// **'Liste'**
+  String get shopListTab;
+
+  /// No description provided for @shopMapNoLocations.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun salon n’a encore indiqué son emplacement. Vous pouvez les consulter dans la liste.'**
+  String get shopMapNoLocations;
+
+  /// No description provided for @shopMapUnlocated.
+  ///
+  /// In fr, this message translates to:
+  /// **'Salons sans emplacement sur la carte'**
+  String get shopMapUnlocated;
+
+  /// No description provided for @shopMapFitAll.
+  ///
+  /// In fr, this message translates to:
+  /// **'Afficher tous les emplacements'**
+  String get shopMapFitAll;
+
+  /// No description provided for @shopMapOpenShop.
+  ///
+  /// In fr, this message translates to:
+  /// **'Voir le salon'**
+  String get shopMapOpenShop;
+
   /// No description provided for @nearbyShops.
   ///
   /// In fr, this message translates to:
@@ -148,6 +190,24 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Réservez votre fauteuil. Gérez votre journée.'**
   String get tagline;
+
+  /// No description provided for @loginEyebrow.
+  ///
+  /// In fr, this message translates to:
+  /// **'TUNIS • RÉSERVATION'**
+  String get loginEyebrow;
+
+  /// No description provided for @loginPromise.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre fauteuil, à l’heure.'**
+  String get loginPromise;
+
+  /// No description provided for @loginSubtitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Connectez-vous pour réserver ou gérer votre salon.'**
+  String get loginSubtitle;
 
   /// No description provided for @signIn.
   ///
@@ -425,6 +485,12 @@ abstract class AppLocalizations {
   /// **'Rendez-vous'**
   String get navAppointments;
 
+  /// No description provided for @navProfile.
+  ///
+  /// In fr, this message translates to:
+  /// **'Profil'**
+  String get navProfile;
+
   /// No description provided for @titleAppointments.
   ///
   /// In fr, this message translates to:
@@ -472,6 +538,48 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Ce salon n’est plus disponible.'**
   String get shopUnavailable;
+
+  /// No description provided for @shopLocationTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Adresse et emplacement'**
+  String get shopLocationTitle;
+
+  /// No description provided for @shopLocationPrompt.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajoutez l\'adresse de votre salon pour aider les clients à le trouver.'**
+  String get shopLocationPrompt;
+
+  /// No description provided for @editShopLocation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier l’emplacement'**
+  String get editShopLocation;
+
+  /// No description provided for @shopAddressLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Adresse complète'**
+  String get shopAddressLabel;
+
+  /// No description provided for @shopLocationInstructions.
+  ///
+  /// In fr, this message translates to:
+  /// **'Touchez la carte pour placer l\'épingle à l\'emplacement du salon.'**
+  String get shopLocationInstructions;
+
+  /// No description provided for @shopLocationRequired.
+  ///
+  /// In fr, this message translates to:
+  /// **'Saisissez une adresse et choisissez un emplacement sur la carte.'**
+  String get shopLocationRequired;
+
+  /// No description provided for @shopLocationSaved.
+  ///
+  /// In fr, this message translates to:
+  /// **'Adresse du salon enregistrée.'**
+  String get shopLocationSaved;
 
   /// No description provided for @shopDescriptionUnavailable.
   ///
@@ -833,6 +941,18 @@ abstract class AppLocalizations {
   /// **'Aperçu'**
   String get navOverview;
 
+  /// No description provided for @navAgenda.
+  ///
+  /// In fr, this message translates to:
+  /// **'Agenda'**
+  String get navAgenda;
+
+  /// No description provided for @navPlanning.
+  ///
+  /// In fr, this message translates to:
+  /// **'Planning'**
+  String get navPlanning;
+
   /// No description provided for @navBarbers.
   ///
   /// In fr, this message translates to:
@@ -844,6 +964,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Services'**
   String get navServices;
+
+  /// No description provided for @navTariffs.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tarifs'**
+  String get navTariffs;
 
   /// No description provided for @statCustomers.
   ///
@@ -1246,6 +1372,18 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Une demande existe déjà pour ce compte.'**
   String get errAlreadyApplied;
+
+  /// No description provided for @pendingInvitationsTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Invitations en attente'**
+  String get pendingInvitationsTitle;
+
+  /// No description provided for @unlinkedAccountLabel.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sans compte'**
+  String get unlinkedAccountLabel;
 
   /// No description provided for @inviteEmployeeTitle.
   ///

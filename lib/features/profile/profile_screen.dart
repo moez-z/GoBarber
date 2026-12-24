@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:firebase_storage/firebase_storage.dart';
+import 'package:gobarber/services/image_upload_service.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:gobarber/core/errors/app_exception.dart';
@@ -8,12 +8,16 @@ import 'package:gobarber/core/l10n_ext.dart';
 import 'package:gobarber/core/ui/ui.dart' as gb;
 import 'package:gobarber/core/widgets/ui.dart' show roleLabel, confirmSignOut;
 import 'package:gobarber/data/repositories.dart';
+import 'package:gobarber/features/owner/shop_location_screen.dart';
+import 'package:gobarber/models/shop.dart';
 import 'package:gobarber/models/user.dart';
 import 'package:gobarber/providers/auth_provider.dart';
 import 'package:gobarber/providers/locale_provider.dart';
+import 'package:gobarber/providers/shop_provider.dart';
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key});
+  const ProfileScreen({super.key, this.showBottomClearance = false});
+  final bool showBottomClearance;
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -24,6 +28,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   late final TextEditingController _name;
   late String _languageCode;
   late Future<String?> _photoUrl;
+  late Future<Shop?> _ownerShop;
   bool _saving = false;
   bool _uploadingPhoto = false;
   bool _saved = false;
@@ -37,24 +42,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final preferred = context.read<LocaleProvider>().locale?.languageCode ??
         user?.languageCode;
     _languageCode = preferred == 'ar' ? 'ar' : 'fr';
-    _photoUrl = user == null ? Future.value(null) : _loadPhotoUrl(user.id);
-  }
-
-  Future<String?> _loadPhotoUrl(String uid) async {
-    try {
-      final url = await FirebaseStorage.instance
-          .ref('userProfilePhotos/$uid/avatar')
-          .getDownloadURL();
-      return _cacheBustUrl(url);
-    } on FirebaseException catch (e) {
-      if (e.code == 'object-not-found') return null;
-      rethrow;
-    }
-  }
-
-  String _cacheBustUrl(String url) {
-    final separator = url.contains('?') ? '&' : '?';
-    return '$url${separator}cb=${DateTime.now().millisecondsSinceEpoch}';
+    _photoUrl = user == null
+        ? Future.value(null)
+        : context.read<UserProfileRepository>().photoUrl(user.id);
+    _ownerShop = user?.role == Role.owner && user?.shopId != null
+        ? context.read<ShopProvider>().ownerShop(user!.shopId!)
+        : Future.value(null);
   }
 
   String _photoContentType(XFile photo, Uint8List bytes) {
@@ -152,18 +145,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
       }
 
       setState(() => _uploadingPhoto = true);
-      final reference =
-          FirebaseStorage.instance.ref('userProfilePhotos/${user.id}/avatar');
-      await reference.putData(
-        bytes,
-        SettableMetadata(
-          contentType: contentType,
-          cacheControl: 'public,max-age=3600',
-        ),
-      );
-      final url = await reference.getDownloadURL();
       if (!mounted) return;
-      setState(() => _photoUrl = Future.value(_cacheBustUrl(url)));
+      final profiles = context.read<UserProfileRepository>();
+      final url = await ImageUploadService().upload(bytes, photo.name);
+      await profiles.updatePhotoUrl(user.id, url);
+      if (!mounted) return;
+      setState(() {
+        _photoUrl = Future.value(url);
+      });
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text(l.profilePhotoSaved)));
     } on AppException catch (e) {
@@ -171,36 +160,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ScaffoldMessenger.of(context)
             .showSnackBar(SnackBar(content: Text(errorText(l, e.code))));
       }
-    } on FirebaseException catch (e) {
-      if (mounted) {
-        final code = switch (e.code) {
-          'unauthorized' || 'unauthenticated' => ErrorCode.permissionDenied,
-          'retry-limit-exceeded' => ErrorCode.network,
-          _ => ErrorCode.unknown,
-        };
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(errorText(l, code))));
-      }
-    } on PlatformException catch (e) {
-      if (mounted) {
-        final code = switch (e.code) {
-          'photo_access_denied' ||
-          'camera_access_denied' ||
-          'permissionDenied' ||
-          'denied' =>
-            ErrorCode.permissionDenied,
-          _ => ErrorCode.unknown,
-        };
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(errorText(l, code))));
-      }
-    } catch (_) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(errorText(l, ErrorCode.unknown))));
-      }
-    } finally {
-      if (mounted) setState(() => _uploadingPhoto = false);
     }
   }
 
@@ -239,6 +198,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return gb.GbScaffold(
       appBar: gb.GbProfileAppBar(
         owner: owner,
+        showBack: owner || user.role == Role.employee,
+        showLanguage: user.role == Role.employee,
         title: l.profileTitle,
         languageLabel: l.language,
         logoutLabel: l.signOut,
@@ -246,28 +207,54 @@ class _ProfileScreenState extends State<ProfileScreen> {
         onLogout: () => confirmSignOut(context),
       ),
       child: ListView(
-        padding: EdgeInsets.fromLTRB(owner ? 16 : 20, owner ? 16 : 12,
-            owner ? 16 : 20, 24 + MediaQuery.paddingOf(context).bottom),
+        padding: EdgeInsets.fromLTRB(
+            owner ? 16 : 20,
+            owner ? 16 : 12,
+            owner ? 16 : 20,
+            (widget.showBottomClearance ? 112 : 24) +
+                MediaQuery.paddingOf(context).bottom),
         children: [
-          gb.GbProfileIdentityCard(
-            name: user.name,
-            role: user.role,
-            roleLabel: roleLabel(l, user.role),
-            subtitle:
-                owner ? '${l.ownerTitle} • ${l.profileActiveAccount}' : null,
-            photoLabel: l.profilePhoto,
-            onPhoto: user.isDemo || _uploadingPhoto
-                ? null
-                : () => _choosePhoto(user),
-            avatar: FutureBuilder<String?>(
-              future: _photoUrl,
-              builder: (context, snapshot) => snapshot.data != null
-                  ? Image.network(snapshot.data!,
-                      fit: BoxFit.cover,
-                      errorBuilder: (_, __, ___) => _initial(user))
-                  : _initial(user),
-            ),
-          ),
+          FutureBuilder<Shop?>(
+              future: _ownerShop,
+              builder: (context, shopSnapshot) => gb.GbProfileIdentityCard(
+                    name: user.name,
+                    role: user.role,
+                    roleLabel: roleLabel(l, user.role),
+                    subtitle: owner
+                        ? '${shopSnapshot.data?.name ?? l.profileShop} • ${l.profileActiveAccount}'
+                        : null,
+                    photoLabel: l.profilePhoto,
+                    onPhoto: user.isDemo || _uploadingPhoto
+                        ? null
+                        : () => _choosePhoto(user),
+                    avatar: FutureBuilder<String?>(
+                      future: _photoUrl,
+                      builder: (context, snapshot) => snapshot.data != null
+                          ? Image.network(snapshot.data!,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => _initial(user))
+                          : _initial(user),
+                    ),
+                  )),
+          if (owner && user.shopId != null) ...[
+            const SizedBox(height: 16),
+            gb.GbCard(
+                onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute<void>(
+                        builder: (_) =>
+                            ShopLocationScreen(shopId: user.shopId!))),
+                child: Row(children: [
+                  Icon(Icons.storefront,
+                      color: Theme.of(context).colorScheme.primary),
+                  const SizedBox(width: 12),
+                  Expanded(
+                      child: Text(l.editShopLocation,
+                          style: Theme.of(context).textTheme.titleMedium)),
+                  Icon(Icons.chevron_right,
+                      color: Theme.of(context).colorScheme.tertiary),
+                ])),
+          ],
           if (user.isDemo) ...[
             const SizedBox(height: 12),
             Text(l.profileDemoReadOnly,
@@ -282,7 +269,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  gb.GbSectionLabel(l.profilePersonalInfo, uppercase: !owner),
+                  gb.GbSectionLabel(l.profilePersonalInfo),
                   const SizedBox(height: 12),
                   gb.GbProfileLabeledField(
                     label: l.profileName,
@@ -318,28 +305,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             value: 'fr', child: Text(l.languageFr)),
                         DropdownMenuItem(
                             value: 'ar', child: Text(l.languageAr)),
-                        // The app currently ships French and Arabic localizations.
-                        const DropdownMenuItem(
-                            value: 'en',
-                            enabled: false,
-                            child: Text('English')),
                       ],
                       onChanged: user.isDemo
                           ? null
                           : (value) {
-                              if (value != null)
+                              if (value != null) {
                                 setState(() {
                                   _languageCode = value;
                                   _saved = false;
                                   _saveError = null;
                                 });
+                              }
                             },
                     ),
                   ),
                   const SizedBox(height: 24),
                   gb.GbSectionLabel(
-                      owner ? l.profileAccountSalon : l.profileAccount,
-                      uppercase: !owner),
+                      owner ? l.profileAccountSalon : l.profileAccount),
                   const SizedBox(height: 12),
                   gb.GbInfoRowsCard(rows: [
                     gb.GbInfoRow(
@@ -353,7 +335,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     if (owner && user.shopId != null)
                       gb.GbInfoRow(
                         label: l.profileShop,
-                        value: l.ownerTitle,
+                        value: l.profileShop,
                         detail: 'ID : ${user.shopId}',
                         icon: Icons.content_copy,
                         actionLabel: l.copySalonId,
@@ -384,6 +366,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   Widget _initial(AppUser user) => Center(
         child: Text(user.name.isEmpty ? '?' : user.name[0].toUpperCase(),
-            style: Theme.of(context).textTheme.titleLarge),
+            style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                color: user.role == Role.owner
+                    ? Theme.of(context).colorScheme.onPrimary
+                    : Theme.of(context).colorScheme.onSurface)),
       );
 }

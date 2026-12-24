@@ -205,17 +205,34 @@ class MemoryShopRepository implements ShopRepository {
             id: 'demo-downtown',
             name: 'Downtown Barber Co.',
             city: 'Tunis',
+            // Illustrative city-center pins for the in-memory demo only.
+            latitude: 36.8065,
+            longitude: 10.1815,
             description: 'Barber shop in the heart of Tunis.'),
         Shop(
             id: 'demo-atelier',
             name: 'Atelier Blades',
             city: 'Sfax',
+            latitude: 34.7406,
+            longitude: 10.7603,
             description: 'A modern barbershop in Sfax.'),
       ];
 
   @override
   Future<Shop?> activeShop(String shopId) async =>
       (await activeShops()).where((shop) => shop.id == shopId).firstOrNull;
+
+  @override
+  Future<Shop?> ownerShop(String shopId) => activeShop(shopId);
+
+  @override
+  Future<void> updateLocation({
+    required String shopId,
+    required String address,
+    required double latitude,
+    required double longitude,
+  }) =>
+      Future.error(const AppException(ErrorCode.permissionDenied));
 }
 
 class MemoryAppointmentRepository implements AppointmentRepository {

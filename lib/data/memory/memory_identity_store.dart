@@ -8,6 +8,16 @@ import 'package:gobarber/models/user.dart';
 /// Firestore rules enforce (customers only on creation, one application per account,
 /// only pending applications can be reviewed).
 class MemoryIdentityStore implements IdentityStore {
+  final Map<String, String> _photoUrls = {};
+
+  @override
+  Future<String?> photoUrl(String uid) async => _photoUrls[uid];
+
+  @override
+  Future<void> updatePhotoUrl(String uid, String url) async {
+    _photoUrls[uid] = url;
+  }
+
   final profiles = <String, UserProfile>{};
 
   /// uids that have a `platformAdmins/{uid}` record (provisioned in the Firebase Console).

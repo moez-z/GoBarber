@@ -212,6 +212,17 @@ class _CountingShopRepository implements ShopRepository {
 
   @override
   Future<Shop?> activeShop(String shopId) async => null;
+
+  @override
+  Future<Shop?> ownerShop(String shopId) async => null;
+
+  @override
+  Future<void> updateLocation({
+    required String shopId,
+    required String address,
+    required double latitude,
+    required double longitude,
+  }) async {}
 }
 
 class _EmployeeAuthRepository implements AuthRepository {

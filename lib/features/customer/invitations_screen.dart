@@ -2,8 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:gobarber/core/errors/app_exception.dart';
 import 'package:gobarber/core/l10n_ext.dart';
-import 'package:gobarber/core/theme/app_theme.dart';
-import 'package:gobarber/core/widgets/ui.dart';
+import 'package:gobarber/core/ui/ui.dart';
 import 'package:gobarber/models/employee_invitation.dart';
 import 'package:gobarber/providers/auth_provider.dart';
 import 'package:gobarber/providers/invitation_provider.dart';
@@ -52,22 +51,22 @@ class _MyInvitationsState extends State<MyInvitationsScreen> {
     final verified = user?.emailVerified == true;
     final error = p.error;
     final invitations = p.incoming;
-    return Scaffold(
-      appBar: AppBar(title: Text(l.myInvitationsTitle)),
-      body: !verified
+    return GbScaffold(
+      appBar: GbSubAppBar(title: l.myInvitationsTitle),
+      child: !verified
           ? Center(
               child: Padding(
                   padding: const EdgeInsets.all(32),
-                  child: Text(l.inviteVerifyFirst,
-                      textAlign: TextAlign.center, style: muted)))
+                  child:
+                      Text(l.inviteVerifyFirst, textAlign: TextAlign.center)))
           : Padding(
               padding: const EdgeInsets.all(16),
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     if (error != null) ...[
-                      Text(errorText(l, error),
-                          style: const TextStyle(color: C.err)),
+                      GbProfileFeedback(
+                          message: errorText(l, error), error: true),
                       Align(
                         alignment: Alignment.centerLeft,
                         child: TextButton.icon(
@@ -85,9 +84,7 @@ class _MyInvitationsState extends State<MyInvitationsScreen> {
                       child: p.loading && invitations.isEmpty
                           ? const Center(child: CircularProgressIndicator())
                           : invitations.isEmpty
-                              ? Center(
-                                  child:
-                                      Text(l.myInvitationsEmpty, style: muted))
+                              ? Center(child: Text(l.myInvitationsEmpty))
                               : SingleChildScrollView(
                                   child: Column(
                                     crossAxisAlignment:
@@ -118,13 +115,13 @@ class _MyInvitationsState extends State<MyInvitationsScreen> {
     bool busy,
     AppLocalizations l,
   ) =>
-      box(
-        Column(
+      GbCard(
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
               invitation.shopName.isEmpty ? 'GoBarber' : invitation.shopName,
-              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 16),
+              style: Theme.of(context).textTheme.titleMedium,
             ),
             const SizedBox(height: 4),
             Text(
@@ -133,19 +130,16 @@ class _MyInvitationsState extends State<MyInvitationsScreen> {
                   : invitation.employeeType == EmployeeType.barber
                       ? l.employeeTypeBarber
                       : l.employeeTypeNonBarber,
-              style: muted,
+              style: Theme.of(context).textTheme.bodySmall,
             ),
             const SizedBox(height: 12),
-            SizedBox(
-              height: 48,
-              child: ElevatedButton(
-                onPressed: busy || invitation.employeeType == null
-                    ? null
-                    : () => accept(index),
-                child: Text(invitation.employeeType == null
-                    ? l.invitationNeedsReview
-                    : l.inviteAccept),
-              ),
+            GbPillButton(
+              onPressed: busy || invitation.employeeType == null
+                  ? null
+                  : () => accept(index),
+              label: invitation.employeeType == null
+                  ? l.invitationNeedsReview
+                  : l.inviteAccept,
             ),
           ],
         ),

@@ -5,6 +5,7 @@ import 'package:gobarber/core/l10n_ext.dart';
 import 'package:gobarber/core/theme/app_theme.dart';
 import 'package:gobarber/core/ui/ui.dart';
 import 'package:gobarber/features/customer/shop_detail_screen.dart';
+import 'package:gobarber/features/customer/customer_shop_map.dart';
 import 'package:gobarber/models/shop.dart';
 import 'package:gobarber/providers/auth_provider.dart';
 import 'package:gobarber/providers/shop_provider.dart';
@@ -17,6 +18,12 @@ class ExploreScreen extends StatefulWidget {
 
 class _ExploreState extends State<ExploreScreen> {
   String query = '';
+  bool mapView = true;
+
+  void _openShop(Shop shop) => Navigator.push(
+      context,
+      MaterialPageRoute<void>(
+          builder: (_) => ShopDetailScreen(shopId: shop.id)));
 
   @override
   Widget build(BuildContext context) {
@@ -25,7 +32,9 @@ class _ExploreState extends State<ExploreScreen> {
     final user = context.watch<AuthProvider>().user;
     final q = query.trim().toLowerCase();
     final shops = marketplace.shops
-        .where((shop) => '${shop.name} ${shop.city}'.toLowerCase().contains(q))
+        .where((shop) => '${shop.name} ${shop.city} ${shop.address ?? ''}'
+            .toLowerCase()
+            .contains(q))
         .toList();
 
     final theme = Theme.of(context);
@@ -41,10 +50,25 @@ class _ExploreState extends State<ExploreScreen> {
           GbSearchField(
               onChanged: (value) => setState(() => query = value),
               hintText: l.searchShopsHint),
+          const SizedBox(height: 12),
+          Wrap(spacing: 8, children: [
+            ChoiceChip(
+              avatar: const Icon(Icons.map_outlined, size: 18),
+              label: Text(l.shopMapTab),
+              selected: mapView,
+              onSelected: (_) => setState(() => mapView = true),
+            ),
+            ChoiceChip(
+              avatar: const Icon(Icons.list_alt, size: 18),
+              label: Text(l.shopListTab),
+              selected: !mapView,
+              onSelected: (_) => setState(() => mapView = false),
+            ),
+          ]),
           const SizedBox(height: 20),
           Row(children: [
             Expanded(
-                child: Text(l.nearbyShops,
+                child: Text(l.chooseShopTitle,
                     style: GbCustomerText.section(context))),
             Text.rich(
                 TextSpan(children: [
@@ -70,6 +94,8 @@ class _ExploreState extends State<ExploreScreen> {
             Padding(
                 padding: const EdgeInsets.all(24),
                 child: Center(child: Text(l.noShops, style: muted)))
+          else if (mapView)
+            CustomerShopMap(shops: shops, onOpen: _openShop)
           else
             for (var i = 0; i < shops.length; i++)
               _shopCard(context, shops[i], i == 0),
@@ -81,10 +107,7 @@ class _ExploreState extends State<ExploreScreen> {
         name: shop.name, subtitle: shop.city, action: context.l10n.view,
         primary: primary,
         // TODO(redesign): the public shop model has no photo, rating or barber count.
-        onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute<void>(
-                builder: (_) => ShopDetailScreen(shopId: shop.id))),
+        onTap: () => _openShop(shop),
       );
 }
 

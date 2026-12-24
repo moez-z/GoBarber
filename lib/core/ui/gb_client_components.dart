@@ -3,22 +3,20 @@ import 'package:flutter/services.dart';
 import 'package:gobarber/core/theme/app_theme.dart';
 import 'package:gobarber/core/ui/gb_booking_components.dart';
 import 'package:gobarber/core/ui/gb_components.dart';
+import 'package:gobarber/core/ui/gb_logo.dart';
 
 class GbPoweredByMark extends StatelessWidget {
   const GbPoweredByMark({super.key});
   @override
   Widget build(BuildContext context) {
-    final t = Theme.of(context);
-    final c = t.extension<GoBarberColors>() ?? GoBarberColors.light;
     return Container(
         width: 20,
         height: 20,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-            color: c.accent, borderRadius: BorderRadius.circular(6)),
-        child: Text('M',
-            style: t.textTheme.labelSmall
-                ?.copyWith(color: t.colorScheme.onSurface)));
+            color: GoBarberColors.onHeroInk,
+            borderRadius: BorderRadius.circular(6)),
+        child: const GbLogo(size: 20));
   }
 }
 
@@ -26,14 +24,14 @@ class GbBrandTile extends StatelessWidget {
   const GbBrandTile({super.key});
   @override
   Widget build(BuildContext context) {
-    final s = Theme.of(context).colorScheme;
     return Container(
-        width: 56,
-        height: 56,
+        width: 112,
+        height: 112,
         alignment: Alignment.center,
         decoration: BoxDecoration(
-            color: s.primary, borderRadius: BorderRadius.circular(16)),
-        child: Icon(Icons.content_cut, size: 28, color: s.onPrimary));
+            color: Theme.of(context).colorScheme.secondaryContainer,
+            borderRadius: BorderRadius.circular(20)),
+        child: const GbLogo(size: 72, semanticLabel: 'GoBarber'));
   }
 }
 
@@ -117,13 +115,13 @@ class GbLabeledField extends StatelessWidget {
               errorText: error,
               suffixIcon: suffix,
               border: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(10),
                   borderSide: BorderSide(color: s.outlineVariant)),
               enabledBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(10),
                   borderSide: BorderSide(color: s.outlineVariant)),
               focusedBorder: OutlineInputBorder(
-                  borderRadius: BorderRadius.circular(16),
+                  borderRadius: BorderRadius.circular(10),
                   borderSide: BorderSide(color: s.primary, width: 2)))),
     ]);
   }
@@ -184,7 +182,7 @@ class GbSalonCard extends StatelessWidget {
         padding: EdgeInsets.zero,
         onTap: onTap,
         child: ClipRRect(
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(14),
             child: Column(children: [
               GbSalonCover(image: image, rating: rating),
               Padding(
@@ -232,7 +230,7 @@ class GbSalonCover extends StatelessWidget {
             color: s.surfaceContainerLowest,
             elevation: 1,
             shadowColor: s.shadow.withValues(alpha: .06),
-            borderRadius: BorderRadius.circular(24),
+            borderRadius: BorderRadius.circular(14),
             clipBehavior: Clip.antiAlias,
             child: cover)
         : cover;

@@ -25,6 +25,8 @@ dependencies:
 
   toastification: ^3.2.2
   http: ^1.7.0
+  flutter_map: ^8.4.0
+  latlong2: ^0.10.1
 
 dev_dependencies:
   flutter_test:
@@ -36,3 +38,4 @@ flutter:
   generate: true # generates lib/l10n/app_localizations*.dart from the ARB files
   assets:
     - assets/images/welcome_hero.png
+    - assets/images/gobarber_logo.png

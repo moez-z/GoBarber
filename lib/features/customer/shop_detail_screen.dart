@@ -121,6 +121,17 @@ class _ShopDetailScreenState extends State<ShopDetailScreen> {
           const SizedBox(height: 16),
           Text(shop.name, style: GbCustomerText.name(context)),
           Text(shop.city, style: GbCustomerText.muted(context)),
+          if (shop.address?.isNotEmpty == true) ...[
+            const SizedBox(height: 4),
+            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+              Icon(Icons.location_on_outlined,
+                  size: 18, color: s.onSurfaceVariant),
+              const SizedBox(width: 4),
+              Expanded(
+                  child: Text(shop.address!,
+                      style: GbCustomerText.muted(context))),
+            ]),
+          ],
           if (shop.description?.isNotEmpty == true) ...[
             const SizedBox(height: 8),
             Text(shop.description!,

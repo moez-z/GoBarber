@@ -361,12 +361,17 @@ service cloud.firestore {
         && (request.resource.data.get('languageCode', null) == null
             || request.resource.data.get('languageCode', null) in ['fr', 'ar']);
 
-      // The user may edit only name and language. Never role, shopId or e-mail.
+      // The user may edit only name, language and profile photo.
       allow update: if isSelf(uid)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'languageCode'])
+        && request.resource.data.diff(resource.data).affectedKeys()
+            .hasOnly(['name', 'languageCode', 'photoUrl'])
         && validText(request.resource.data.name, 1, 80)
         && (request.resource.data.get('languageCode', null) == null
-            || request.resource.data.get('languageCode', null) in ['fr', 'ar']);
+            || request.resource.data.get('languageCode', null) in ['fr', 'ar'])
+        && (request.resource.data.get('photoUrl', null) == null
+            || (validText(request.resource.data.photoUrl, 1, 500)
+                && request.resource.data.photoUrl.matches(
+                    'https://res[.]cloudinary[.]com/dofmbjoqy/image/upload/.*')));
 
       // Platform admins may edit only presentation fields across the user directory.
       allow update: if isPlatformAdmin()
@@ -477,6 +482,19 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'city'])
         && validText(request.resource.data.name, 2, 80)
         && validText(request.resource.data.city, 2, 60);
+
+      // The verified owner may also set the shop's public street address and map pin.
+      allow update: if isOwnerOf(shopId)
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['address', 'latitude', 'longitude'])
+        && request.resource.data.keys().hasAll(['address', 'latitude', 'longitude'])
+        && validText(request.resource.data.address, 3, 200)
+        && request.resource.data.latitude is number
+        && request.resource.data.latitude >= -90
+        && request.resource.data.latitude <= 90
+        && request.resource.data.longitude is number
+        && request.resource.data.longitude >= -180
+        && request.resource.data.longitude <= 180;
 
       // Suspend / reactivate: platform administrators only, and ONLY the status field.
       // (Owner identity lives in the private profile, which is immutable.)

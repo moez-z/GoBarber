@@ -13,6 +13,7 @@ import 'package:gobarber/core/config/app_config.dart';
 import 'package:gobarber/core/l10n_ext.dart';
 import 'package:gobarber/core/notifications/app_notifier.dart';
 import 'package:gobarber/core/theme/app_theme.dart';
+import 'package:gobarber/core/ui/gb_logo_trace_loader.dart';
 import 'package:gobarber/data/auth/backend_auth_repository.dart';
 import 'package:gobarber/data/auth/disabled_auth_repository.dart';
 import 'package:gobarber/data/firebase/firebase_auth_backend.dart';
@@ -380,7 +381,7 @@ class _GateState extends State<_Gate> {
     final shops = context.watch<ShopProvider>();
     final ap = context.watch<AppointmentProvider>();
     if (auth.initializing) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(body: Center(child: GbLogoTraceLoader(size: 96)));
     }
     if (user != null && _showWelcome) {
       WidgetsBinding.instance.addPostFrameCallback((_) async {
@@ -409,7 +410,7 @@ class _GateState extends State<_Gate> {
     // attempts finish, route to the role shell so an optional data failure cannot lock the app.
     // Each screen displays and can retry the error for the data it owns.
     if (_dataReadyFor != dataKey) {
-      return const Scaffold(body: Center(child: CircularProgressIndicator()));
+      return const Scaffold(body: Center(child: GbLogoTraceLoader(size: 96)));
     }
     return switch (user.role) {
       Role.customer => const CustomerShell(),

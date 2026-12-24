@@ -5,34 +5,22 @@ import 'package:gobarber/core/ui/gb_components.dart';
 /// Text styles used by the customer screens.
 class GbCustomerText {
   GbCustomerText._();
-  static TextStyle _base(BuildContext context) =>
-      Theme.of(context).textTheme.bodyMedium!;
-  static TextStyle page(BuildContext c) => _base(c).copyWith(
-      fontSize: 30,
-      height: 1.15,
-      fontWeight: FontWeight.w600,
-      letterSpacing: -.6);
-  static TextStyle name(BuildContext c) => _base(c).copyWith(
-      fontSize: 24,
-      height: 1.25,
-      letterSpacing: 0,
-      fontWeight: FontWeight.w700);
-  static TextStyle title(BuildContext c) => _base(c).copyWith(
-      fontSize: 16,
-      height: 1.35,
-      letterSpacing: 0,
-      fontWeight: FontWeight.w600);
-  static TextStyle section(BuildContext c) => _base(c).copyWith(
-      fontSize: 14, height: 1.4, letterSpacing: 0, fontWeight: FontWeight.w600);
-  static TextStyle muted(BuildContext c, {bool body = false}) =>
-      _base(c).copyWith(
-          fontSize: body ? 14 : 12,
-          height: body ? 1.45 : 1.35,
-          letterSpacing: .1,
-          color: Theme.of(c).colorScheme.onSurfaceVariant,
-          fontWeight: FontWeight.w400);
-  static TextStyle label(BuildContext c) =>
-      muted(c).copyWith(fontWeight: FontWeight.w600, letterSpacing: 1);
+  static TextStyle page(BuildContext context) =>
+      Theme.of(context).textTheme.displayMedium!;
+  static TextStyle name(BuildContext context) =>
+      Theme.of(context).textTheme.headlineLarge!;
+  static TextStyle title(BuildContext context) =>
+      Theme.of(context).textTheme.titleMedium!;
+  static TextStyle section(BuildContext context) =>
+      Theme.of(context).textTheme.titleSmall!;
+  static TextStyle muted(BuildContext context, {bool body = false}) => (body
+          ? Theme.of(context).textTheme.bodyMedium
+          : Theme.of(context).textTheme.bodySmall)!
+      .copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant);
+  static TextStyle label(BuildContext context) =>
+      Theme.of(context).textTheme.labelSmall!.copyWith(
+          color: Theme.of(context).colorScheme.onSurfaceVariant,
+          letterSpacing: 1);
 }
 
 class GbBookingSection extends StatelessWidget {
@@ -63,7 +51,7 @@ class GbSelectionTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
-    final radius = BorderRadius.circular(pill ? 9999 : 16);
+    final radius = BorderRadius.circular(pill ? 9999 : 14);
     return Semantics(
       selected: selected,
       child: AnimatedContainer(
@@ -172,13 +160,10 @@ class GbDateStrip extends StatelessWidget {
                     selected: active,
                     onTap: () => onSelected(d),
                     padding: const EdgeInsets.symmetric(vertical: 10),
+                    pill: true,
                     child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Text('${d.day}',
-                              style: GoBarberTypography.monoMd().copyWith(
-                                  color: active ? s.onPrimary : s.onSurface,
-                                  fontWeight: FontWeight.w700)),
                           Text(weekday(d).toUpperCase(),
                               style: GbCustomerText.label(context).copyWith(
                                   fontSize: 11,
@@ -186,6 +171,10 @@ class GbDateStrip extends StatelessWidget {
                                   color: active
                                       ? s.onPrimary
                                       : s.onSurfaceVariant)),
+                          Text('${d.day}',
+                              style: GoBarberTypography.monoMd().copyWith(
+                                  color: active ? s.onPrimary : s.onSurface,
+                                  fontWeight: FontWeight.w700)),
                         ])));
           },
         ));
@@ -208,36 +197,33 @@ class GbTimeGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
-    return GridView.builder(
-      shrinkWrap: true,
-      padding: EdgeInsets.zero,
-      physics: const NeverScrollableScrollPhysics(),
-      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-          crossAxisCount: 4,
-          mainAxisSpacing: 8,
-          crossAxisSpacing: 8,
-          mainAxisExtent: 40),
-      itemCount: times.length,
-      itemBuilder: (_, i) {
-        final active = times[i] == selected;
-        final available = isAvailable == null || isAvailable!(times[i]);
-        return GbSelectionTile(
-            key: ValueKey('time-${times[i].toIso8601String()}'),
-            selected: active,
-            pill: true,
-            onTap: available ? () => onSelected(times[i]) : null,
-            padding: EdgeInsets.zero,
-            child: Center(
-                child: Text(format(times[i]),
-                    style: GoBarberTypography.monoSm().copyWith(
-                        color: active
-                            ? s.onPrimary
-                            : available
-                                ? s.onSurface
-                                : s.onSurface.withValues(alpha: .4),
-                        fontWeight:
-                            active ? FontWeight.w700 : FontWeight.w600))));
-      },
+    return SizedBox(
+      height: 40,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: times.length,
+        separatorBuilder: (_, __) => const SizedBox(width: 8),
+        itemBuilder: (_, i) {
+          final active = times[i] == selected;
+          final available = isAvailable == null || isAvailable!(times[i]);
+          return GbSelectionTile(
+              key: ValueKey('time-${times[i].toIso8601String()}'),
+              selected: active,
+              pill: true,
+              onTap: available ? () => onSelected(times[i]) : null,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+              child: Center(
+                  child: Text(format(times[i]),
+                      style: GoBarberTypography.monoSm().copyWith(
+                          color: active
+                              ? s.onPrimary
+                              : available
+                                  ? s.onSurface
+                                  : s.onSurface.withValues(alpha: .4),
+                          fontWeight:
+                              active ? FontWeight.w700 : FontWeight.w600))));
+        },
+      ),
     );
   }
 }

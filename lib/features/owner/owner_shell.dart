@@ -11,6 +11,7 @@ import 'package:gobarber/core/theme/app_theme.dart';
 import 'package:gobarber/core/widgets/ui.dart';
 import 'package:gobarber/core/ui/ui.dart' as gb;
 import 'package:gobarber/features/owner/employee_invitations_screen.dart';
+import 'package:gobarber/features/owner/shop_location_screen.dart';
 import 'package:gobarber/features/profile/profile_screen.dart';
 import 'package:gobarber/models/appointment.dart';
 import 'package:gobarber/models/employee_invitation.dart';
@@ -80,6 +81,9 @@ class _OwnerState extends State<OwnerShell> {
     super.initState();
     final shopId = context.read<AuthProvider>().user?.shopId;
     if (shopId == null) return;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<InvitationProvider>().loadShop(shopId);
+    });
     _acceptedBarbers =
         context.read<InvitationProvider>().watchAcceptedBarbers(shopId).listen(
       (accepted) {
@@ -113,33 +117,35 @@ class _OwnerState extends State<OwnerShell> {
     }
   }
 
-  Future<void> add() async {
+  Future<void> addService() async {
     final l = context.l10n;
     final cat = context.read<CatalogProvider>();
     final shopId = context.read<AuthProvider>().user?.shopId;
-    if (i == 2) {
-      final v = await ask(context, l.newBarber,
-          [l.fieldName, l.email, l.fieldSpecialty, l.fieldShop]);
-      if (v == null) return;
-      await run(() => cat.addBarber(
-          name: v[0],
-          email: v[1],
-          specialty: v[2],
-          shop: v[3],
-          shopId: shopId));
-    } else {
-      final v = await ask(
-          context, l.newService, [l.fieldName, l.fieldMinutes, l.fieldPrice]);
-      if (v == null) return;
-      final minutes = int.tryParse(latinDigits(v[1])),
-          price = parseTndToMillimes(v[2]);
-      if (minutes == null || price == null) {
-        await run(() async => throw const AppException(ErrorCode.invalidInput));
-        return;
-      }
-      await run(() => cat.addService(
-          name: v[0], minutes: minutes, priceMillimes: price, shopId: shopId));
+    final v = await ask(
+        context, l.newService, [l.fieldName, l.fieldMinutes, l.fieldPrice]);
+    if (v == null) return;
+    final minutes = int.tryParse(latinDigits(v[1])),
+        price = parseTndToMillimes(v[2]);
+    if (minutes == null || price == null) {
+      await run(() async => throw const AppException(ErrorCode.invalidInput));
+      return;
     }
+    await run(() => cat.addService(
+        name: v[0], minutes: minutes, priceMillimes: price, shopId: shopId));
+  }
+
+  void inviteEmployee() {
+    Navigator.push(context,
+        MaterialPageRoute(builder: (_) => const EmployeeInvitationsScreen()));
+  }
+
+  void editShopLocation() {
+    final shopId = context.read<AuthProvider>().user?.shopId;
+    if (shopId == null) return;
+    Navigator.push(
+        context,
+        MaterialPageRoute<void>(
+            builder: (_) => ShopLocationScreen(shopId: shopId)));
   }
 
   @override
@@ -148,6 +154,12 @@ class _OwnerState extends State<OwnerShell> {
     final cat = context.watch<CatalogProvider>();
     final ap = context.watch<AppointmentProvider>();
     final auth = context.watch<AuthProvider>();
+    final invitations = context.watch<InvitationProvider>();
+    final pendingInvitations = invitations.shopInvitations
+        .where((invitation) =>
+            invitation.shopId == auth.user?.shopId &&
+            invitation.isUsable(DateTime.now()))
+        .toList();
     final currentUser = auth.user;
     String money(int v) => formatTnd(v, l.localeName);
     final live = ap.all.where((a) => !a.status.releasesSlot);
@@ -294,6 +306,28 @@ class _OwnerState extends State<OwnerShell> {
                           value:
                               '${ap.all.map((a) => a.customerId).toSet().length}')),
                 ]),
+                gb.GbCard(
+                  padding: const EdgeInsets.all(14),
+                  child: Row(children: [
+                    Icon(Icons.location_on_outlined,
+                        color: Theme.of(context).colorScheme.primary),
+                    const SizedBox(width: 10),
+                    Expanded(
+                        child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                          Text(l.shopLocationTitle,
+                              style: Theme.of(context).textTheme.titleSmall),
+                          Text(l.shopLocationPrompt,
+                              style: Theme.of(context).textTheme.bodySmall),
+                        ])),
+                    TextButton(
+                        onPressed: currentUser == null || currentUser.isDemo
+                            ? null
+                            : editShopLocation,
+                        child: Text(l.editShopLocation)),
+                  ]),
+                ),
                 if (requests.isNotEmpty) ...[
                   Text(l.bookingRequests(requests.length),
                       style: const TextStyle(
@@ -517,6 +551,50 @@ class _OwnerState extends State<OwnerShell> {
           _ownerCountBadge(context, cat.barbers.length)
         ]),
         const SizedBox(height: 12),
+        gb.GbSectionLabel(l.pendingInvitationsTitle, uppercase: false),
+        const SizedBox(height: 8),
+        if (invitations.loading)
+          const LinearProgressIndicator()
+        else if (invitations.error != null)
+          Text(errorText(l, invitations.error!))
+        else if (pendingInvitations.isEmpty)
+          Text(l.myInvitationsEmpty,
+              style: Theme.of(context).textTheme.bodySmall),
+        for (final invitation in pendingInvitations)
+          gb.GbCard(
+            padding: const EdgeInsets.all(12),
+            child: Row(children: [
+              Expanded(
+                  child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(invitation.email,
+                      textDirection: TextDirection.ltr,
+                      style: Theme.of(context).textTheme.titleMedium),
+                  Text(
+                      fmtDate('d MMM yyyy', invitation.createdAt, l.localeName),
+                      style: Theme.of(context).textTheme.bodySmall),
+                  Text(l.invStatusPending,
+                      style: Theme.of(context).textTheme.labelSmall),
+                ],
+              )),
+              TextButton(
+                onPressed: invitations.busy
+                    ? null
+                    : () async {
+                        final ok = await invitations.revoke(
+                            shopId: invitation.shopId,
+                            invitationId: invitation.id);
+                        if (!ok && mounted && invitations.error != null) {
+                          AppNotifier.error(errorText(l, invitations.error!));
+                        }
+                      },
+                child: Text(l.cancel),
+              ),
+            ]),
+          ),
+        const SizedBox(height: 16),
         for (final b in cat.barbers)
           Builder(builder: (context) {
             final today = ap
@@ -567,7 +645,10 @@ class _OwnerState extends State<OwnerShell> {
                             style: Theme.of(context)
                                 .textTheme
                                 .bodySmall
-                                ?.copyWith(color: scheme.onSurfaceVariant))
+                                ?.copyWith(color: scheme.onSurfaceVariant)),
+                        if (b.userId.isEmpty)
+                          Text(l.unlinkedAccountLabel,
+                              style: Theme.of(context).textTheme.bodySmall)
                       ])),
                   PopupMenuButton<String>(
                       icon: const Icon(Icons.more_vert),
@@ -638,12 +719,6 @@ class _OwnerState extends State<OwnerShell> {
               ])),
       ]),
     ];
-    final initials =
-        (auth.user?.name.trim().split(RegExp(r'\s+')) ?? const <String>[])
-            .where((part) => part.isNotEmpty)
-            .take(2)
-            .map((part) => part.substring(0, 1).toUpperCase())
-            .join();
     return gb.GbScaffold(
       appBar: gb.GbAppBar(
         title: auth.user?.role == Role.owner ? l.ownerTitle : 'GoBarber',
@@ -653,10 +728,12 @@ class _OwnerState extends State<OwnerShell> {
             IconButton(
                 tooltip: l.inviteEmployeeTitle,
                 icon: const Icon(Icons.person_add),
-                onPressed: () => Navigator.push(
-                    context,
-                    MaterialPageRoute(
-                        builder: (_) => const EmployeeInvitationsScreen()))),
+                onPressed: inviteEmployee),
+          IconButton(
+              tooltip: l.profileTitle,
+              icon: const Icon(Icons.person_outline),
+              onPressed: () => Navigator.push(context,
+                  MaterialPageRoute(builder: (_) => const ProfileScreen()))),
           const LanguageMenu(),
           IconButton(
               tooltip: l.signOut,
@@ -667,9 +744,13 @@ class _OwnerState extends State<OwnerShell> {
       floatingActionButton: i < 2
           ? null
           : FloatingActionButton.extended(
-              onPressed: add,
+              onPressed: i == 2
+                  ? (auth.user == null || auth.user!.isDemo
+                      ? null
+                      : inviteEmployee)
+                  : addService,
               icon: const Icon(Icons.add),
-              label: Text(i == 2 ? l.newBarber : l.newService),
+              label: Text(i == 2 ? l.inviteEmployeeTitle : l.newService),
               backgroundColor: Theme.of(context).colorScheme.primary,
               foregroundColor: Theme.of(context).colorScheme.onPrimary,
               shape: const StadiumBorder(),
@@ -677,9 +758,6 @@ class _OwnerState extends State<OwnerShell> {
       bottomNavigationBar: gb.GbFloatingNav(
         owner: true,
         selectedIndex: i,
-        profileInitials: initials.isEmpty ? '?' : initials,
-        onProfileTap: () => Navigator.push(
-            context, MaterialPageRoute(builder: (_) => const ProfileScreen())),
         items: [
           gb.GbNavItem(
               id: 'overview',
@@ -691,7 +769,7 @@ class _OwnerState extends State<OwnerShell> {
               id: 'agenda',
               icon: Icons.calendar_today_outlined,
               selectedIcon: Icons.calendar_today,
-              label: l.timeline,
+              label: l.navAgenda,
               onTap: () => setState(() => i = 1)),
           gb.GbNavItem(
               id: 'barbers',
@@ -702,7 +780,7 @@ class _OwnerState extends State<OwnerShell> {
               id: 'services',
               icon: Icons.list_alt,
               selectedIcon: Icons.list_alt,
-              label: l.navServices,
+              label: l.navTariffs,
               onTap: () => setState(() => i = 3)),
         ],
       ),

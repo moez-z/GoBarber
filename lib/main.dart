@@ -4,6 +4,8 @@ import 'package:intl/date_symbol_data_local.dart';
 import 'package:gobarber/app.dart';
 import 'package:gobarber/core/firebase/firebase_bootstrap.dart';
 import 'package:gobarber/core/settings/welcome_settings.dart';
+import 'package:gobarber/core/theme/app_theme.dart';
+import 'package:gobarber/core/ui/gb_logo_trace_loader.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -24,6 +26,7 @@ class _StartupApp extends StatefulWidget {
 
 class _StartupAppState extends State<_StartupApp> {
   bool _showWelcome = false;
+  bool _logoDone = false;
   late final Future<bool> _firebaseReady = _initialize();
 
   Future<bool> _initialize() async {
@@ -50,16 +53,26 @@ class _StartupAppState extends State<_StartupApp> {
             );
           }
           final firebaseReady = snapshot.data;
-          if (snapshot.connectionState != ConnectionState.done ||
-              firebaseReady == null) {
-            return const MaterialApp(
+          final ready = snapshot.connectionState == ConnectionState.done &&
+              firebaseReady != null;
+          if (!ready || !_logoDone) {
+            return MaterialApp(
+              theme: appTheme('fr', googleFonts: false),
               home: Scaffold(
-                body: Center(child: CircularProgressIndicator()),
+                body: Center(
+                  child: GbLogoTraceLoader(
+                    size: 112,
+                    loading: !ready,
+                    onDone: () {
+                      if (mounted) setState(() => _logoDone = true);
+                    },
+                  ),
+                ),
               ),
             );
           }
           return GoBarberApp(
-            deps: AppDependencies.fromConfig(firebaseReady: firebaseReady),
+            deps: AppDependencies.fromConfig(firebaseReady: firebaseReady!),
             showWelcome: _showWelcome,
           );
         },

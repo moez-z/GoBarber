@@ -19,6 +19,28 @@ class AppLocalizationsFr extends AppLocalizations {
   String get poweredBy => 'Propulsé par';
 
   @override
+  String get chooseShopTitle => 'Choisissez un salon';
+
+  @override
+  String get shopMapTab => 'Carte';
+
+  @override
+  String get shopListTab => 'Liste';
+
+  @override
+  String get shopMapNoLocations =>
+      'Aucun salon n’a encore indiqué son emplacement. Vous pouvez les consulter dans la liste.';
+
+  @override
+  String get shopMapUnlocated => 'Salons sans emplacement sur la carte';
+
+  @override
+  String get shopMapFitAll => 'Afficher tous les emplacements';
+
+  @override
+  String get shopMapOpenShop => 'Voir le salon';
+
+  @override
   String get nearbyShops => 'Salons à proximité';
 
   @override
@@ -35,6 +57,16 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get tagline => 'Réservez votre fauteuil. Gérez votre journée.';
+
+  @override
+  String get loginEyebrow => 'TUNIS • RÉSERVATION';
+
+  @override
+  String get loginPromise => 'Votre fauteuil, à l’heure.';
+
+  @override
+  String get loginSubtitle =>
+      'Connectez-vous pour réserver ou gérer votre salon.';
 
   @override
   String get signIn => 'Se connecter';
@@ -178,6 +210,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get navAppointments => 'Rendez-vous';
 
   @override
+  String get navProfile => 'Profil';
+
+  @override
   String get titleAppointments => 'Mes rendez-vous';
 
   @override
@@ -202,6 +237,30 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get shopUnavailable => 'Ce salon n’est plus disponible.';
+
+  @override
+  String get shopLocationTitle => 'Adresse et emplacement';
+
+  @override
+  String get shopLocationPrompt =>
+      'Ajoutez l\'adresse de votre salon pour aider les clients à le trouver.';
+
+  @override
+  String get editShopLocation => 'Modifier l’emplacement';
+
+  @override
+  String get shopAddressLabel => 'Adresse complète';
+
+  @override
+  String get shopLocationInstructions =>
+      'Touchez la carte pour placer l\'épingle à l\'emplacement du salon.';
+
+  @override
+  String get shopLocationRequired =>
+      'Saisissez une adresse et choisissez un emplacement sur la carte.';
+
+  @override
+  String get shopLocationSaved => 'Adresse du salon enregistrée.';
 
   @override
   String get shopDescriptionUnavailable => 'Aucune description disponible.';
@@ -432,10 +491,19 @@ class AppLocalizationsFr extends AppLocalizations {
   String get navOverview => 'Aperçu';
 
   @override
+  String get navAgenda => 'Agenda';
+
+  @override
+  String get navPlanning => 'Planning';
+
+  @override
   String get navBarbers => 'Barbiers';
 
   @override
   String get navServices => 'Services';
+
+  @override
+  String get navTariffs => 'Tarifs';
 
   @override
   String get statCustomers => 'Clients';
@@ -659,6 +727,12 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get errAlreadyApplied => 'Une demande existe déjà pour ce compte.';
+
+  @override
+  String get pendingInvitationsTitle => 'Invitations en attente';
+
+  @override
+  String get unlinkedAccountLabel => 'Sans compte';
 
   @override
   String get inviteEmployeeTitle => 'Inviter un employé';

@@ -6,7 +6,7 @@ import 'package:gobarber/data/firebase/firestore_identity_store.dart';
 import 'package:gobarber/data/repositories.dart';
 import 'package:gobarber/models/shop.dart';
 
-/// Reads only public shops that the marketplace is allowed to discover.
+/// Reads public marketplace shops and updates owner-managed location details.
 class FirestoreShopRepository implements ShopRepository {
   FirestoreShopRepository([FirebaseFirestore? db])
       : _db = db ?? FirebaseFirestore.instance;
@@ -55,12 +55,59 @@ class FirestoreShopRepository implements ShopRepository {
     }
   }
 
+  @override
+  Future<Shop?> ownerShop(String shopId) async {
+    try {
+      final doc = await _db
+          .collection('shops')
+          .doc(shopId)
+          .get()
+          .timeout(const Duration(seconds: 15));
+      final data = doc.data();
+      if (data == null || data['name'] is! String || data['city'] is! String) {
+        return null;
+      }
+      return _shop(doc.id, data);
+    } on TimeoutException {
+      throw const AppException(ErrorCode.network);
+    } on FirebaseException catch (e) {
+      throw AppException(FirestoreIdentityStore.mapCode(e.code));
+    }
+  }
+
+  @override
+  Future<void> updateLocation({
+    required String shopId,
+    required String address,
+    required double latitude,
+    required double longitude,
+  }) async {
+    try {
+      await _db.collection('shops').doc(shopId).update({
+        'address': address,
+        'latitude': latitude,
+        'longitude': longitude,
+      });
+    } on FirebaseException catch (e) {
+      throw AppException(FirestoreIdentityStore.mapCode(e.code));
+    }
+  }
+
   Shop _shop(String id, Map<String, dynamic> data) => Shop(
         id: id,
         name: data['name'] as String,
         city: data['city'] as String,
         description: data['description'] is String
             ? (data['description'] as String).trim()
+            : null,
+        address: data['address'] is String
+            ? (data['address'] as String).trim()
+            : null,
+        latitude: data['latitude'] is num
+            ? (data['latitude'] as num).toDouble()
+            : null,
+        longitude: data['longitude'] is num
+            ? (data['longitude'] as num).toDouble()
             : null,
       );
 }

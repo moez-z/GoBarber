@@ -62,77 +62,78 @@ class _LoginState extends State<LoginScreen> {
     return GbScaffold(
       child: Center(
         child: SingleChildScrollView(
-          padding: const EdgeInsets.all(24),
+          padding: const EdgeInsets.all(20),
           child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 420),
+            constraints: const BoxConstraints(maxWidth: 448),
             child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  Align(
-                      alignment: AlignmentDirectional.centerEnd,
-                      child: const LanguageMenu(chip: true)),
-                  const SizedBox(height: 32),
+                  Row(children: [
+                    Text('GoBarber',
+                        style: theme.textTheme.titleMedium?.copyWith(
+                            color: scheme.onSurface,
+                            fontWeight: FontWeight.w700)),
+                    const Spacer(),
+                    const LanguageMenu(chip: true),
+                  ]),
+                  const SizedBox(height: 48),
                   const Center(child: GbBrandTile()),
-                  const SizedBox(height: 12),
-                  Text('GoBarber',
-                      textAlign: TextAlign.center,
-                      style: GbCustomerText.page(context)),
-                  Text(l.tagline,
-                      textAlign: TextAlign.center,
-                      style: GbCustomerText.muted(context)),
-                  const SizedBox(height: 28),
-                  GbCard(
-                      salon: true,
-                      padding: const EdgeInsets.all(24),
-                      child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            GbLabeledField(
-                                label: l.email,
-                                controller: email,
-                                keyboardType: TextInputType.emailAddress,
-                                textDirection: TextDirection.ltr,
-                                error: msg(emailErr)),
-                            const SizedBox(height: 20),
-                            GbLabeledField(
-                                label: l.password,
-                                controller: pw,
-                                obscure: !passwordVisible,
-                                textDirection: TextDirection.ltr,
-                                error: msg(pwErr),
-                                trailingLabel: TextButton(
-                                    onPressed: () => Navigator.push(
-                                        context,
-                                        MaterialPageRoute(
-                                            builder: (_) =>
-                                                ForgotPasswordScreen(
-                                                    initialEmail: email.text))),
-                                    style: TextButton.styleFrom(
-                                        foregroundColor: colors.amberInk,
-                                        padding: EdgeInsets.zero,
-                                        minimumSize: Size.zero,
-                                        tapTargetSize:
-                                            MaterialTapTargetSize.shrinkWrap),
-                                    child: Text(l.forgotPassword)),
-                                suffix: IconButton(
-                                    onPressed: () => setState(() =>
-                                        passwordVisible = !passwordVisible),
-                                    icon: Icon(
-                                        passwordVisible
-                                            ? Icons.visibility_off
-                                            : Icons.visibility,
-                                        color: scheme.onSurfaceVariant))),
-                            if (err != null)
-                              Padding(
-                                  padding: const EdgeInsets.only(top: 12),
-                                  child: Text(errorText(l, err!),
-                                      style: theme.textTheme.bodySmall
-                                          ?.copyWith(color: scheme.error))),
-                            const SizedBox(height: 20),
-                            GbPillButton(
-                                onPressed: auth.busy ? null : submit,
-                                label: l.signIn),
-                          ])),
+                  const SizedBox(height: 16),
+                  Text(l.loginEyebrow,
+                      style: theme.textTheme.labelSmall
+                          ?.copyWith(color: scheme.tertiary, letterSpacing: 1)),
+                  const SizedBox(height: 6),
+                  Text(l.loginPromise, style: GbCustomerText.page(context)),
+                  Text(l.loginSubtitle, style: GbCustomerText.muted(context)),
+                  const SizedBox(height: 24),
+                  Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        GbLabeledField(
+                            label: l.email,
+                            controller: email,
+                            keyboardType: TextInputType.emailAddress,
+                            textDirection: TextDirection.ltr,
+                            error: msg(emailErr)),
+                        const SizedBox(height: 20),
+                        GbLabeledField(
+                            label: l.password,
+                            controller: pw,
+                            obscure: !passwordVisible,
+                            textDirection: TextDirection.ltr,
+                            error: msg(pwErr),
+                            trailingLabel: TextButton(
+                                onPressed: () => Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                        builder: (_) => ForgotPasswordScreen(
+                                            initialEmail: email.text))),
+                                style: TextButton.styleFrom(
+                                    foregroundColor: colors.amberInk,
+                                    padding: EdgeInsets.zero,
+                                    minimumSize: Size.zero,
+                                    tapTargetSize:
+                                        MaterialTapTargetSize.shrinkWrap),
+                                child: Text(l.forgotPassword)),
+                            suffix: IconButton(
+                                onPressed: () => setState(
+                                    () => passwordVisible = !passwordVisible),
+                                icon: Icon(
+                                    passwordVisible
+                                        ? Icons.visibility_off
+                                        : Icons.visibility,
+                                    color: scheme.onSurfaceVariant))),
+                        if (err != null)
+                          Padding(
+                              padding: const EdgeInsets.only(top: 12),
+                              child: Text(errorText(l, err!),
+                                  style: theme.textTheme.bodySmall
+                                      ?.copyWith(color: scheme.error))),
+                        const SizedBox(height: 20),
+                        GbPillButton(
+                            onPressed: auth.busy ? null : submit,
+                            label: l.signIn),
+                      ]),
                   TextButton(
                       onPressed: () => Navigator.push(
                           context,

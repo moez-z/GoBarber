@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:gobarber/core/theme/app_theme.dart';
+import 'package:gobarber/core/ui/gb_logo.dart';
 
 GoBarberColors _tokens(BuildContext context) =>
     Theme.of(context).extension<GoBarberColors>() ??
@@ -25,11 +26,7 @@ class GbScaffold extends StatelessWidget {
   Widget build(BuildContext context) {
     final c = _tokens(context);
     return DecoratedBox(
-        decoration: BoxDecoration(
-            gradient: LinearGradient(
-                begin: Alignment.topLeft,
-                end: Alignment.bottomRight,
-                colors: [c.mistStart, c.mistMid, c.mistEnd])),
+        decoration: BoxDecoration(color: c.mistStart),
         child: Scaffold(
             extendBody: extendBody,
             backgroundColor: Colors.transparent,
@@ -67,13 +64,9 @@ class GbFloatingNav extends StatelessWidget {
       {super.key,
       required this.items,
       required this.selectedIndex,
-      required this.profileInitials,
-      required this.onProfileTap,
       this.owner = false});
   final List<GbNavItem> items;
   final int selectedIndex;
-  final String profileInitials;
-  final VoidCallback onProfileTap;
   final bool owner;
   @override
   Widget build(BuildContext context) {
@@ -81,34 +74,30 @@ class GbFloatingNav extends StatelessWidget {
     return SafeArea(
         top: false,
         child: Padding(
-            padding:
-                const EdgeInsets.only(left: 16, right: 16, bottom: 20, top: 8),
-            child: Row(
-                mainAxisSize: MainAxisSize.min,
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Container(
-                      padding: EdgeInsets.all(owner ? 4 : 4),
-                      decoration: BoxDecoration(
-                          color: scheme.surfaceContainerLowest,
-                          borderRadius: BorderRadius.circular(9999),
-                          boxShadow: [
-                            BoxShadow(
-                                color: scheme.shadow.withValues(alpha: .12),
-                                blurRadius: 16,
-                                offset: const Offset(0, 6))
-                          ]),
-                      child: Row(mainAxisSize: MainAxisSize.min, children: [
-                        for (var i = 0; i < items.length; i++)
-                          _NavButton(
-                              item: items[i],
-                              selected: i == selectedIndex,
-                              owner: owner),
-                      ])),
-                  const SizedBox(width: 8),
-                  GbAvatar(
-                      initials: profileInitials, onTap: onProfileTap, size: 48),
-                ])));
+            padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
+            child: Center(
+                child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 408),
+                    child: Container(
+                        padding: const EdgeInsets.all(4),
+                        decoration: BoxDecoration(
+                            color: scheme.surfaceContainerLow,
+                            borderRadius: BorderRadius.circular(9999),
+                            border: Border.all(color: scheme.outlineVariant),
+                            boxShadow: [
+                              BoxShadow(
+                                  color: scheme.shadow.withValues(alpha: .08),
+                                  blurRadius: 16,
+                                  offset: const Offset(0, 6))
+                            ]),
+                        child: Row(children: [
+                          for (var i = 0; i < items.length; i++)
+                            Expanded(
+                                child: _NavButton(
+                                    item: items[i],
+                                    selected: i == selectedIndex,
+                                    owner: owner)),
+                        ]))))));
   }
 }
 
@@ -131,37 +120,63 @@ class _NavButton extends StatelessWidget {
           key: ValueKey<String>(item.id),
           duration: const Duration(milliseconds: 120),
           curve: Curves.easeOut,
-          height: owner ? 40 : 40,
+          height: owner ? 60 : 44,
           decoration: BoxDecoration(
-            color: selected ? scheme.surfaceContainerHigh : Colors.transparent,
+            color: selected ? scheme.primary : Colors.transparent,
             borderRadius: BorderRadius.circular(9999),
           ),
           child: InkWell(
             onTap: item.onTap,
             borderRadius: BorderRadius.circular(9999),
             child: Padding(
-              padding: EdgeInsets.symmetric(horizontal: owner ? 10 : 12),
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Icon(
-                    icon,
-                    size: 20,
-                    color:
-                        selected ? scheme.onSurface : scheme.onSurfaceVariant,
-                  ),
-                  if (!owner && selected) ...[
-                    const SizedBox(width: 6),
-                    Text(
-                      item.label,
-                      style: Theme.of(context).textTheme.labelSmall?.copyWith(
-                            color: scheme.onSurface,
-                            fontWeight: FontWeight.w600,
+              padding: EdgeInsets.symmetric(horizontal: owner ? 4 : 8),
+              child: owner
+                  ? Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(icon,
+                            size: 20,
+                            color: selected
+                                ? scheme.onPrimary
+                                : scheme.onSurfaceVariant),
+                        const SizedBox(height: 2),
+                        Text(item.label,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelSmall
+                                ?.copyWith(
+                                    color: selected
+                                        ? scheme.onPrimary
+                                        : scheme.onSurfaceVariant)),
+                      ],
+                    )
+                  : Row(
+                      mainAxisSize: MainAxisSize.min,
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                          Icon(
+                            icon,
+                            size: 20,
+                            color: selected
+                                ? scheme.onPrimary
+                                : scheme.onSurfaceVariant,
                           ),
-                    ),
-                  ],
-                ],
-              ),
+                          const SizedBox(width: 5),
+                          Flexible(
+                              child: Text(item.label,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: Theme.of(context)
+                                      .textTheme
+                                      .labelSmall
+                                      ?.copyWith(
+                                          color: selected
+                                              ? scheme.onPrimary
+                                              : scheme.onSurfaceVariant))),
+                        ]),
             ),
           ),
         ),
@@ -264,10 +279,9 @@ class GbAppBar extends StatelessWidget implements PreferredSizeWidget {
           Container(
               width: 36,
               height: 36,
-              decoration:
-                  BoxDecoration(color: scheme.primary, shape: BoxShape.circle),
-              child:
-                  Icon(Icons.content_cut, color: scheme.onPrimary, size: 18)),
+              decoration: const BoxDecoration(
+                  color: GoBarberColors.onHeroInk, shape: BoxShape.circle),
+              child: const GbLogo(size: 36)),
           const SizedBox(width: 10),
           Expanded(
               child: Text(title, style: Theme.of(context).textTheme.titleLarge))
@@ -303,18 +317,19 @@ class GbCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final radius = BorderRadius.circular(salon ? 24 : (compact ? 16 : 20));
+    final radius = BorderRadius.circular(14);
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.only(bottom: 8),
       child: Material(
-          color: scheme.surfaceContainerLowest,
-          elevation: 1,
-          shadowColor: scheme.shadow.withValues(alpha: .06),
-          borderRadius: radius,
-          child: InkWell(
-              onTap: onTap,
-              borderRadius: radius,
-              child: Padding(padding: padding, child: child))),
+        color: scheme.surfaceContainerLowest,
+        elevation: 1,
+        shadowColor: scheme.shadow.withValues(alpha: .06),
+        borderRadius: radius,
+        child: InkWell(
+            onTap: onTap,
+            borderRadius: radius,
+            child: Padding(padding: padding, child: child)),
+      ),
     );
   }
 }
@@ -400,6 +415,7 @@ class GbPillButton extends StatelessWidget {
             style: ElevatedButton.styleFrom(
               shape: const StadiumBorder(),
               padding: const EdgeInsets.symmetric(vertical: 14),
+              minimumSize: const Size(0, 48),
               textStyle: Theme.of(context)
                   .textTheme
                   .labelLarge

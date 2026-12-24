@@ -18,6 +18,28 @@ class AppLocalizationsAr extends AppLocalizations {
   String get poweredBy => 'بدعم من';
 
   @override
+  String get chooseShopTitle => 'اختار صالون';
+
+  @override
+  String get shopMapTab => 'الخريطة';
+
+  @override
+  String get shopListTab => 'القائمة';
+
+  @override
+  String get shopMapNoLocations =>
+      'حتى صالون ما حطّش موقعو توّا. تنجّم تشوفهم في القائمة.';
+
+  @override
+  String get shopMapUnlocated => 'صالونات من غير موقع على الخريطة';
+
+  @override
+  String get shopMapFitAll => 'ورّي المواقع الكل';
+
+  @override
+  String get shopMapOpenShop => 'شوف الصالون';
+
+  @override
   String get nearbyShops => 'صالونات قريبة';
 
   @override
@@ -34,6 +56,15 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get tagline => 'احجز كرسيك. نظّم نهارك.';
+
+  @override
+  String get loginEyebrow => 'تونس • الحجز';
+
+  @override
+  String get loginPromise => 'موعدك في الوقت المحدد.';
+
+  @override
+  String get loginSubtitle => 'سجّل الدخول لحجز موعد أو إدارة صالونك.';
 
   @override
   String get signIn => 'دخول';
@@ -176,6 +207,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get navAppointments => 'المواعيد';
 
   @override
+  String get navProfile => 'الملف الشخصي';
+
+  @override
   String get titleAppointments => 'مواعيدي';
 
   @override
@@ -200,6 +234,29 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get shopUnavailable => 'الصالون هذا ما عادش متاح.';
+
+  @override
+  String get shopLocationTitle => 'عنوان وموقع الصالون';
+
+  @override
+  String get shopLocationPrompt =>
+      'أضف عنوان صالونك لمساعدة الحرفاء على العثور عليه.';
+
+  @override
+  String get editShopLocation => 'تعديل الموقع';
+
+  @override
+  String get shopAddressLabel => 'العنوان الكامل';
+
+  @override
+  String get shopLocationInstructions =>
+      'اضغط على الخريطة لوضع العلامة في موقع الصالون.';
+
+  @override
+  String get shopLocationRequired => 'أدخل العنوان واختر الموقع على الخريطة.';
+
+  @override
+  String get shopLocationSaved => 'تم حفظ عنوان الصالون.';
 
   @override
   String get shopDescriptionUnavailable => 'ما فماش وصف متاح.';
@@ -429,10 +486,19 @@ class AppLocalizationsAr extends AppLocalizations {
   String get navOverview => 'نظرة عامة';
 
   @override
+  String get navAgenda => 'الجدول';
+
+  @override
+  String get navPlanning => 'البرنامج';
+
+  @override
   String get navBarbers => 'الحلّاقة';
 
   @override
   String get navServices => 'الخدمات';
+
+  @override
+  String get navTariffs => 'الأسعار';
 
   @override
   String get statCustomers => 'الحرفاء';
@@ -651,6 +717,12 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get errAlreadyApplied => 'فما طلب موجود من قبل لهذا الحساب.';
+
+  @override
+  String get pendingInvitationsTitle => 'دعوات في الانتظار';
+
+  @override
+  String get unlinkedAccountLabel => 'بلا حساب';
 
   @override
   String get inviteEmployeeTitle => 'ادعو موظف';

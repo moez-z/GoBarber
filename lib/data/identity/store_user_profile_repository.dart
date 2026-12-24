@@ -8,6 +8,12 @@ class StoreUserProfileRepository implements UserProfileRepository {
 
   @override
   Future<List<UserProfile>> allUsers() => _store.allProfiles();
+  @override
+  Future<String?> photoUrl(String uid) => _store.photoUrl(uid);
+
+  @override
+  Future<void> updatePhotoUrl(String uid, String url) =>
+      _store.updatePhotoUrl(uid, url);
 
   @override
   Future<void> updateProfile({

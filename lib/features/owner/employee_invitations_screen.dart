@@ -4,8 +4,7 @@ import 'package:gobarber/core/errors/app_exception.dart';
 import 'package:gobarber/core/format/date_format.dart';
 import 'package:gobarber/core/l10n_ext.dart';
 import 'package:gobarber/core/notifications/app_notifier.dart';
-import 'package:gobarber/core/theme/app_theme.dart';
-import 'package:gobarber/core/widgets/ui.dart';
+import 'package:gobarber/core/ui/ui.dart';
 import 'package:gobarber/models/employee_invitation.dart';
 import 'package:gobarber/providers/auth_provider.dart';
 import 'package:gobarber/providers/invitation_provider.dart';
@@ -72,79 +71,93 @@ class _EmployeeInvitationsState extends State<EmployeeInvitationsScreen> {
           InvitationStatus.pending =>
             i.isExpired(now) ? l.invStatusExpired : l.invStatusPending,
         };
-    Color color(EmployeeInvitation i) => switch (i.status) {
-          InvitationStatus.accepted => C.ok,
-          InvitationStatus.revoked => C.err,
-          InvitationStatus.pending => i.isExpired(now) ? C.muted : C.amber,
-        };
-
-    return Scaffold(
-      appBar: AppBar(title: Text(l.inviteEmployeeTitle)),
-      body: id == null
+    return GbScaffold(
+      appBar: GbSubAppBar(title: l.inviteEmployeeTitle),
+      child: id == null
           ? Center(
               child: Padding(
                   padding: const EdgeInsets.all(32),
-                  child: Text(l.inviteNoShop, style: muted)))
-          : ListView(padding: const EdgeInsets.all(16), children: [
-              TextField(
-                  controller: email,
-                  keyboardType: TextInputType.emailAddress,
-                  autocorrect: false,
-                  textDirection: TextDirection.ltr,
-                  decoration: InputDecoration(hintText: l.inviteEmailHint)),
-              const SizedBox(height: 12),
-              DropdownButtonFormField<EmployeeType>(
-                initialValue: employeeType,
-                decoration: InputDecoration(labelText: l.inviteEmployeeType),
-                items: [
-                  DropdownMenuItem(
-                      value: EmployeeType.barber,
-                      child: Text(l.employeeTypeBarber)),
-                  DropdownMenuItem(
-                      value: EmployeeType.nonBarber,
-                      child: Text(l.employeeTypeNonBarber)),
-                ],
-                onChanged: p.busy
-                    ? null
-                    : (value) {
-                        if (value != null) setState(() => employeeType = value);
-                      },
-              ),
-              if (p.error != null)
-                Padding(
-                    padding: const EdgeInsets.only(top: 8),
-                    child: Text(errorText(l, p.error!),
-                        style: const TextStyle(color: C.err))),
-              const SizedBox(height: 12),
-              ElevatedButton(
-                  onPressed: p.busy ? null : send, child: Text(l.inviteSend)),
-              const SizedBox(height: 20),
-              if (p.loading && p.shopInvitations.isEmpty)
-                const Center(child: CircularProgressIndicator())
-              else if (p.shopInvitations.isEmpty)
-                Text(l.invitesEmpty, style: muted),
-              for (final i in p.shopInvitations)
-                box(Row(children: [
-                  Expanded(
-                      child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                        Text(i.email,
-                            textDirection: TextDirection.ltr,
-                            style:
-                                const TextStyle(fontWeight: FontWeight.w600)),
-                        Text(fmtDate('d MMM yyyy', i.createdAt, l.localeName),
-                            style: muted),
-                      ])),
-                  pill(label(i), color(i)),
-                  if (i.isUsable(now))
-                    TextButton(
-                        onPressed: p.busy
+                  child: Text(l.inviteNoShop)))
+          : ListView(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+              children: [
+                  GbProfileLabeledField(
+                      label: l.inviteEmailHint,
+                      child: TextField(
+                          controller: email,
+                          keyboardType: TextInputType.emailAddress,
+                          autocorrect: false,
+                          textDirection: TextDirection.ltr,
+                          decoration:
+                              GbProfileLabeledField.decoration(context))),
+                  const SizedBox(height: 12),
+                  GbProfileLabeledField(
+                      label: l.inviteEmployeeType,
+                      child: DropdownButtonFormField<EmployeeType>(
+                        initialValue: employeeType,
+                        decoration: GbProfileLabeledField.decoration(context),
+                        items: [
+                          DropdownMenuItem(
+                              value: EmployeeType.barber,
+                              child: Text(l.employeeTypeBarber)),
+                          DropdownMenuItem(
+                              value: EmployeeType.nonBarber,
+                              child: Text(l.employeeTypeNonBarber)),
+                        ],
+                        onChanged: p.busy
                             ? null
-                            : () => p.revoke(shopId: id, invitationId: i.id),
-                        child: Text(l.inviteRevoke)),
-                ])),
-            ]),
+                            : (value) {
+                                if (value != null)
+                                  setState(() => employeeType = value);
+                              },
+                      )),
+                  if (p.error != null)
+                    Padding(
+                        padding: const EdgeInsets.only(top: 8),
+                        child: GbProfileFeedback(
+                            message: errorText(l, p.error!), error: true)),
+                  const SizedBox(height: 12),
+                  GbPillButton(
+                      label: l.inviteSend, onPressed: p.busy ? null : send),
+                  const SizedBox(height: 20),
+                  if (p.loading && p.shopInvitations.isEmpty)
+                    const Center(child: CircularProgressIndicator())
+                  else if (p.shopInvitations.isEmpty)
+                    Text(l.invitesEmpty,
+                        style: Theme.of(context).textTheme.bodySmall),
+                  for (final i in p.shopInvitations)
+                    GbCard(
+                        child: Row(children: [
+                      Expanded(
+                          child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                            Text(i.email,
+                                textDirection: TextDirection.ltr,
+                                style: const TextStyle(
+                                    fontWeight: FontWeight.w600)),
+                            Text(
+                                fmtDate(
+                                    'd MMM yyyy', i.createdAt, l.localeName),
+                                style: Theme.of(context).textTheme.bodySmall),
+                          ])),
+                      GbClientStatusBadge(
+                          status: i.status == InvitationStatus.accepted
+                              ? GbClientStatus.completed
+                              : i.status == InvitationStatus.revoked ||
+                                      i.isExpired(now)
+                                  ? GbClientStatus.cancelled
+                                  : GbClientStatus.pending,
+                          label: label(i)),
+                      if (i.isUsable(now))
+                        TextButton(
+                            onPressed: p.busy
+                                ? null
+                                : () =>
+                                    p.revoke(shopId: id, invitationId: i.id),
+                            child: Text(l.inviteRevoke)),
+                    ])),
+                ]),
     );
   }
 }

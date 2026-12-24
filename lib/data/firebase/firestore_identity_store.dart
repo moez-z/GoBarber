@@ -16,6 +16,16 @@ class FirestoreIdentityStore implements IdentityStore {
       : _db = db ?? FirebaseFirestore.instance;
   final FirebaseFirestore _db;
 
+  @override
+  Future<String?> photoUrl(String uid) => _guard(() async {
+        final s = await _user(uid).get();
+        return s.data()?['photoUrl'] as String?;
+      });
+
+  @override
+  Future<void> updatePhotoUrl(String uid, String url) =>
+      _guard(() => _user(uid).update({'photoUrl': url}));
+
   DocumentReference<Map<String, dynamic>> _user(String uid) =>
       _db.collection('users').doc(uid);
   DocumentReference<Map<String, dynamic>> _app(String uid) =>

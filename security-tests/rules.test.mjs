@@ -923,6 +923,23 @@ describe('shop status management (platform administrator only)', () => {
     await assertSucceeds(updateDoc(doc(as(U.ownerA), 'shops', 'shopA'), { name: 'Renamed Shop', city: 'Tunis' }));
     await assertFails(updateDoc(doc(as(U.ownerA), 'shops', 'shopB'), { name: 'Hijack' }));
   });
+  it('an owner can set only a valid address and map pin for their shop', async () => {
+    await assertSucceeds(updateDoc(doc(as(U.ownerA), 'shops', 'shopA'), {
+      address: '12 Rue de Tunis', latitude: 36.8, longitude: 10.1,
+    }));
+    await assertFails(updateDoc(doc(as(U.ownerA), 'shops', 'shopB'), {
+      address: '12 Rue de Tunis', latitude: 36.8, longitude: 10.1,
+    }));
+    await assertFails(updateDoc(doc(as(U.ownerA), 'shops', 'shopA'), {
+      address: 'x', latitude: 36.8, longitude: 10.1,
+    }));
+    await assertFails(updateDoc(doc(as(U.ownerA), 'shops', 'shopA'), {
+      address: '12 Rue de Tunis', latitude: 91, longitude: 10.1,
+    }));
+    await assertFails(updateDoc(doc(as(U.ownerA), 'shops', 'shopA'), {
+      address: '12 Rue de Tunis', latitude: 36.8, longitude: 10.1, status: 'suspended',
+    }));
+  });
   it('a customer cannot change shop status', async () => {
     await assertFails(status(U.customer, 'shopA', 'suspended'));
     await assertFails(status(U.customer, 'shopSusp', 'active'));

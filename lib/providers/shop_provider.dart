@@ -45,6 +45,33 @@ class ShopProvider extends ChangeNotifier {
 
   Future<Shop?> activeShop(String id) => _repository.activeShop(id);
 
+  Future<Shop?> ownerShop(String id) => _repository.ownerShop(id);
+
+  Future<void> updateLocation({
+    required String shopId,
+    required String address,
+    required double latitude,
+    required double longitude,
+  }) {
+    final trimmedAddress = address.trim();
+    if (trimmedAddress.length < 3 ||
+        trimmedAddress.length > 200 ||
+        !latitude.isFinite ||
+        latitude < -90 ||
+        latitude > 90 ||
+        !longitude.isFinite ||
+        longitude < -180 ||
+        longitude > 180) {
+      throw const AppException(ErrorCode.invalidInput);
+    }
+    return _repository.updateLocation(
+      shopId: shopId,
+      address: trimmedAddress,
+      latitude: latitude,
+      longitude: longitude,
+    );
+  }
+
   void clear() {
     _generation++;
     _shops = const [];

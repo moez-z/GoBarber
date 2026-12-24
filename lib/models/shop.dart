@@ -4,7 +4,10 @@ class Shop {
       {required this.id,
       required this.name,
       required this.city,
-      this.description});
+      this.description,
+      this.address,
+      this.latitude,
+      this.longitude});
 
   final String id;
   final String name;
@@ -12,4 +15,7 @@ class Shop {
 
   /// Optional public description. Owner contact and other private fields are never mapped here.
   final String? description;
+  final String? address;
+  final double? latitude;
+  final double? longitude;
 }

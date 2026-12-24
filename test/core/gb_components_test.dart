@@ -14,35 +14,42 @@ void main() {
       (tester) async {
     var selected = 0;
     await tester.pumpWidget(host(StatefulBuilder(
-        builder: (context, setState) => GbFloatingNav(items: [
-              GbNavItem(
-                  id: 'explore',
-                  icon: Icons.explore_outlined,
-                  label: 'Explorer',
-                  onTap: () => setState(() => selected = 0)),
-              GbNavItem(
-                  id: 'appointments',
-                  icon: Icons.event_note_outlined,
-                  label: 'Rendez-vous',
-                  onTap: () => setState(() => selected = 1)),
-            ],
-            selectedIndex: selected,
-            profileInitials: 'GB',
-            onProfileTap: () {}))));
+        builder: (context, setState) => GbFloatingNav(
+                items: [
+                  GbNavItem(
+                      id: 'explore',
+                      icon: Icons.explore_outlined,
+                      label: 'Explorer',
+                      onTap: () => setState(() => selected = 0)),
+                  GbNavItem(
+                      id: 'appointments',
+                      icon: Icons.event_note_outlined,
+                      label: 'Rendez-vous',
+                      onTap: () => setState(() => selected = 1)),
+                ],
+                selectedIndex: selected))));
     expect(find.text('Explorer'), findsOneWidget);
-    expect(find.text('Rendez-vous'), findsNothing);
+    expect(find.text('Rendez-vous'), findsOneWidget);
     expect(find.byKey(const ValueKey('appointments')), findsOneWidget);
     final semantics = tester
         .getSemantics(find.byKey(const ValueKey('appointments')))
         .getSemanticsData();
     expect(semantics.label, contains('Rendez-vous'));
     expect(semantics.flagsCollection.isButton, isTrue);
+    expect(semantics.flagsCollection.isSelected, isFalse);
     expect(semantics.hasAction(SemanticsAction.tap), isTrue);
     await tester.tap(find.byKey(const ValueKey('appointments')));
     await tester.pumpAndSettle();
     expect(selected, 1);
     expect(find.text('Rendez-vous'), findsOneWidget);
-    expect(find.text('Explorer'), findsNothing);
+    expect(find.text('Explorer'), findsOneWidget);
+    expect(
+        tester
+            .getSemantics(find.byKey(const ValueKey('appointments')))
+            .getSemanticsData()
+            .flagsCollection
+            .isSelected,
+        isTrue);
   });
 
   testWidgets('status badge uses success and warning tokens', (tester) async {
@@ -62,5 +69,17 @@ void main() {
     expect((warning.decoration! as BoxDecoration).color,
         GoBarberColors.light.warningContainer);
   });
-}
 
+  testWidgets('pill button sizes safely in an unbounded row child',
+      (tester) async {
+    await tester.pumpWidget(host(Row(children: [
+      const Expanded(child: SizedBox()),
+      const Column(
+          crossAxisAlignment: CrossAxisAlignment.end,
+          children: [GbPillButton(label: 'Accept', onPressed: null)]),
+    ])));
+
+    expect(tester.takeException(), isNull);
+    expect(tester.getSize(find.byType(ElevatedButton)).width.isFinite, isTrue);
+  });
+}

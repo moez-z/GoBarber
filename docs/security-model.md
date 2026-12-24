@@ -52,8 +52,9 @@ appointments/{appointmentId}            private booking record; customer, owner,
   `where('status', '==', 'active')`; an unfiltered `shops` query is refused for everyone except
   administrators. Owners can `get` their own (even suspended) shop but cannot list-query for it.
 * Only a platform administrator can change `status`, and that permission covers the `status`
-  field alone (not name, city, owner identity or the private profile). Owners can edit name and
-  city only. Shops cannot be deleted.
+  field alone (not name, city, location, owner identity or the private profile). Owners can edit
+  name and city, or set the address and map coordinates together (valid address text and geographic
+  coordinate ranges). Shops cannot be deleted.
 
 ## Owner approval: one atomic four-write batch
 
