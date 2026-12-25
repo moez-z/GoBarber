@@ -21,17 +21,18 @@ class GbPoweredByMark extends StatelessWidget {
 }
 
 class GbBrandTile extends StatelessWidget {
-  const GbBrandTile({super.key});
+  const GbBrandTile({super.key, this.size = 112});
+  final double size;
   @override
   Widget build(BuildContext context) {
     return Container(
-        width: 112,
-        height: 112,
+        width: size,
+        height: size,
         alignment: Alignment.center,
         decoration: BoxDecoration(
             color: Theme.of(context).colorScheme.secondaryContainer,
-            borderRadius: BorderRadius.circular(20)),
-        child: const GbLogo(size: 72, semanticLabel: 'GoBarber'));
+            borderRadius: BorderRadius.circular(size * .18)),
+        child: GbLogo(size: size * .64, semanticLabel: 'GoBarber'));
   }
 }
 
@@ -79,16 +80,22 @@ class GbLabeledField extends StatelessWidget {
       required this.controller,
       this.error,
       this.obscure = false,
+      this.hintText,
+      this.prefixIcon,
       this.suffix,
       this.keyboardType,
+      this.textCapitalization = TextCapitalization.none,
       this.textDirection,
       this.trailingLabel});
   final String label;
   final TextEditingController controller;
   final String? error;
+  final String? hintText;
   final bool obscure;
+  final IconData? prefixIcon;
   final Widget? suffix, trailingLabel;
   final TextInputType? keyboardType;
+  final TextCapitalization textCapitalization;
   final TextDirection? textDirection;
   @override
   Widget build(BuildContext context) {
@@ -107,12 +114,17 @@ class GbLabeledField extends StatelessWidget {
           controller: controller,
           obscureText: obscure,
           keyboardType: keyboardType,
+          textCapitalization: textCapitalization,
           textDirection: textDirection,
           autocorrect: false,
           decoration: InputDecoration(
               filled: true,
               fillColor: s.surfaceContainerLow,
+              hintText: hintText,
               errorText: error,
+              prefixIcon: prefixIcon == null
+                  ? null
+                  : Icon(prefixIcon, color: s.onSurfaceVariant),
               suffixIcon: suffix,
               border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(10),
@@ -177,6 +189,7 @@ class GbSalonCard extends StatelessWidget {
   final bool primary;
   @override
   Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
     return GbCard(
         salon: true,
         padding: EdgeInsets.zero,
@@ -184,7 +197,16 @@ class GbSalonCard extends StatelessWidget {
         child: ClipRRect(
             borderRadius: BorderRadius.circular(14),
             child: Column(children: [
-              GbSalonCover(image: image, rating: rating),
+              if (image != null)
+                GbSalonCover(image: image, rating: rating)
+              else
+                SizedBox(
+                    height: 160,
+                    width: double.infinity,
+                    child: ColoredBox(
+                        color: scheme.surfaceContainerLow,
+                        child: Icon(Icons.storefront_outlined,
+                            size: 44, color: scheme.onSurfaceVariant))),
               Padding(
                   padding: const EdgeInsets.all(16),
                   child: Row(children: [

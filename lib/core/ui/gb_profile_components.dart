@@ -95,7 +95,7 @@ class GbProfileLabeledField extends StatelessWidget {
     final shape = BorderRadius.circular(10);
     return InputDecoration(
       filled: true,
-      fillColor: s.surfaceContainerLowest,
+      fillColor: s.surfaceContainerLow,
       isDense: true,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       enabledBorder: OutlineInputBorder(

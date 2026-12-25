@@ -5,6 +5,8 @@ import 'package:gobarber/core/l10n_ext.dart';
 import 'package:gobarber/core/theme/app_theme.dart';
 import 'package:gobarber/core/validation/field_error_text.dart';
 import 'package:gobarber/core/validation/validators.dart';
+import 'package:gobarber/core/ui/ui.dart';
+import 'package:gobarber/features/auth/owner_register_screen.dart';
 import 'package:gobarber/providers/auth_provider.dart';
 
 /// Registration for a client or a barber. Both create a CUSTOMER account; a barber is told how to
@@ -22,6 +24,7 @@ class _RegisterState extends State<RegisterScreen> {
       pw = TextEditingController();
   FieldError? nameErr, emailErr, pwErr;
   ErrorCode? err;
+  bool passwordVisible = false;
 
   @override
   void dispose() {
@@ -56,58 +59,183 @@ class _RegisterState extends State<RegisterScreen> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final busy = context.watch<AuthProvider>().busy;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    final colors = theme.extension<GoBarberColors>() ?? GoBarberColors.light;
     String? msg(FieldError? e) => e == null ? null : fieldErrorText(l, e);
-    return Scaffold(
-      appBar: AppBar(
-          title: Text(widget.barber ? l.employeeSignupTitle : l.roleCustomer)),
-      body: SafeArea(
-        child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (widget.barber) ...[
-                      Text(l.barberRegisterIntro, style: muted),
-                      const SizedBox(height: 16),
-                    ],
-                    TextField(
-                        controller: name,
-                        textCapitalization: TextCapitalization.words,
-                        decoration: InputDecoration(
-                            hintText: l.fullName, errorText: msg(nameErr))),
-                    const SizedBox(height: 12),
-                    TextField(
-                        controller: email,
-                        keyboardType: TextInputType.emailAddress,
-                        autocorrect: false,
-                        textDirection: TextDirection.ltr,
-                        decoration: InputDecoration(
-                            hintText: l.email, errorText: msg(emailErr))),
-                    const SizedBox(height: 12),
-                    TextField(
-                        controller: pw,
-                        obscureText: true,
-                        textDirection: TextDirection.ltr,
-                        decoration: InputDecoration(
-                            hintText: l.password,
-                            helperText: l.passwordRules,
-                            errorText: msg(pwErr))),
-                    if (err != null)
-                      Padding(
-                          padding: const EdgeInsets.only(top: 12),
-                          child: Text(errorText(l, err!),
-                              style: const TextStyle(color: C.err))),
-                    const SizedBox(height: 20),
-                    ElevatedButton(
-                        onPressed: busy ? null : submit,
-                        child: Text(l.createAccount)),
-                  ]),
+    return GbScaffold(
+      child: Column(
+        children: [
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 448),
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Row(children: [
+                          GbIconButton(
+                              icon: Icons.arrow_back,
+                              tooltip: MaterialLocalizations.of(context)
+                                  .backButtonTooltip,
+                              onPressed: () =>
+                                  Navigator.of(context).maybePop()),
+                          const SizedBox(width: 12),
+                          Expanded(
+                              child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                Text(
+                                    widget.barber
+                                        ? l.roleEmployee
+                                        : l.registrationCustomerEyebrow,
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                        color: colors.info, letterSpacing: 1)),
+                                Text(
+                                    widget.barber
+                                        ? l.employeeSignupTitle
+                                        : l.roleCustomer,
+                                    style: theme.textTheme.headlineSmall
+                                        ?.copyWith(
+                                            color: scheme.onSurface,
+                                            fontWeight: FontWeight.w700)),
+                              ])),
+                          const SizedBox(width: 12),
+                          const GbBrandTile(size: 36),
+                        ]),
+                        if (!widget.barber) ...[
+                          const SizedBox(height: 32),
+                          Text.rich(
+                              TextSpan(children: [
+                                TextSpan(
+                                    text: l.registrationCustomerHeadlineStart),
+                                TextSpan(
+                                    text:
+                                        '\n${l.registrationCustomerHeadlineEnd}',
+                                    style: TextStyle(color: scheme.tertiary)),
+                              ]),
+                              style: theme.textTheme.headlineLarge?.copyWith(
+                                  color: scheme.onSurface,
+                                  fontWeight: FontWeight.w700)),
+                          const SizedBox(height: 12),
+                          Text(l.registrationCustomerDescription,
+                              style: theme.textTheme.bodyMedium
+                                  ?.copyWith(color: scheme.onSurfaceVariant)),
+                          const SizedBox(height: 24),
+                        ] else ...[
+                          const SizedBox(height: 24),
+                          Text(l.barberRegisterIntro,
+                              style: theme.textTheme.bodyMedium
+                                  ?.copyWith(color: scheme.onSurfaceVariant)),
+                          const SizedBox(height: 20),
+                        ],
+                        GbCard(
+                          padding: const EdgeInsets.all(14),
+                          child: Column(children: [
+                            GbLabeledField(
+                                label: l.fullName,
+                                controller: name,
+                                textCapitalization: TextCapitalization.words,
+                                hintText: l.registrationNameHint,
+                                prefixIcon: Icons.person_outline,
+                                error: msg(nameErr)),
+                            const SizedBox(height: 16),
+                            GbLabeledField(
+                                label: l.email,
+                                controller: email,
+                                keyboardType: TextInputType.emailAddress,
+                                textDirection: TextDirection.ltr,
+                                hintText: l.registrationEmailHint,
+                                prefixIcon: Icons.mail_outline,
+                                error: msg(emailErr)),
+                            const SizedBox(height: 16),
+                            GbLabeledField(
+                                label: l.password,
+                                controller: pw,
+                                obscure: !passwordVisible,
+                                textDirection: TextDirection.ltr,
+                                hintText: '••••••••',
+                                prefixIcon: Icons.lock_outline,
+                                suffix: IconButton(
+                                    onPressed: () => setState(() =>
+                                        passwordVisible = !passwordVisible),
+                                    icon: Icon(passwordVisible
+                                        ? Icons.visibility_off_outlined
+                                        : Icons.visibility_outlined)),
+                                error: null),
+                            Padding(
+                              padding: const EdgeInsets.only(top: 8),
+                              child: Row(children: [
+                                Icon(
+                                    pwErr == null
+                                        ? Icons.info_outline
+                                        : Icons.error_outline,
+                                    size: 14,
+                                    color: pwErr == null
+                                        ? colors.amberInk
+                                        : scheme.error),
+                                const SizedBox(width: 6),
+                                Expanded(
+                                    child: Text(
+                                        pwErr == null
+                                            ? l.passwordRules
+                                            : msg(pwErr)!,
+                                        style: theme.textTheme.bodySmall
+                                            ?.copyWith(
+                                                color: pwErr == null
+                                                    ? scheme.onSurfaceVariant
+                                                    : scheme.error))),
+                              ]),
+                            ),
+                            if (err != null)
+                              Padding(
+                                  padding: const EdgeInsets.only(top: 12),
+                                  child: Text(errorText(l, err!),
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(color: scheme.error))),
+                            const SizedBox(height: 20),
+                            GbPillButton(
+                                onPressed: busy ? null : submit,
+                                label: l.createAccount),
+                          ]),
+                        ),
+                      ]),
+                ),
+              ),
             ),
           ),
-        ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 448),
+                  child: Column(mainAxisSize: MainAxisSize.min, children: [
+                    Wrap(
+                        alignment: WrapAlignment.center,
+                        crossAxisAlignment: WrapCrossAlignment.center,
+                        children: [
+                          Text(l.haveAccount,
+                              style: theme.textTheme.bodySmall
+                                  ?.copyWith(color: scheme.onSurfaceVariant)),
+                          TextButton(
+                              onPressed: () => Navigator.of(context).maybePop(),
+                              child: Text(l.signIn)),
+                        ]),
+                    TextButton(
+                        onPressed: () => Navigator.of(context).push(
+                            MaterialPageRoute<void>(
+                                builder: (_) => const OwnerRegisterScreen())),
+                        child: Text(l.ownerRegisterLink)),
+                  ]),
+                ),
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

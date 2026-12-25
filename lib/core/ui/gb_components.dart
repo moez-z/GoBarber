@@ -76,6 +76,7 @@ class GbFloatingNav extends StatelessWidget {
         child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 8, 16, 12),
             child: Center(
+                heightFactor: 1,
                 child: ConstrainedBox(
                     constraints: const BoxConstraints(maxWidth: 408),
                     child: Container(
@@ -306,11 +307,13 @@ class GbCard extends StatelessWidget {
       {super.key,
       required this.child,
       this.padding = const EdgeInsets.all(16),
+      this.surfaceColor,
       this.salon = false,
       this.compact = false,
       this.onTap});
   final Widget child;
   final EdgeInsetsGeometry padding;
+  final Color? surfaceColor;
   final bool salon;
   final bool compact;
   final VoidCallback? onTap;
@@ -321,7 +324,7 @@ class GbCard extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
-        color: scheme.surfaceContainerLowest,
+        color: surfaceColor ?? scheme.surfaceContainerLowest,
         elevation: 1,
         shadowColor: scheme.shadow.withValues(alpha: .06),
         borderRadius: radius,
@@ -452,7 +455,7 @@ class GbIconButton extends StatelessWidget {
       required this.icon,
       required this.onPressed,
       this.tooltip,
-      this.size = 36});
+      this.size = 48});
   final IconData icon;
   final VoidCallback? onPressed;
   final String? tooltip;
@@ -460,20 +463,33 @@ class GbIconButton extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
-    return Material(
-        color: s.surfaceContainerLowest,
-        shape: const CircleBorder(),
-        elevation: 1,
-        shadowColor: s.shadow.withValues(alpha: .08),
-        child: Opacity(
-            opacity: onPressed == null ? .4 : 1,
-            child: IconButton(
+    final visualSize = size < 48 ? size : 36.0;
+    return SizedBox.square(
+      dimension: size < 48 ? 48 : size,
+      child: Center(
+        child: Material(
+          color: s.surfaceContainerLowest,
+          shape: const CircleBorder(),
+          elevation: 1,
+          shadowColor: s.shadow.withValues(alpha: .08),
+          child: SizedBox.square(
+            dimension: visualSize,
+            child: Opacity(
+              opacity: onPressed == null ? .4 : 1,
+              child: IconButton(
                 onPressed: onPressed,
                 tooltip: tooltip,
                 icon: Icon(icon, color: s.onSurfaceVariant),
                 iconSize: 20,
-                constraints: BoxConstraints.tightFor(width: size, height: size),
-                padding: EdgeInsets.zero)));
+                constraints: BoxConstraints.tightFor(
+                    width: visualSize, height: visualSize),
+                padding: EdgeInsets.zero,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -579,7 +595,7 @@ class GbSearchField extends StatelessWidget {
             hintText: hintText,
             prefixIcon: Icon(Icons.search, color: s.onSurfaceVariant),
             filled: true,
-            fillColor: s.surfaceContainerLowest,
+            fillColor: s.surfaceContainerLow,
             contentPadding: const EdgeInsets.symmetric(vertical: 14),
             border: OutlineInputBorder(
                 borderRadius: BorderRadius.circular(9999),

@@ -1,0 +1,540 @@
+# GoBarber / Boska --- UI Redesign Brief for Claude
+
+## 1. Purpose
+
+Use this document and the accompanying
+`stitch_barbershop_owner_dashboard_v3` reference folder to redesign the
+existing GoBarber/Boska application.
+
+The folder is a Stitch UI reference pack. It contains 16 HTML screen
+implementations, matching screenshots, and supporting image assets.
+Treat the screenshots as the visual source of truth and the HTML as a
+source for layout, typography, colors, labels, and component details.
+
+**Primary goal:** bring the existing application to a coherent,
+polished, production-quality barbershop booking experience while
+preserving its current product behavior, architecture, and working
+business logic.
+
+Do not simply copy the static HTML into the app. Rebuild the design
+natively using the project's existing framework and conventions (the
+current project is a Flutter app unless the repository proves
+otherwise).
+
+## 2. What is in the reference pack
+
+The reference pack contains these screen groups:
+
+### Customer / GoBarber
+
+-   `gobarber_v3_connexion` --- sign-in, role selection (Client /
+    Propriétaire), account creation entry point.
+-   `gobarber_v3_explorer` --- discovery home, location, search, quick
+    rebooking, nearby salons and availability filters.
+-   `gobarber_v3_d_tail_du_salon` --- salon details, rating, address,
+    description, barber selection, service prices and time slots.
+-   `gobarber_v3_barbier_r_servation` --- barber profile and booking
+    flow, service selection, date/time selection, review and booking
+    confirmation.
+-   `gobarber_v3_mes_rendez_vous` --- upcoming appointment and booking
+    history.
+-   `gobarber_v3_mon_profil` --- customer profile and language settings.
+
+### Salon owner / Mon Salon
+
+-   `mon_salon_v3_aper_u` --- owner dashboard with daily revenue,
+    appointment count, chair availability, team status and appointment
+    queue.
+-   `mon_salon_v3_agenda` --- date-based agenda with barber filters and
+    appointment statuses.
+-   `mon_salon_v3_barbiers` --- team list, barber roles, ratings,
+    appointment counts, availability and invitations.
+-   `mon_salon_v3_services` --- service catalog and pricing.
+-   `mon_salon_v3_mon_profil` --- owner account profile and shortcut to
+    salon editing.
+-   `mon_salon_v3_modifier_le_salon` --- salon photos, identity,
+    description, address, contact details, opening hours and open days.
+
+### Employee / Barbier
+
+-   `employ_v3_mon_planning` --- employee day plan, next appointment,
+    arrival/complete actions and daily schedule.
+-   `employ_v3_mon_planning_en_attente` --- pending appointment state
+    with confirm/refuse actions.
+-   `employ_v3_mon_profil` --- employee profile, language, account and
+    role.
+-   `employ_v3_mes_r_alisations` --- portfolio/gallery of haircut and
+    beard-work photos, categories and photo upload.
+
+There is also a top-level image asset (`image_edd600.png`) and
+additional image assets within some screen folders. Reuse the supplied
+assets when they clearly correspond to the screen; do not substitute
+unrelated stock imagery.
+
+## 3. Product structure and roles
+
+The reference pack describes one product with three distinct user
+experiences:
+
+1.  **Customer:** discovers salons, checks barbers and services, books
+    an available slot, manages appointments and profile.
+2.  **Salon owner:** manages one salon, monitors daily activity, manages
+    the agenda, team, service catalog, salon details and owner profile.
+3.  **Employee / barber:** views assigned planning, handles appointment
+    states, manages personal profile and showcases work.
+
+Keep role-specific navigation and permissions clear. Do not mix
+owner-only management controls into the customer experience or employee
+screens. Authentication should lead users to the correct role experience
+without losing the existing role/account rules.
+
+## 4. Visual direction
+
+### Overall look and feel
+
+The reference design is a modern, friendly, premium local-service
+product. It is not a generic corporate dashboard and not a dark, heavy
+barber-shop cliché.
+
+Key characteristics: - Light, soft sage-green surfaces and
+backgrounds. - Deep forest green for primary actions and important
+navigation. - Burgundy / wine red used as a secondary accent for
+selected or high-attention actions. - Warm cream and brown tones to keep
+the interface welcoming. - Rounded cards, restrained borders, soft
+elevation and generous spacing. - Clear, compact information hierarchy
+suitable for frequent mobile use. - Real salon, barber and haircut
+photography used purposefully, not decoratively everywhere.
+
+### Reference palette
+
+The HTML repeatedly uses the following colors. Use them as the starting
+design tokens, then validate contrast and consistency across the app.
+
+  -------------------------------------------------------------------------------
+  Token                              Reference value Suggested use
+  --------------------- ---------------------------- ----------------------------
+  Forest green                             `#1E4D3B` Primary buttons, active
+                                                     navigation, key headings
+
+  Deep burgundy                            `#82142D` Secondary emphasis, selected
+                                                     states,
+                                                     destructive/high-attention
+                                                     actions only where
+                                                     appropriate
+
+  Pale sage                                `#D1E7CD` Soft highlights, chips,
+                                                     subtle panels
+
+  Light sage                               `#E6F1E2` Screen backgrounds and large
+                                                     soft surfaces
+
+  Very light green                         `#F4F9F2` Cards, nested surfaces
+
+  Warm cream                               `#FFF4E6` Warm accent surfaces
+
+  Dark warm brown                          `#4A2810` Warm text/accent where
+                                                     appropriate
+
+  White                                    `#FFFFFF` Cards and content surfaces
+
+  Dark text                                `#1D1014` Main text
+  -------------------------------------------------------------------------------
+
+Do not use every color at full strength on every screen. Establish
+semantic tokens (background, surface, primary, accent, text, muted text,
+border, success, warning, error) and apply them consistently. Keep
+status colors distinct from brand colors.
+
+### Typography
+
+The reference HTML loads: - **Syne** (600/700) for display/strong
+headings. - **Lato** (400/700) for body and interface text. - **Fira
+Code** (500/600) for selected numeric/technical details. - Material
+Symbols Outlined for iconography.
+
+Use a similar hierarchy if those fonts are available in the app. If not,
+select close platform-safe alternatives. Numeric/monospace styling
+should be used sparingly, only for values such as times or codes.
+
+### Components and layout
+
+-   Prefer a consistent spacing scale and shared card/button/input
+    components.
+-   Use rounded corners consistently; avoid mixing many unrelated radii.
+-   Make primary actions visually obvious and easy to reach with one
+    hand.
+-   Use bottom navigation for the mobile role areas where shown in the
+    references.
+-   Use clear page titles, compact section headers and contextual back
+    navigation.
+-   Use chips for filters, statuses and selectable categories.
+-   Make forms readable, with labels above fields and clear
+    validation/error states.
+-   Keep touch targets comfortably large.
+-   Respect device safe areas and keyboard insets.
+-   Design loading, empty, error, success and disabled states, not only
+    the happy path.
+
+## 5. Screen-by-screen requirements
+
+### A. Customer experience
+
+#### Sign-in --- `gobarber_v3_connexion`
+
+Reference content: - GoBarber identity and language control. - Short
+brand promise: "Votre fauteuil, à l'heure." - Introductory copy
+explaining that users can book or manage a salon. - Role choice: Client
+/ Propriétaire. - Email and password fields, password visibility,
+forgotten-password action. - Sign-in CTA and create-account entry point.
+
+Redesign requirements: - Keep authentication simple and trustworthy. -
+Make role selection understandable and preserve the app's actual
+account/role behavior. - Include keyboard, validation, loading and
+authentication-error states. - Do not invent new authentication methods
+unless they already exist in the project.
+
+#### Explore --- `gobarber_v3_explorer`
+
+Reference content: - Location context: El Menzah, Tunis. - Search and
+notifications. - "Trouvez votre coupe, sans attente." - Quick rebooking
+card with a barber, service, price and next availability. - Nearby salon
+list, distance, barber count, ratings, starting prices and availability
+filters.
+
+Redesign requirements: - Prioritize search and discovery. - Make
+location and availability easy to understand. - Salon cards should show
+useful decision-making information at a glance: name, area/distance,
+rating if available, starting price, next available slot and team size
+if available. - Quick rebooking should only appear when the customer has
+a relevant previous booking. - Filters must work with the real data and
+not be decorative.
+
+#### Salon detail --- `gobarber_v3_d_tail_du_salon`
+
+Reference content: - Salon hero photography. - Rating/review count,
+opening status and closing time. - Salon name, address and
+description. - Barber choices with role/rating and available times. -
+Service list with duration and price. - CTA to choose a slot.
+
+Redesign requirements: - Build a clear information hierarchy:
+identity/location, trust signals, barbers, services, availability. -
+Make it obvious which barber and service are selected. - Do not show
+fabricated opening status, rating, review count or availability. -
+Provide clear unavailable/closed states.
+
+#### Barber and booking --- `gobarber_v3_barbier_r_servation`
+
+Reference content: - Barber profile, role and review count. -
+Tabs/sections for booking, cuts and reviews. - Multi-select services. -
+Calendar/date selection and time-slot selection. - Booking summary with
+date, time, duration and total. - Confirmation state.
+
+Redesign requirements: - Treat booking as a guided, low-friction flow. -
+Make selected services, duration and total update immediately. - Only
+display slots returned as available by the app's scheduling logic. -
+Prevent double booking and clearly handle a slot becoming unavailable. -
+Confirm the booking only after the backend confirms success. - Provide a
+clear success state and next step after booking.
+
+#### Appointments --- `gobarber_v3_mes_rendez_vous`
+
+Reference content: - Upcoming and history tabs. - Appointment card with
+salon, date, time, status and total. - Modify action and repeat/rebook
+action.
+
+Redesign requirements: - Separate upcoming appointments from history. -
+Make status and date/time highly scannable. - Show modify/cancel actions
+only when permitted by existing business rules. - Include empty states
+and loading/error handling.
+
+#### Customer profile --- `gobarber_v3_mon_profil`
+
+Reference content: - Customer identity and visit count/location. - Full
+name, phone and language. - French, Arabic and English language
+choices. - Save/update feedback.
+
+Redesign requirements: - Keep profile editing focused and easy. -
+Preserve existing localization support and language persistence. -
+Ensure Arabic layouts are RTL and test long labels and mixed
+Arabic/Latin values.
+
+### B. Salon owner experience
+
+#### Owner overview --- `mon_salon_v3_aper_u`
+
+Reference content: - Salon name and area. - Invite staff and
+switch/context action. - Daily revenue and comparison to previous day. -
+Appointment count, occupied/available chairs. - Live barber status
+cards. - Daily appointment queue with customer, barber, service, price
+and confirm action. - Bottom navigation: Overview, Agenda, Team,
+Tariffs.
+
+Redesign requirements: - This is the operational home screen: prioritize
+what needs attention now. - Revenue and appointment metrics should be
+prominent but not visually overpowering. - Chair/team availability and
+pending bookings should be immediately scannable. - Make pending actions
+clear and safe; confirmation should use an appropriate
+confirmation/feedback pattern. - Do not hardcode example values such as
+`42,000 DT`, `11 RDV` or the sample names. Bind to real app data.
+
+#### Agenda --- `mon_salon_v3_agenda`
+
+Reference content: - Date navigation and selected day. - Appointment
+count. - Filters for all barbers and individual barbers. - Chronological
+appointment list with time, customer, barber, service and status.
+
+Redesign requirements: - Make date navigation and barber filtering
+fast. - Present appointments in chronological order. - Distinguish
+confirmed, pending, refused and cancelled states if those states exist
+in the app. - Support days with no appointments and days with many
+appointments. - Keep the agenda usable on smaller devices.
+
+#### Team --- `mon_salon_v3_barbiers`
+
+Reference content: - Active barber count. - Invite action. - Team
+members with name, role/seniority, rating, appointment count and
+availability state.
+
+Redesign requirements: - Make staff status and team management easy to
+scan. - Clearly distinguish invitation pending, active, paused and
+unavailable states if supported. - Preserve existing invite, edit,
+deactivate and role-management capabilities; do not invent capabilities
+that are not implemented.
+
+#### Services / pricing --- `mon_salon_v3_services`
+
+Reference content: - Service count and add action. - Service name,
+duration and price. - Examples: Barbe, Coiffure, Complet, Soin vapeur.
+
+Redesign requirements: - Make service name, duration and price the
+primary information. - Support add/edit/delete only where the app
+already supports them. - Make destructive actions explicit and
+reversible where possible. - Ensure prices display in the app's
+configured currency/format; the reference examples use DT.
+
+#### Owner profile --- `mon_salon_v3_mon_profil`
+
+Reference content: - Owner identity and salon association. - Shortcut to
+edit salon details. - Full name and language settings.
+
+Redesign requirements: - Keep account settings separate from salon
+configuration. - Make the edit-salon shortcut prominent without
+duplicating the entire salon form.
+
+#### Edit salon --- `mon_salon_v3_modifier_le_salon`
+
+Reference content: - Photo gallery (current count and add/change
+actions). - Salon name and description. - Street address, city and
+phone. - Opening/closing times and open weekdays. - Save action and
+saved feedback.
+
+Redesign requirements: - Group fields into logical sections. - Provide
+image upload previews, validation and upload progress. - Use clear time
+pickers and weekday toggles. - Validate required fields and
+phone/address formats without being overly restrictive. - Do not lose
+unsaved changes silently.
+
+### C. Employee / barber experience
+
+#### Employee planning --- `employ_v3_mon_planning`
+
+Reference content: - Employee identity/role and salon. - Employment
+invitation status where relevant. - Selected date with previous/next
+navigation. - Number of bookings and estimated revenue. - Next
+appointment card with time, customer, service and price. - Arrival and
+complete actions. - Day agenda with appointment statuses. - Bottom
+navigation: Planning, Profile.
+
+Redesign requirements: - Focus on the barber's next task and daily
+schedule. - Make appointment actions easy to reach and hard to trigger
+accidentally. - Respect appointment lifecycle rules from the existing
+backend. - Show a useful empty day state.
+
+#### Pending planning --- `employ_v3_mon_planning_en_attente`
+
+Reference content: - Same planning structure with a pending
+appointment. - Refuse and confirm actions.
+
+Redesign requirements: - Make pending status unmistakable. - Distinguish
+confirm from refuse visually and semantically. - Use confirmation for
+refusal and provide clear success/error feedback. - Ensure the UI
+refreshes from authoritative backend state after an action.
+
+#### Employee profile --- `employ_v3_mon_profil`
+
+Reference content: - Employee name and role. - Profile photo. - Personal
+information and language. - Account email and role. - Save action and
+saved feedback.
+
+Redesign requirements: - Separate editable personal information from
+read-only account/role information. - Preserve French, Arabic and
+English language options. - Support RTL Arabic layout.
+
+#### Portfolio --- `employ_v3_mes_r_alisations`
+
+Reference content: - Barber name/role and photo count. - Add/import
+photo action. - Category filters: All, Fade, Beard, Cut. - Image gallery
+with category/name and duration. - Delete action. - Bottom navigation:
+Planning, Photos, Profile.
+
+Redesign requirements: - Make the gallery image-led and visually
+polished. - Preserve category filtering and upload/delete behavior if
+implemented. - Include upload progress, failure and empty states. - Ask
+for confirmation before deleting a photo.
+
+## 6. Navigation model
+
+Preserve the role-specific navigation patterns shown in the reference:
+
+-   **Customer:** Explorer, Appointments, Profile.
+-   **Owner:** Overview, Agenda, Team, Tariffs/Services; owner profile
+    and salon editing are reachable from the appropriate
+    account/settings area.
+-   **Employee:** Planning, Photos/Portfolio, Profile (where the
+    portfolio tab is available).
+
+Use consistent icon style, labels and active states. Avoid navigation
+items that lead nowhere. If the existing application uses a different
+but valid navigation architecture, preserve its routing and adapt the
+visual treatment rather than breaking routes.
+
+## 7. Localization and Tunisia-specific details
+
+The reference content is primarily French and uses Tunisian context: -
+Tunis, El Menzah 6, Menzah, Lac 2 and Mourouj. - Prices displayed in DT
+/ TND style (examples include `5,000 DT`, `12,000 DT`, `17,000 DT`). -
+Language options: Français, العربية, English.
+
+Requirements: - Preserve the app's supported languages and translation
+system. - Ensure French text fits without clipping. - Support true RTL
+layout for Arabic, including navigation order, alignment, icons where
+direction matters, forms and calendar controls. - Do not hardcode sample
+salon names, people, prices, addresses or appointment data from the
+reference. - Follow the project's existing currency and
+number-formatting conventions.
+
+## 8. Interaction and state requirements
+
+A redesign is not complete if it only improves screenshots. Every
+existing action must continue to work.
+
+For each screen, account for: - Initial/loading state. - Loaded state. -
+Empty state. - Error state with retry where appropriate. -
+Disabled/ineligible state. - Success feedback. - Form validation and
+unsaved changes. - Offline or slow-network behavior where relevant.
+
+Important rules: - Keep backend/API calls and business logic intact. -
+Do not replace real API data with static mock values. - Do not remove
+existing features just because they are not visible in the reference. -
+Do not create fake interactions for visual completeness. - Respect role
+permissions and appointment state transitions. - Avoid duplicate network
+calls and unnecessary rebuilds. - Keep the booking flow safe against
+unavailable slots and duplicate submissions.
+
+## 9. Implementation instructions for Claude
+
+Before changing code:
+
+1.  Inspect the full repository structure and identify the actual app
+    framework, entry points, routing, state management, API client,
+    models, localization and theme setup.
+2.  Map the existing screens and features to the reference screens
+    listed above.
+3.  Identify which screens already exist, which are incomplete and which
+    have no equivalent.
+4.  Inspect existing backend contracts and preserve them. Do not rename
+    API fields, change endpoint behavior or modify database schema as
+    part of a visual redesign unless absolutely required and explicitly
+    justified.
+5.  Create a reusable design system: colors, typography, spacing, radii,
+    shadows, buttons, fields, cards, chips, status indicators,
+    navigation and dialogs.
+6.  Implement shared components before duplicating styles across
+    screens.
+7.  Redesign incrementally by role and verify each route as you go.
+8.  Run formatting, static analysis, tests and the app build. Fix
+    regressions introduced by the redesign.
+
+### Non-negotiable constraints
+
+-   Do not rewrite the entire app from scratch.
+-   Do not migrate frameworks or state-management libraries.
+-   Do not remove or weaken authentication, authorization or validation.
+-   Do not break existing routes, API integration or booking rules.
+-   Do not hardcode the Stitch sample data.
+-   Do not stop after producing a design proposal: implement the
+    redesign in the existing project.
+-   If a feature is unclear, inspect the existing code and follow its
+    current behavior rather than guessing.
+-   If a change requires a backend modification, explain why before
+    making it and keep it minimal.
+
+### Quality bar
+
+The finished app should feel like one coherent product across customer,
+owner and employee roles. It should match the reference's calm
+sage/forest-green visual language, use consistent components, remain
+responsive on common Android/iOS screen sizes, support
+French/Arabic/English, and preserve all existing functionality.
+
+## 10. Suggested execution order
+
+1.  Repository audit and screen/route mapping.
+2.  Design tokens, theme and reusable components.
+3.  Authentication and shared form patterns.
+4.  Customer flow: Explore → Salon detail → Barber/booking →
+    Appointments → Profile.
+5.  Owner flow: Overview → Agenda → Team → Services → Salon settings →
+    Profile.
+6.  Employee flow: Planning → Pending actions → Portfolio → Profile.
+7.  Localization/RTL and responsive checks.
+8.  Regression testing, build verification and final summary.
+
+## 11. Final response expected from Claude
+
+When implementation is complete, report: - Screens redesigned and files
+changed. - Reusable components/design tokens introduced. - Existing
+features and API contracts preserved. - Tests, analysis and build
+commands executed, with results. - Known gaps or blockers that could not
+be completed. - Any backend changes made and the reason for each.
+
+------------------------------------------------------------------------
+
+# Copy/paste prompt for Claude
+
+You are redesigning my existing GoBarber/Boska application. Read this
+report and inspect the supplied `stitch_barbershop_owner_dashboard_v3`
+reference folder (screenshots, HTML and image assets) before editing
+anything.
+
+Your task is to **implement** a complete UI/UX redesign in my existing
+repository, using the reference pack as the visual direction. First
+audit the codebase, identify the framework, routes, state management,
+API contracts and existing features. Then map the current app to the
+customer, salon-owner and employee screens in this report.
+
+Build a consistent, reusable design system based on the reference: light
+sage backgrounds, forest-green primary actions, restrained burgundy
+accents, warm cream details, rounded cards, clear typography and
+polished mobile navigation. Recreate the relevant screen layouts and
+states natively in the app; do not paste static HTML into the project.
+
+**Preserve all existing functionality.** Do not rewrite the app, migrate
+frameworks, replace real data with mock data, break routes, change API
+contracts, weaken role permissions, or alter booking/business logic for
+visual reasons. Keep authentication, booking availability, appointment
+state transitions, profile editing, salon management, staff management,
+services and portfolio behavior working as they do today. Support the
+existing French/Arabic/English localization and proper RTL Arabic
+layout.
+
+Work incrementally: audit first, create shared theme/components,
+redesign each role flow, then run tests, static analysis and a build.
+Fix regressions. Do not stop at a plan or mockup---make the changes in
+the repository.
+
+If the reference and existing implementation differ in behavior,
+preserve the existing implementation's behavior and use the reference
+for presentation. If a capability is unclear, inspect the code rather
+than inventing it. At the end, provide the implementation summary and
+verification results requested in section 11 of this report.

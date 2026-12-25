@@ -65,8 +65,26 @@ class AppLocalizationsFr extends AppLocalizations {
   String get loginPromise => 'Votre fauteuil, à l’heure.';
 
   @override
+  String get loginTitleStart => 'Votre fauteuil, ';
+
+  @override
+  String get loginTitleGreen => 'à l’';
+
+  @override
+  String get loginTitleWarm => 'heure.';
+
+  @override
   String get loginSubtitle =>
       'Connectez-vous pour réserver ou gérer votre salon.';
+
+  @override
+  String get loginForgotShort => 'Oublié ?';
+
+  @override
+  String get loginFooterPrompt => 'Nouveau sur GoBarber ?';
+
+  @override
+  String get loginCreateAccount => 'Créer un compte';
 
   @override
   String get signIn => 'Se connecter';
@@ -227,6 +245,21 @@ class AppLocalizationsFr extends AppLocalizations {
   String get findShops => 'Découvrez les salons';
 
   @override
+  String get exploreHeadlineStart => 'Trouvez votre coupe, ';
+
+  @override
+  String get exploreHeadlineEnd => 'sans attente.';
+
+  @override
+  String get exploreSearchHint => 'Salon, barbier ou quartier...';
+
+  @override
+  String get quickRebook => 'Reprendre en 1 clic';
+
+  @override
+  String get salonsNearby => 'Salons autour de vous';
+
+  @override
   String get searchShopsHint => 'Rechercher un salon par nom ou ville...';
 
   @override
@@ -267,6 +300,9 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get services => 'Services';
+
+  @override
+  String get tariffs => 'Tarifs';
 
   @override
   String get barbers => 'Barbiers';
@@ -656,6 +692,53 @@ class AppLocalizationsFr extends AppLocalizations {
       'Créez votre compte propriétaire. Votre salon sera activé après validation par l’équipe GoBarber.';
 
   @override
+  String get registrationCustomerEyebrow => 'COMPTE CLIENT';
+
+  @override
+  String get registrationCustomerHeadlineStart => 'Créez votre accès';
+
+  @override
+  String get registrationCustomerHeadlineEnd => 'en 30 secondes.';
+
+  @override
+  String get registrationCustomerDescription =>
+      'Réservez votre barbier habituel et suivez vos rendez-vous sans attente.';
+
+  @override
+  String get registrationOwnerEyebrow => 'ESPACE PROPRIÉTAIRE';
+
+  @override
+  String get registrationOwnerAccountStep => 'Compte propriétaire';
+
+  @override
+  String get registrationOwnerShopStep => 'Votre salon';
+
+  @override
+  String get registrationOwnerApprovalNote =>
+      'Validation sous 24 h par l’équipe GoBarber.';
+
+  @override
+  String get registrationNameHint => 'Ex. Amine Khelifi';
+
+  @override
+  String get registrationEmailHint => 'amine.khelifi@gmail.com';
+
+  @override
+  String get registrationOwnerNameHint => 'Ex. Yassine Ben Amor';
+
+  @override
+  String get registrationOwnerEmailHint => 'contact@salon-menzah.tn';
+
+  @override
+  String get registrationShopNameHint => 'Ex. Barber House El Menzah';
+
+  @override
+  String get registrationCityHint => 'Ex. Tunis, El Menzah 6';
+
+  @override
+  String get registrationPhoneHint => '+216 54 321 098';
+
+  @override
   String get shopName => 'Nom du salon';
 
   @override
@@ -896,4 +979,22 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get chooseTimePrompt => 'Choisissez une heure';
+
+  @override
+  String get barberReserveTab => 'Réserver';
+
+  @override
+  String get barberCutsTab => 'Coupes';
+
+  @override
+  String get barberServicesTitle => 'Prestations';
+
+  @override
+  String get barberDayTitle => 'Jour';
+
+  @override
+  String get barberScheduleTitle => 'Horaire';
+
+  @override
+  String get serviceSelectionHint => '2 au maximum';
 }

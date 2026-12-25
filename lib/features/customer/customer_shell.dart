@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
-import 'package:gobarber/features/customer/invitations_screen.dart';
 import 'package:gobarber/providers/auth_provider.dart';
 import 'package:gobarber/core/l10n_ext.dart';
 import 'package:gobarber/core/widgets/ui.dart';
@@ -21,34 +20,8 @@ class _CShellState extends State<CustomerShell> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final user = context.watch<AuthProvider>().user;
-    final initials =
-        (user?.name.trim().split(RegExp(r'\s+')) ?? const <String>[])
-            .where((part) => part.isNotEmpty)
-            .take(2)
-            .map((part) => part.substring(0, 1).toUpperCase())
-            .join();
     return gb.GbScaffold(
-      appBar: i == 2
-          ? null
-          : gb.GbAppBar(
-              variant: gb.GbAppBarVariant.client,
-              title: 'GoBarber',
-              avatarInitials: initials.isEmpty ? '?' : initials,
-              onAvatarTap: () => setState(() => i = 2),
-              actions: [
-                  if (context.watch<AuthProvider>().user?.isDemo == false)
-                    gb.GbIconButton(
-                        tooltip: l.myInvitationsTitle,
-                        icon: Icons.mail_outline,
-                        onPressed: () => Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                                builder: (_) => const MyInvitationsScreen()))),
-                  gb.GbIconButton(
-                      icon: Icons.logout,
-                      tooltip: l.signOut,
-                      onPressed: () => confirmSignOut(context)),
-                ]),
+      appBar: null,
       bottomNavigationBar: gb.GbFloatingNav(
         selectedIndex: i,
         items: [

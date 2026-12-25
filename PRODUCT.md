@@ -26,7 +26,7 @@ The app supports French and Tunisian Arabic, including right-to-left layouts. Pr
 
 - Customer workflows include salon discovery, salon and barber profiles, appointment views, and booking UI.
 - Owner workflows include salon setup and management, services, barbers, invitations, agenda, and owner profile. Employees join through verified-email invitations; owner applications are reviewed by platform administrators.
-- Firebase customer appointment creation is deliberately disabled. The repository and Firestore rules reject appointment creation until a trusted atomic reservation service can prevent overlapping bookings. Do not describe production customer booking as available.
+- Firebase customer appointment creation is implemented with a Firestore transaction that reserves slot-lock documents alongside the appointment. Firestore rules validate the booking and its slot locks. This is the repository's current implementation; it does not establish that Firebase resources are deployed or production-ready.
 - Employee suspension/removal and additional scheduling and availability features are not implemented.
 - Do not infer production readiness, deployed Firebase resources, or a competitive claim from the presence of UI or local mock flows.
 

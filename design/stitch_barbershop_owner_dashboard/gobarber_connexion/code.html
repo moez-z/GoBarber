@@ -1,0 +1,107 @@
+<!DOCTYPE html><html lang="fr"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>GoBarber — Connexion</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'ink': '#111111',
+            'ink-muted': '#4B4843',
+            'stone-ground': '#E6E4DF',
+            'stone-soft': '#F2F0EB',
+            'stone-tile': '#D5D2CA',
+            'mist-start': '#F9F6F5',
+            'mist-mid': '#EFE4EF',
+            'mist-end': '#DAD8E7',
+            'card-white': '#FFFFFF',
+            'accent-amber': '#E59A1A',
+            'amber-ink': '#92400E',
+          },
+          fontFamily: {
+            'display': ['"Plus Jakarta Sans"', 'sans-serif'],
+            'body': ['"Plus Jakarta Sans"', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>.material-symbols-outlined { display: inline-block; width: 1em; height: 1em; line-height: 1 !important; overflow: hidden; white-space: nowrap; vertical-align: middle; } [hidden] { display: none !important; }</style>
+</head>
+<body class="bg-mist-mid text-ink font-body antialiased">
+  <div class="min-h-[884px] max-w-md mx-auto bg-gradient-to-br from-mist-start via-mist-mid to-mist-end px-5 py-6 flex flex-col justify-between gap-6" data-stitch-vh="min-h-[884px]===min-h-screen">
+    <!-- Top Language Bar -->
+    <header class="flex items-center justify-end">
+      <button type="button" aria-label="Changer de langue" class="inline-flex items-center gap-1.5 rounded-full bg-card-white px-3.5 py-1.5 text-xs font-semibold text-ink-muted shadow-sm hover:text-ink transition-colors">
+        <span class="material-symbols-outlined text-base" aria-hidden="true">language</span>
+        <span>FR</span>
+      </button>
+    </header>
+
+    <!-- Brand & Login Form -->
+    <main class="flex-1 flex flex-col justify-center gap-6">
+      <div class="flex flex-col items-center text-center gap-3">
+        <span class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-ink text-card-white shadow-sm">
+          <span class="material-symbols-outlined text-2xl" aria-hidden="true">content_cut</span>
+        </span>
+        <div class="flex flex-col gap-1">
+          <h1 class="font-display text-3xl leading-tight font-bold tracking-tight text-ink">GoBarber</h1>
+          <p class="text-sm text-ink-muted">Réservez votre fauteuil. Gérez votre journée.</p>
+        </div>
+      </div>
+
+      <form id="login-form" action="../gobarber-explorer/GoBarberExplorer.html" class="rounded-3xl bg-card-white p-6 shadow-sm flex flex-col gap-5">
+        <div class="flex flex-col gap-1.5">
+          <label for="email" class="text-xs font-semibold text-ink-muted">E-mail</label>
+          <input id="email" name="email" type="email" value="amine.khelifi@gmail.com" required class="w-full rounded-2xl bg-stone-soft border border-stone-tile px-4 py-3 text-sm text-ink focus:border-ink focus:ring-1 focus:ring-ink focus:outline-none">
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <label for="password" class="text-xs font-semibold text-ink-muted">Mot de passe</label>
+            <a href="#forgot" class="text-xs font-semibold text-amber-ink hover:underline">Mot de passe oublié ?</a>
+          </div>
+          <div class="relative">
+            <input id="password" name="password" type="password" value="••••••••••" required class="w-full rounded-2xl bg-stone-soft border border-stone-tile pl-4 pr-12 py-3 text-sm text-ink focus:border-ink focus:ring-1 focus:ring-ink focus:outline-none">
+            <button id="toggle-password" type="button" aria-label="Afficher le mot de passe" class="absolute right-3.5 top-1/2 -translate-y-1/2 text-ink-muted hover:text-ink">
+              <span class="material-symbols-outlined text-lg">visibility</span>
+            </button>
+          </div>
+        </div>
+
+        <button type="submit" class="w-full rounded-full bg-ink text-card-white py-3.5 px-6 text-sm font-semibold shadow-sm hover:bg-black/85 transition-colors">
+          Se connecter
+        </button>
+      </form>
+    </main>
+
+    <!-- Bottom Sign Up Prompt -->
+    <footer class="text-center pb-2">
+      <p class="text-xs text-ink-muted">
+        Nouveau ?
+        <a href="#register" class="font-semibold text-ink underline ml-1">Créez un compte</a>
+      </p>
+    </footer>
+  </div>
+
+  <script>
+    (function () {
+      const toggle = document.getElementById('toggle-password');
+      const pwd = document.getElementById('password');
+      if (toggle && pwd) {
+        toggle.addEventListener('click', () => {
+          const isHidden = pwd.type === 'password';
+          pwd.type = isHidden ? 'text' : 'password';
+          const icon = toggle.querySelector('.material-symbols-outlined');
+          if (icon) icon.textContent = isHidden ? 'visibility_off' : 'visibility';
+        });
+      }
+    })();
+  </script>
+
+
+</body></html>

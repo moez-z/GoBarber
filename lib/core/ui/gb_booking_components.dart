@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:gobarber/core/theme/app_theme.dart';
 import 'package:gobarber/core/ui/gb_components.dart';
+import 'package:gobarber/core/format/money.dart';
+import 'package:gobarber/core/l10n_ext.dart';
+import 'package:gobarber/models/service.dart';
 
 /// Text styles used by the customer screens.
 class GbCustomerText {
@@ -60,9 +63,9 @@ class GbSelectionTile extends StatelessWidget {
         decoration: BoxDecoration(
           color: selected
               ? s.primary
-              : s.surfaceContainerLowest
-                  .withValues(alpha: onTap == null ? .4 : 1),
+              : s.surfaceContainerLow.withValues(alpha: onTap == null ? .4 : 1),
           borderRadius: radius,
+          border: selected ? null : Border.all(color: s.outlineVariant),
           boxShadow: [
             BoxShadow(
                 color: s.shadow.withValues(alpha: .06),
@@ -178,6 +181,142 @@ class GbDateStrip extends StatelessWidget {
                         ])));
           },
         ));
+  }
+}
+
+class GbServiceGrid extends StatelessWidget {
+  const GbServiceGrid({
+    super.key,
+    required this.services,
+    required this.selectedIds,
+    required this.onToggle,
+  });
+
+  final List<Service> services;
+  final Set<String> selectedIds;
+  final ValueChanged<Service> onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final rows = <Widget>[];
+    for (var index = 0; index < services.length; index += 2) {
+      final first = services[index];
+      if (index + 1 < services.length) {
+        rows.add(Row(children: [
+          Expanded(
+              child: _ServiceCard(
+                  service: first,
+                  selected: selectedIds.contains(first.id),
+                  onTap: () => onToggle(first))),
+          const SizedBox(width: 8),
+          Expanded(
+              child: _ServiceCard(
+                  service: services[index + 1],
+                  selected: selectedIds.contains(services[index + 1].id),
+                  onTap: () => onToggle(services[index + 1]))),
+        ]));
+      } else {
+        rows.add(_ServiceCard(
+            service: first,
+            selected: selectedIds.contains(first.id),
+            onTap: () => onToggle(first),
+            horizontal: true));
+      }
+    }
+    return Column(children: [
+      for (var i = 0; i < rows.length; i++) ...[
+        if (i > 0) const SizedBox(height: 8),
+        rows[i],
+      ],
+    ]);
+  }
+}
+
+class _ServiceCard extends StatelessWidget {
+  const _ServiceCard(
+      {required this.service,
+      required this.selected,
+      required this.onTap,
+      this.horizontal = false});
+  final Service service;
+  final bool selected;
+  final VoidCallback onTap;
+  final bool horizontal;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Theme.of(context).colorScheme;
+    final l = context.l10n;
+    final foreground = selected ? s.onPrimary : s.onSurface;
+    final duration = l.minutesShort(service.minutes);
+    final price = formatTnd(service.priceMillimes, l.localeName);
+    final radius = BorderRadius.circular(12);
+    final decoration = BoxDecoration(
+      color: selected ? s.primary : s.surfaceContainerLow,
+      borderRadius: radius,
+      border: selected ? null : Border.all(color: s.outlineVariant),
+    );
+    final namePrice =
+        Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      Text(service.name,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: Theme.of(context)
+              .textTheme
+              .titleSmall
+              ?.copyWith(color: foreground)),
+      Text(price,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: GoBarberTypography.monoSm()
+              .copyWith(color: foreground, fontWeight: FontWeight.w600)),
+    ]);
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: '${service.name}, $duration, $price',
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          key: ValueKey('service-${service.id}'),
+          borderRadius: radius,
+          onTap: onTap,
+          child: DecoratedBox(
+            decoration: decoration,
+            child: Padding(
+              padding: const EdgeInsets.all(12),
+              child: horizontal
+                  ? Row(children: [
+                      Icon(Icons.content_cut, size: 18, color: foreground),
+                      const SizedBox(width: 10),
+                      Expanded(child: namePrice),
+                      Text(duration,
+                          style: GoBarberTypography.monoSm()
+                              .copyWith(color: foreground)),
+                      const SizedBox(width: 12),
+                      Text(price,
+                          style: GoBarberTypography.monoSm().copyWith(
+                              color: foreground, fontWeight: FontWeight.w600)),
+                    ])
+                  : Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                          Row(children: [
+                            Icon(Icons.content_cut,
+                                size: 18, color: foreground),
+                            const Spacer(),
+                            Text(duration,
+                                style: GoBarberTypography.monoSm()
+                                    .copyWith(color: foreground)),
+                          ]),
+                          const SizedBox(height: 8),
+                          namePrice,
+                        ]),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -301,80 +440,91 @@ class GbBookingSummaryBar extends StatelessWidget {
   final String emptyLabel, confirmLabel;
   final VoidCallback? onConfirm;
   final bool saving;
+
   @override
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
-    final c =
-        Theme.of(context).extension<GoBarberColors>() ?? GoBarberColors.light;
     return Material(
-        key: const ValueKey('booking-confirm-bar'),
-        color: s.surface.withValues(alpha: .95),
-        child: DecoratedBox(
+      key: const ValueKey('booking-confirm-bar'),
+      color: Colors.transparent,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: DecoratedBox(
             decoration: BoxDecoration(
-                border: Border(top: BorderSide(color: s.outlineVariant))),
-            child: SafeArea(
-                top: false,
-                child: Padding(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: 20, vertical: 16),
-                    child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.center,
-                        children: [
-                          Expanded(
-                              child: date == null
-                                  ? Text(emptyLabel,
-                                      style: GbCustomerText.muted(context))
-                                  : Column(
-                                      mainAxisSize: MainAxisSize.min,
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                          Row(children: [
-                                            Icon(Icons.calendar_today,
-                                                size: 14, color: c.amberInk),
-                                            const SizedBox(width: 6),
-                                            Expanded(
-                                                child: Text(date!,
-                                                    style: GbCustomerText.muted(
-                                                            context)
-                                                        .copyWith(
-                                                            color: s.onSurface,
-                                                            fontWeight:
-                                                                FontWeight
-                                                                    .w600))),
-                                          ]),
-                                          Text(details,
-                                              style: GoBarberTypography.monoSm()
-                                                  .copyWith(
-                                                      color:
-                                                          s.onSurfaceVariant)),
-                                        ])),
-                          const SizedBox(width: 12),
-                          ElevatedButton(
-                              onPressed: onConfirm,
-                              style: ElevatedButton.styleFrom(
-                                  disabledBackgroundColor:
-                                      s.primary.withValues(alpha: .4),
-                                  disabledForegroundColor: s.onPrimary,
-                                  padding: const EdgeInsets.symmetric(
-                                      horizontal: 24, vertical: 12),
-                                  minimumSize: const Size(0, 42),
-                                  shape: const StadiumBorder()),
-                              child: saving
-                                  ? const SizedBox(
-                                      width: 16,
-                                      height: 16,
-                                      child: CircularProgressIndicator(
-                                          strokeWidth: 2))
-                                  : Text(confirmLabel,
-                                      style: Theme.of(context)
-                                          .textTheme
-                                          .labelSmall
-                                          ?.copyWith(
-                                              fontSize: 12,
-                                              fontWeight: FontWeight.w600,
-                                              color: s.onPrimary))),
-                        ])))));
+              color: s.tertiaryContainer,
+              borderRadius: BorderRadius.circular(9999),
+              border: Border.all(color: s.outlineVariant),
+            ),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.center,
+                children: [
+                  Expanded(
+                    child: date == null
+                        ? Text(emptyLabel, style: GbCustomerText.muted(context))
+                        : Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                date!,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GbCustomerText.muted(context).copyWith(
+                                  color: s.onSurface,
+                                  fontWeight: FontWeight.w600,
+                                ),
+                              ),
+                              Text(
+                                details,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: GoBarberTypography.monoSm().copyWith(
+                                  color: s.onSurfaceVariant,
+                                ),
+                              ),
+                            ],
+                          ),
+                  ),
+                  const SizedBox(width: 12),
+                  ElevatedButton(
+                    onPressed: onConfirm,
+                    style: ElevatedButton.styleFrom(
+                      disabledBackgroundColor: s.primary.withValues(alpha: .4),
+                      disabledForegroundColor: s.onPrimary,
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 18, vertical: 10),
+                      minimumSize: const Size(0, 42),
+                      shape: const StadiumBorder(),
+                    ),
+                    child: saving
+                        ? const SizedBox(
+                            width: 16,
+                            height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : Text(
+                            confirmLabel,
+                            style: Theme.of(context)
+                                .textTheme
+                                .labelSmall
+                                ?.copyWith(
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w600,
+                                  color: s.onPrimary,
+                                ),
+                          ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 }
 
@@ -415,37 +565,32 @@ class GbBarberHero extends StatelessWidget {
       required this.name,
       required this.role,
       required this.onBack,
-      this.rating});
+      this.rating,
+      this.shopName = ''});
   final String name, role;
   final String? rating;
+  final String shopName;
   final VoidCallback onBack;
   @override
   Widget build(BuildContext context) {
     final c =
         Theme.of(context).extension<GoBarberColors>() ?? GoBarberColors.light;
-    final ink = GoBarberColors.heroInk;
-    final white = GoBarberColors.onHeroInk;
+    final s = Theme.of(context).colorScheme;
     return SizedBox(
-        height: 288,
+        height: 240,
         child: Stack(fit: StackFit.expand, children: [
-          DecoratedBox(
-              decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                      begin: Alignment.topCenter,
-                      end: Alignment.bottomCenter,
-                      colors: [c.containerHigh, c.containerHighest]))),
+          DecoratedBox(decoration: BoxDecoration(color: c.containerLow)),
           Center(
               child: Icon(Icons.content_cut,
-                  size: 72, color: ink.withValues(alpha: .25))),
+                  size: 72, color: s.onSurfaceVariant.withValues(alpha: .20))),
           DecoratedBox(
               decoration: BoxDecoration(
                   gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: [
-                ink.withValues(alpha: .2),
-                ink.withValues(alpha: .3),
-                ink.withValues(alpha: .85)
+                c.containerLow.withValues(alpha: .02),
+                s.surface.withValues(alpha: .94)
               ]))),
           PositionedDirectional(
               top: 16,
@@ -463,24 +608,31 @@ class GbBarberHero extends StatelessWidget {
               child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
+                    if (shopName.isNotEmpty)
+                      Text(shopName,
+                          style: GoBarberTypography.monoSm()
+                              .copyWith(color: c.warmOatCream)),
                     Text(name,
                         style: GbCustomerText.name(context)
-                            .copyWith(color: white)),
+                            .copyWith(color: s.onSurface)),
                     const SizedBox(height: 4),
-                    Wrap(
-                        crossAxisAlignment: WrapCrossAlignment.center,
-                        children: [
-                          if (rating != null) ...[
-                            Icon(Icons.star, size: 14, color: c.accent),
-                            Text(rating!,
-                                style: GoBarberTypography.monoSm()
-                                    .copyWith(color: white)),
-                            const SizedBox(width: 8),
-                          ],
-                          Text(role.toUpperCase(),
-                              style: GbCustomerText.label(context)
-                                  .copyWith(color: c.accent)),
-                        ]),
+                    Text(role, style: GbCustomerText.muted(context)),
+                    if (rating != null) const SizedBox(height: 4),
+                    if (rating != null)
+                      Wrap(
+                          crossAxisAlignment: WrapCrossAlignment.center,
+                          children: [
+                            if (rating != null) ...[
+                              Icon(Icons.star, size: 14, color: c.accent),
+                              Text(rating!,
+                                  style: GoBarberTypography.monoSm()
+                                      .copyWith(color: s.onSurface)),
+                              const SizedBox(width: 8),
+                            ],
+                            Text(role.toUpperCase(),
+                                style: GbCustomerText.label(context)
+                                    .copyWith(color: c.accent)),
+                          ]),
                   ])),
         ]));
   }
@@ -602,29 +754,78 @@ class GbAppointmentCard extends StatelessWidget {
   final Widget? tracking, action;
   final bool past;
   @override
-  Widget build(BuildContext context) => GbCard(
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return GbCard(
       salon: true,
-      padding: const EdgeInsets.all(20),
+      padding: EdgeInsets.zero,
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Expanded(
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                Text(title, style: GbCustomerText.title(context)),
-                const SizedBox(height: 2),
-                Text(subtitle, style: GbCustomerText.muted(context)),
-              ])),
-          const SizedBox(width: 8),
-          GbClientStatusBadge(status: status, label: statusLabel),
-        ]),
-        const SizedBox(height: 14),
-        GbDatePriceStrip(date: date, price: price, highlightPrice: !past),
-        if (note != null) ...[
-          const SizedBox(height: 4),
-          Text(note!, style: GbCustomerText.muted(context)),
-        ],
-        if (tracking != null) ...[const SizedBox(height: 12), tracking!],
-        if (action != null) ...[const SizedBox(height: 12), action!],
-      ]));
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
+          child: Row(children: [
+            GbAvatar(initials: title.isEmpty ? '?' : title[0], size: 40),
+            const SizedBox(width: 10),
+            Expanded(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                  Text(subtitle.split(' • ').first,
+                      style: GbCustomerText.title(context)),
+                  Text(title, style: GbCustomerText.muted(context)),
+                ])),
+            GbClientStatusBadge(status: status, label: statusLabel),
+          ]),
+        ),
+        Divider(height: 1, color: scheme.outlineVariant),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+          child: Row(children: [
+            Expanded(child: _appointmentDatum(context, 'Date', date)),
+            Expanded(
+                child: _appointmentDatum(
+                    context, 'Heure', date.split('•').last.trim())),
+            Expanded(
+                child:
+                    _appointmentDatum(context, 'Total', price, alignEnd: true)),
+          ]),
+        ),
+        if (note != null)
+          Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: Text(note!, style: GbCustomerText.muted(context))),
+        if (tracking != null)
+          Padding(
+              padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+              child: tracking!),
+        if (action != null)
+          Align(
+            alignment: AlignmentDirectional.centerEnd,
+            child: Padding(
+                padding: const EdgeInsets.fromLTRB(8, 0, 12, 8),
+                child: action!),
+          ),
+      ]),
+    );
+  }
+
+  Widget _appointmentDatum(BuildContext context, String label, String value,
+      {bool alignEnd = false}) {
+    final scheme = Theme.of(context).colorScheme;
+    return Column(
+      crossAxisAlignment:
+          alignEnd ? CrossAxisAlignment.end : CrossAxisAlignment.start,
+      children: [
+        Text(label,
+            style: Theme.of(context)
+                .textTheme
+                .labelSmall
+                ?.copyWith(color: scheme.onSurfaceVariant)),
+        Text(value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style:
+                GoBarberTypography.monoSm().copyWith(color: scheme.onSurface)),
+      ],
+    );
+  }
 }

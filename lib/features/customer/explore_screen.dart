@@ -1,13 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:gobarber/core/errors/app_exception.dart';
+import 'package:gobarber/core/format/money.dart';
 import 'package:gobarber/core/l10n_ext.dart';
 import 'package:gobarber/core/theme/app_theme.dart';
 import 'package:gobarber/core/ui/ui.dart';
+import 'package:gobarber/features/customer/barber_profile_screen.dart';
 import 'package:gobarber/features/customer/shop_detail_screen.dart';
 import 'package:gobarber/features/customer/customer_shop_map.dart';
+import 'package:gobarber/features/profile/profile_screen.dart';
+import 'package:gobarber/models/appointment.dart';
 import 'package:gobarber/models/shop.dart';
+import 'package:gobarber/providers/appointment_provider.dart';
 import 'package:gobarber/providers/auth_provider.dart';
+import 'package:gobarber/providers/catalog_provider.dart';
 import 'package:gobarber/providers/shop_provider.dart';
 
 class ExploreScreen extends StatefulWidget {
@@ -18,7 +24,7 @@ class ExploreScreen extends StatefulWidget {
 
 class _ExploreState extends State<ExploreScreen> {
   String query = '';
-  bool mapView = true;
+  bool mapView = false;
 
   void _openShop(Shop shop) => Navigator.push(
       context,
@@ -30,6 +36,8 @@ class _ExploreState extends State<ExploreScreen> {
     final l = context.l10n;
     final marketplace = context.watch<ShopProvider>();
     final user = context.watch<AuthProvider>().user;
+    final appointments = context.watch<AppointmentProvider>();
+    final catalog = context.watch<CatalogProvider>();
     final q = query.trim().toLowerCase();
     final shops = marketplace.shops
         .where((shop) => '${shop.name} ${shop.city} ${shop.address ?? ''}'
@@ -37,50 +45,101 @@ class _ExploreState extends State<ExploreScreen> {
             .contains(q))
         .toList();
 
-    final theme = Theme.of(context);
-    final scheme = theme.colorScheme;
+    final pastBooking = user == null || !appointments.loaded
+        ? null
+        : (appointments.forCustomer(user.id)
+              ..removeWhere((a) =>
+                  a.status != Status.completed &&
+                  a.status != Status.cancelled &&
+                  a.status != Status.rejected))
+            .lastOrNull;
+    final barber =
+        pastBooking == null ? null : catalog.barberById(pastBooking.barberId);
     return ListView(
-        padding: const EdgeInsets.fromLTRB(20, 20, 20, 112),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 112),
         children: [
-          if (user != null)
-            Text(l.hello(user.name.split(' ').first).toUpperCase(),
-                style: GbCustomerText.label(context)),
-          Text(l.findShops, style: GbCustomerText.page(context)),
-          const SizedBox(height: 16),
+          Padding(
+            padding: const EdgeInsets.only(top: 8, bottom: 24),
+            child: Row(children: [
+              const GbLogo(size: 36),
+              const Spacer(),
+              GbAvatar(
+                  initials: (user?.name.isNotEmpty ?? false)
+                      ? user!.name[0].toUpperCase()
+                      : '?',
+                  onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(builder: (_) => const ProfileScreen())),
+                  size: 40),
+            ]),
+          ),
+          Text.rich(
+            TextSpan(children: [
+              TextSpan(text: l.exploreHeadlineStart),
+              TextSpan(
+                  text: l.exploreHeadlineEnd,
+                  style:
+                      TextStyle(color: Theme.of(context).colorScheme.tertiary)),
+            ]),
+            style: Theme.of(context).textTheme.displayMedium,
+          ),
+          const SizedBox(height: 14),
           GbSearchField(
               onChanged: (value) => setState(() => query = value),
-              hintText: l.searchShopsHint),
-          const SizedBox(height: 12),
-          Wrap(spacing: 8, children: [
-            ChoiceChip(
-              avatar: const Icon(Icons.map_outlined, size: 18),
-              label: Text(l.shopMapTab),
-              selected: mapView,
-              onSelected: (_) => setState(() => mapView = true),
+              hintText: l.exploreSearchHint),
+          if (pastBooking != null && barber != null) ...[
+            const SizedBox(height: 20),
+            Text(l.quickRebook, style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 8),
+            GbCard(
+              onTap: barber == null
+                  ? null
+                  : () => openBarberProfile(context, barber),
+              padding: const EdgeInsets.all(12),
+              child: Row(children: [
+                GbAvatar(
+                    initials: pastBooking.barberName.isEmpty
+                        ? '?'
+                        : pastBooking.barberName[0],
+                    size: 48),
+                const SizedBox(width: 12),
+                Expanded(
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                      Text(pastBooking.barberName,
+                          style: Theme.of(context).textTheme.titleMedium),
+                      Text(
+                          '${pastBooking.displayServiceName} • ${l.minutesShort(pastBooking.minutes)}',
+                          style: GbCustomerText.muted(context)),
+                      Text(formatTnd(pastBooking.priceMillimes, l.localeName),
+                          style: GoBarberTypography.monoSm().copyWith(
+                              color: Theme.of(context).colorScheme.tertiary)),
+                    ])),
+                GbActionPill(
+                    label: l.rebook,
+                    primary: true,
+                    compact: true,
+                    onPressed: () => openBarberProfile(context, barber)),
+              ]),
             ),
-            ChoiceChip(
-              avatar: const Icon(Icons.list_alt, size: 18),
-              label: Text(l.shopListTab),
-              selected: !mapView,
-              onSelected: (_) => setState(() => mapView = false),
-            ),
-          ]),
-          const SizedBox(height: 20),
+          ],
+          const SizedBox(height: 24),
           Row(children: [
             Expanded(
-                child: Text(l.chooseShopTitle,
-                    style: GbCustomerText.section(context))),
-            Text.rich(
-                TextSpan(children: [
-                  TextSpan(
-                      text: '${shops.length}',
-                      style: GoBarberTypography.monoSm()
-                          .copyWith(color: scheme.onSurfaceVariant)),
-                  TextSpan(text: ' ${l.salonsLabel}'),
-                ]),
-                style: GbCustomerText.muted(context))
+                child: Text(l.salonsNearby,
+                    style: Theme.of(context).textTheme.titleMedium)),
+            Text('${shops.length}',
+                style: GoBarberTypography.monoSm().copyWith(
+                    color: Theme.of(context).colorScheme.onSurfaceVariant)),
+            const SizedBox(width: 8),
+            IconButton(
+              tooltip: mapView ? l.shopListTab : l.shopMapTab,
+              visualDensity: VisualDensity.compact,
+              onPressed: () => setState(() => mapView = !mapView),
+              icon: Icon(mapView ? Icons.view_list : Icons.map_outlined),
+            ),
           ]),
-          const SizedBox(height: 12),
+          const SizedBox(height: 8),
           if (marketplace.loading && !marketplace.loaded)
             const Padding(
                 padding: EdgeInsets.all(32),
@@ -97,15 +156,15 @@ class _ExploreState extends State<ExploreScreen> {
           else if (mapView)
             CustomerShopMap(shops: shops, onOpen: _openShop)
           else
-            for (var i = 0; i < shops.length; i++)
-              _shopCard(context, shops[i], i == 0),
+            for (var i = 0; i < shops.length; i++) ...[
+              _shopCard(context, shops[i]),
+              if (i < shops.length - 1) const SizedBox(height: 12),
+            ],
         ]);
   }
 
-  Widget _shopCard(BuildContext context, Shop shop, bool primary) =>
-      GbSalonCard(
+  Widget _shopCard(BuildContext context, Shop shop) => GbSalonCard(
         name: shop.name, subtitle: shop.city, action: context.l10n.view,
-        primary: primary,
         // TODO(redesign): the public shop model has no photo, rating or barber count.
         onTap: () => _openShop(shop),
       );

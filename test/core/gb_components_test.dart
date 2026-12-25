@@ -1,4 +1,4 @@
-import 'dart:ui' show SemanticsAction;
+import 'dart:ui' show SemanticsAction, Tristate;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -36,7 +36,7 @@ void main() {
         .getSemanticsData();
     expect(semantics.label, contains('Rendez-vous'));
     expect(semantics.flagsCollection.isButton, isTrue);
-    expect(semantics.flagsCollection.isSelected, isFalse);
+    expect(semantics.flagsCollection.isSelected, Tristate.isFalse);
     expect(semantics.hasAction(SemanticsAction.tap), isTrue);
     await tester.tap(find.byKey(const ValueKey('appointments')));
     await tester.pumpAndSettle();
@@ -49,7 +49,7 @@ void main() {
             .getSemanticsData()
             .flagsCollection
             .isSelected,
-        isTrue);
+        Tristate.isTrue);
   });
 
   testWidgets('status badge uses success and warning tokens', (tester) async {

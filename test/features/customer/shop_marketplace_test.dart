@@ -11,6 +11,7 @@ import 'package:gobarber/features/customer/explore_screen.dart';
 import 'package:gobarber/l10n/app_localizations.dart';
 import 'package:gobarber/models/shop.dart';
 import 'package:gobarber/providers/auth_provider.dart';
+import 'package:gobarber/providers/appointment_provider.dart';
 import 'package:gobarber/providers/catalog_provider.dart';
 import 'package:gobarber/providers/shop_provider.dart';
 
@@ -51,6 +52,7 @@ void main() {
 
   testWidgets('marketplace searches by city and opens active shop catalog',
       (tester) async {
+    final db = MemoryDb();
     final shops = ShopProvider(_ShopRepository(const [
       Shop(
           id: 'demo-downtown',
@@ -64,8 +66,9 @@ void main() {
       providers: [
         ChangeNotifierProvider.value(value: shops),
         ChangeNotifierProvider(
-            create: (_) =>
-                CatalogProvider(MemoryCatalogRepository(MemoryDb()))),
+            create: (_) => CatalogProvider(MemoryCatalogRepository(db))),
+        ChangeNotifierProvider(
+            create: (_) => AppointmentProvider(MemoryAppointmentRepository(db))),
         ChangeNotifierProvider(
             create: (_) => AuthProvider(const DisabledAuthRepository(),
                 demoEnabled: false)),
@@ -80,31 +83,42 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Downtown Barber Co.'), findsOneWidget);
+    await tester.scrollUntilVisible(find.text('Atelier Blades'), 200,
+        scrollable: find.byType(Scrollable).first);
     expect(find.text('Atelier Blades'), findsOneWidget);
+    await tester.ensureVisible(find.byType(TextField));
     await tester.enterText(find.byType(TextField), 'Sfax');
     await tester.pumpAndSettle();
     expect(find.text('Atelier Blades'), findsOneWidget);
     expect(find.text('Downtown Barber Co.'), findsNothing);
 
+    await tester.ensureVisible(find.byType(TextField));
     await tester.enterText(find.byType(TextField), 'Tunis');
     await tester.pumpAndSettle();
     await tester.tap(find.text('Downtown Barber Co.'));
     await tester.pumpAndSettle();
     expect(find.text('City center cuts'), findsOneWidget);
-    expect(find.text('Coupe & coiffage'), findsOneWidget);
     await tester.scrollUntilVisible(find.text('Marcus Vance'), 200,
         scrollable: find.byType(Scrollable).last);
     expect(find.text('Marcus Vance'), findsOneWidget);
     expect(find.text('Voir les créneaux'), findsNothing);
+    await tester.scrollUntilVisible(find.text('Coupe & coiffage'), 200,
+        scrollable: find.byType(Scrollable).last);
+    expect(find.text('Coupe & coiffage'), findsOneWidget);
   });
 
   testWidgets(
       'marketplace displays an empty state when there are no active shops',
       (tester) async {
+    final db = MemoryDb();
     final shops = ShopProvider(_ShopRepository(const []))..load();
     await tester.pumpWidget(MultiProvider(
       providers: [
         ChangeNotifierProvider.value(value: shops),
+        ChangeNotifierProvider(
+            create: (_) => CatalogProvider(MemoryCatalogRepository(db))),
+        ChangeNotifierProvider(
+            create: (_) => AppointmentProvider(MemoryAppointmentRepository(db))),
         ChangeNotifierProvider(
             create: (_) => AuthProvider(const DisabledAuthRepository(),
                 demoEnabled: false)),

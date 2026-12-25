@@ -61,7 +61,7 @@ void main() {
     await tester.pumpAndSettle();
 
     final bar = find.byKey(const ValueKey('booking-confirm-bar'));
-    final confirm = find.widgetWithText(ElevatedButton, 'Confirmer');
+    final confirm = find.widgetWithText(ElevatedButton, 'Réserver');
     expect(tester.getSize(bar).height, lessThan(140));
     expect(tester.getBottomRight(bar).dy, 844);
     expect(tester.getTopLeft(find.byType(ListView).first).dy,

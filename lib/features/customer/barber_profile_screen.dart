@@ -7,6 +7,7 @@ import 'package:gobarber/core/format/date_format.dart';
 import 'package:gobarber/core/format/money.dart';
 import 'package:gobarber/core/l10n_ext.dart';
 import 'package:gobarber/core/notifications/app_notifier.dart';
+import 'package:gobarber/core/theme/app_theme.dart';
 import 'package:gobarber/core/ui/ui.dart';
 import 'package:gobarber/features/customer/barber_booking_controller.dart';
 import 'package:gobarber/models/barber.dart';
@@ -96,22 +97,28 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
     final bookingEnabled = widget.canBook &&
         (AppConfig.useMockData || AppConfig.firestoreBookingEnabled);
     final dates = List.generate(
-        14 - booking.windowStart < 5 ? 14 - booking.windowStart : 5,
+        14 - booking.windowStart,
         (i) => DateTime(booking.firstDay.year, booking.firstDay.month,
             booking.firstDay.day + booking.windowStart + i));
     final month = fmtDate('MMMM y', dates.first, l.localeName);
+    final summaryDay = booking.slot == null
+        ? null
+        : fmtDate('EEE d', booking.day, l.localeName)
+            .replaceAll('.', '')
+            .replaceFirstMapped(
+                RegExp(r'^.'), (match) => match.group(0)!.toUpperCase());
     return GbScaffold(
-      extendBody: false,
+      extendBody: true,
       bottomNavigationBar: tab == 0 && successMessage == null
           ? GbBookingSummaryBar(
-              date: booking.slot == null
+              date: summaryDay == null
                   ? null
-                  : fmtDate('EEEE d MMMM', booking.day, l.localeName),
+                  : '$summaryDay • ${hm(booking.slot!)}',
               details: booking.slot == null
                   ? ''
-                  : '${hm(booking.slot!)} • ${l.minutesShort(booking.minutes)} • ${formatTnd(booking.price, l.localeName)}',
+                  : '${l.minutesShort(booking.minutes)} • ${formatTnd(booking.price, l.localeName)}',
               emptyLabel: l.chooseTimePrompt,
-              confirmLabel: l.confirmAction,
+              confirmLabel: l.reserve,
               saving: booking.saving,
               onConfirm: !bookingEnabled ||
                       booking.slot == null ||
@@ -125,14 +132,12 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
         GbBarberHero(
             name: b.name,
             role: b.specialty,
-            rating: b.reviews > 0
-                ? '${b.rating.toStringAsFixed(1)} (${b.reviews})'
-                : null,
+            shopName: b.shop,
             onBack: () => Navigator.maybePop(context)),
         Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-            child: GbSegmentedPills(
-                labels: [l.bookingTitle, l.portfolioTitle, l.reviewsTitle],
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+            child: _UnderlinedTabs(
+                labels: [l.barberReserveTab, l.barberCutsTab, l.reviewsTitle],
                 index: tab,
                 onChanged: (i) => setState(() => tab = i))),
         if (tab != 0)
@@ -153,115 +158,136 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
                           title: l.bookingDone, message: successMessage!),
                       const SizedBox(height: 20),
                     ],
-                    GbBookingSection(
-                        label: l.selectService,
-                        child: Column(children: [
-                          for (final service in booking.services)
-                            Padding(
-                                padding: const EdgeInsets.only(bottom: 10),
-                                child: GbServicePill(
-                                    name: service.name,
-                                    key: ValueKey('service-${service.id}'),
-                                    duration: l.minutesShort(service.minutes),
-                                    price: formatTnd(
-                                        service.priceMillimes, l.localeName),
-                                    selected: booking.selectedServiceIds
-                                        .contains(service.id),
-                                    onTap: () {
-                                      if (!booking.toggleService(service)) {
-                                        AppNotifier.warning(
-                                            l.serviceSelectionLimit);
-                                      } else {
-                                        setState(() => successMessage = null);
-                                      }
-                                    })),
-                        ])),
-                    const SizedBox(height: 16),
                     Row(children: [
                       Expanded(
-                          child: Text(
-                              month.isEmpty
-                                  ? month
-                                  : '${month[0].toUpperCase()}${month.substring(1)}',
-                              style: GbCustomerText.section(context))),
-                      SizedBox.square(
-                          dimension: 32,
-                          child: GbIconButton(
-                              size: 32,
-                              icon: Directionality.of(context) ==
-                                      TextDirection.rtl
-                                  ? Icons.chevron_right
-                                  : Icons.chevron_left,
-                              onPressed: booking.windowStart == 0
-                                  ? null
-                                  : () => booking.moveWindow(-5))),
-                      const SizedBox(width: 8),
-                      SizedBox.square(
-                          dimension: 32,
-                          child: GbIconButton(
-                              size: 32,
-                              icon: Directionality.of(context) ==
-                                      TextDirection.rtl
-                                  ? Icons.chevron_left
-                                  : Icons.chevron_right,
-                              onPressed: booking.windowStart >= 10
-                                  ? null
-                                  : () => booking.moveWindow(5))),
+                          child: Text(l.barberServicesTitle,
+                              style: GbCustomerText.label(context))),
+                      Text(l.serviceSelectionHint,
+                          style: GbCustomerText.muted(context)),
                     ]),
-                    const SizedBox(height: 16),
-                    GbBookingSection(
-                        label: l.dateTitle,
-                        child: GbDateStrip(
-                            dates: dates,
-                            selected: booking.day,
-                            weekday: (d) => fmtDate('EEE', d, l.localeName),
-                            onSelected: (d) {
-                              successMessage = null;
-                              booking.selectDay(d);
-                            })),
-                    const SizedBox(height: 20),
-                    GbBookingSection(
-                        label: l.availableTime,
-                        child: !bookingEnabled
-                            ? Text(l.bookingUnavailable,
-                                style: GbCustomerText.muted(context))
-                            : booking.error != null
-                                ? Text(errorText(l, booking.error!))
-                                : booking.loading
-                                    ? const Center(
-                                        child: CircularProgressIndicator())
-                                    : booking.selected.isEmpty
-                                        ? Text(l.noOpenings,
-                                            style:
-                                                GbCustomerText.muted(context))
-                                        : Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.stretch,
-                                            children: [
-                                                if (booking.free.isEmpty)
-                                                  Text(l.noOpenings,
-                                                      style:
-                                                          GbCustomerText.muted(
-                                                              context)),
-                                                GbTimeGrid(
-                                                    times: freeSlots(
-                                                        barber: b,
-                                                        day: booking.day,
-                                                        minutes:
-                                                            booking.minutes,
-                                                        existing: const [],
-                                                        now: DateTime.now()),
-                                                    isAvailable:
-                                                        booking.free.contains,
-                                                    selected: booking.slot,
-                                                    format: hm,
-                                                    onSelected: (t) {
-                                                      successMessage = null;
-                                                      booking.selectTime(t);
-                                                    }),
-                                              ])),
+                    const SizedBox(height: 8),
+                    GbServiceGrid(
+                      services: booking.services,
+                      selectedIds: booking.selectedServiceIds,
+                      onToggle: (service) {
+                        if (!booking.toggleService(service)) {
+                          AppNotifier.warning(l.serviceSelectionLimit);
+                        } else {
+                          setState(() => successMessage = null);
+                        }
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    Row(children: [
+                      Expanded(
+                          child: Text(l.barberDayTitle,
+                              style: GbCustomerText.label(context))),
+                      Text(
+                          month.isEmpty
+                              ? month
+                              : '${month[0].toUpperCase()}${month.substring(1)}',
+                          style: GoBarberTypography.monoSm().copyWith(
+                              color: Theme.of(context).colorScheme.tertiary)),
+                    ]),
+                    const SizedBox(height: 10),
+                    GbDateStrip(
+                        dates: dates,
+                        selected: booking.day,
+                        weekday: (d) => fmtDate('EEE', d, l.localeName),
+                        onSelected: (d) {
+                          successMessage = null;
+                          booking.selectDay(d);
+                        }),
+                    const SizedBox(height: 14),
+                    Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          Text(l.barberScheduleTitle,
+                              style: GbCustomerText.label(context)),
+                          const SizedBox(height: 8),
+                          !bookingEnabled
+                              ? Text(l.bookingUnavailable,
+                                  style: GbCustomerText.muted(context))
+                              : booking.error != null
+                                  ? Text(errorText(l, booking.error!))
+                                  : booking.loading
+                                      ? const Center(
+                                          child: CircularProgressIndicator())
+                                      : booking.selected.isEmpty
+                                          ? Text(l.noOpenings,
+                                              style:
+                                                  GbCustomerText.muted(context))
+                                          : Column(
+                                              crossAxisAlignment:
+                                                  CrossAxisAlignment.stretch,
+                                              children: [
+                                                  if (booking.free.isEmpty)
+                                                    Text(l.noOpenings,
+                                                        style: GbCustomerText
+                                                            .muted(context)),
+                                                  GbTimeGrid(
+                                                      times: freeSlots(
+                                                          barber: b,
+                                                          day: booking.day,
+                                                          minutes:
+                                                              booking.minutes,
+                                                          existing: const [],
+                                                          now: DateTime.now()),
+                                                      isAvailable:
+                                                          booking.free.contains,
+                                                      selected: booking.slot,
+                                                      format: hm,
+                                                      onSelected: (t) {
+                                                        successMessage = null;
+                                                        booking.selectTime(t);
+                                                      }),
+                                                ]),
+                        ]),
                   ])),
       ]),
     );
+  }
+}
+
+class _UnderlinedTabs extends StatelessWidget {
+  const _UnderlinedTabs({
+    required this.labels,
+    required this.index,
+    required this.onChanged,
+  });
+
+  final List<String> labels;
+  final int index;
+  final ValueChanged<int> onChanged;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = Theme.of(context).colorScheme;
+    return Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+      for (var i = 0; i < labels.length; i++)
+        Expanded(
+          child: InkWell(
+            onTap: () => onChanged(i),
+            child: Container(
+              padding: const EdgeInsets.symmetric(vertical: 10),
+              decoration: BoxDecoration(
+                border: Border(
+                  bottom: BorderSide(
+                    color: index == i ? s.primary : s.outlineVariant,
+                    width: index == i ? 2 : 1,
+                  ),
+                ),
+              ),
+              child: Text(
+                labels[i],
+                textAlign: TextAlign.center,
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: index == i ? s.primary : s.onSurfaceVariant,
+                    ),
+              ),
+            ),
+          ),
+        ),
+    ]);
   }
 }

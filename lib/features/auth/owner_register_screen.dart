@@ -2,9 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import 'package:gobarber/core/errors/app_exception.dart';
 import 'package:gobarber/core/l10n_ext.dart';
-import 'package:gobarber/core/theme/app_theme.dart';
 import 'package:gobarber/core/validation/field_error_text.dart';
 import 'package:gobarber/core/validation/validators.dart';
+import 'package:gobarber/core/ui/ui.dart';
 import 'package:gobarber/providers/auth_provider.dart';
 
 /// Shop-owner registration: creates an account + a PENDING application. It never grants rights
@@ -24,6 +24,7 @@ class _OwnerRegisterState extends State<OwnerRegisterScreen> {
       phone = TextEditingController();
   FieldError? nameErr, emailErr, pwErr, shopErr, cityErr, phoneErr;
   ErrorCode? err;
+  bool passwordVisible = false;
 
   @override
   void dispose() {
@@ -68,58 +69,196 @@ class _OwnerRegisterState extends State<OwnerRegisterScreen> {
   Widget build(BuildContext context) {
     final l = context.l10n;
     final busy = context.watch<AuthProvider>().busy;
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
     String? msg(FieldError? e) => e == null ? null : fieldErrorText(l, e);
-    Widget field(TextEditingController c, String hint, FieldError? e,
-            {TextInputType? type,
-            bool obscure = false,
-            bool ltr = false,
-            String? helper}) =>
-        Padding(
-          padding: const EdgeInsets.only(bottom: 12),
-          child: TextField(
-              controller: c,
-              keyboardType: type,
-              obscureText: obscure,
-              autocorrect: !(ltr || obscure),
-              textDirection: ltr ? TextDirection.ltr : null,
-              decoration: InputDecoration(
-                  hintText: hint, helperText: helper, errorText: msg(e))),
-        );
-    return Scaffold(
-      appBar: AppBar(title: Text(l.ownerRegisterTitle)),
-      body: SafeArea(
+    return GbScaffold(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
         child: Center(
-          child: SingleChildScrollView(
-            padding: const EdgeInsets.all(24),
-            child: ConstrainedBox(
-              constraints: const BoxConstraints(maxWidth: 420),
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Text(l.ownerRegisterIntro, style: muted),
-                    const SizedBox(height: 16),
-                    field(name, l.fullName, nameErr),
-                    field(email, l.email, emailErr,
-                        type: TextInputType.emailAddress, ltr: true),
-                    field(pw, l.password, pwErr,
-                        obscure: true, ltr: true, helper: l.passwordRules),
-                    field(shop, l.shopName, shopErr),
-                    field(city, l.shopCity, cityErr),
-                    field(phone, l.shopPhone, phoneErr,
-                        type: TextInputType.phone, ltr: true),
-                    if (err != null)
-                      Padding(
-                          padding: const EdgeInsets.only(bottom: 12),
-                          child: Text(errorText(l, err!),
-                              style: const TextStyle(color: C.err))),
-                    ElevatedButton(
-                        onPressed: busy ? null : submit,
-                        child: Text(l.ownerSubmit)),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 448),
+            child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Row(children: [
+                    GbIconButton(
+                        icon: Icons.arrow_back,
+                        tooltip:
+                            MaterialLocalizations.of(context).backButtonTooltip,
+                        onPressed: () => Navigator.of(context).maybePop()),
+                    const SizedBox(width: 12),
+                    Expanded(
+                        child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                          Text(l.registrationOwnerEyebrow,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                  color: scheme.tertiary, letterSpacing: 1)),
+                          Text(l.ownerRegisterTitle,
+                              style: theme.textTheme.headlineSmall?.copyWith(
+                                  color: scheme.onSurface,
+                                  fontWeight: FontWeight.w700)),
+                        ])),
+                    const SizedBox(width: 12),
+                    const GbBrandTile(size: 36),
                   ]),
-            ),
+                  const SizedBox(height: 20),
+                  GbCard(
+                    padding: const EdgeInsets.all(12),
+                    surfaceColor: scheme.secondaryContainer,
+                    child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Icon(Icons.verified_user_outlined,
+                              color: scheme.tertiary, size: 18),
+                          const SizedBox(width: 8),
+                          Expanded(
+                              child: Text(l.ownerRegisterIntro,
+                                  style: theme.textTheme.bodySmall
+                                      ?.copyWith(color: scheme.onSurface))),
+                        ]),
+                  ),
+                  const SizedBox(height: 16),
+                  GbCard(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _OwnerSectionHeading(
+                              title: l.registrationOwnerAccountStep,
+                              step: '1 / 2'),
+                          const SizedBox(height: 12),
+                          GbLabeledField(
+                              label: l.fullName,
+                              controller: name,
+                              textCapitalization: TextCapitalization.words,
+                              hintText: l.registrationOwnerNameHint,
+                              prefixIcon: Icons.person_outline,
+                              error: msg(nameErr)),
+                          const SizedBox(height: 12),
+                          GbLabeledField(
+                              label: l.email,
+                              controller: email,
+                              keyboardType: TextInputType.emailAddress,
+                              textDirection: TextDirection.ltr,
+                              hintText: l.registrationOwnerEmailHint,
+                              prefixIcon: Icons.mail_outline,
+                              error: msg(emailErr)),
+                          const SizedBox(height: 12),
+                          GbLabeledField(
+                              label: l.password,
+                              controller: pw,
+                              obscure: !passwordVisible,
+                              textDirection: TextDirection.ltr,
+                              hintText: '••••••••',
+                              prefixIcon: Icons.lock_outline,
+                              suffix: IconButton(
+                                  onPressed: () => setState(
+                                      () => passwordVisible = !passwordVisible),
+                                  icon: Icon(passwordVisible
+                                      ? Icons.visibility_off_outlined
+                                      : Icons.visibility_outlined)),
+                              error: null),
+                          Padding(
+                            padding: const EdgeInsets.only(top: 6),
+                            child: Row(children: [
+                              Icon(
+                                  pwErr == null
+                                      ? Icons.info_outline
+                                      : Icons.error_outline,
+                                  size: 14,
+                                  color: pwErr == null
+                                      ? scheme.tertiary
+                                      : scheme.error),
+                              const SizedBox(width: 6),
+                              Expanded(
+                                  child: Text(
+                                      pwErr == null
+                                          ? l.passwordRules
+                                          : msg(pwErr)!,
+                                      style: theme.textTheme.bodySmall
+                                          ?.copyWith(
+                                              color: pwErr == null
+                                                  ? scheme.onSurfaceVariant
+                                                  : scheme.error))),
+                            ]),
+                          ),
+                        ]),
+                  ),
+                  const SizedBox(height: 12),
+                  GbCard(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
+                          _OwnerSectionHeading(
+                              title: l.registrationOwnerShopStep,
+                              step: '2 / 2'),
+                          const SizedBox(height: 12),
+                          GbLabeledField(
+                              label: l.shopName,
+                              controller: shop,
+                              hintText: l.registrationShopNameHint,
+                              prefixIcon: Icons.storefront_outlined,
+                              error: msg(shopErr)),
+                          const SizedBox(height: 12),
+                          GbLabeledField(
+                              label: l.shopCity,
+                              controller: city,
+                              hintText: l.registrationCityHint,
+                              prefixIcon: Icons.location_on_outlined,
+                              error: msg(cityErr)),
+                          const SizedBox(height: 12),
+                          GbLabeledField(
+                              label: l.shopPhone,
+                              controller: phone,
+                              keyboardType: TextInputType.phone,
+                              textDirection: TextDirection.ltr,
+                              hintText: l.registrationPhoneHint,
+                              prefixIcon: Icons.phone_outlined,
+                              error: msg(phoneErr)),
+                        ]),
+                  ),
+                  if (err != null)
+                    Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: Text(errorText(l, err!),
+                            style: theme.textTheme.bodySmall
+                                ?.copyWith(color: scheme.error))),
+                  const SizedBox(height: 16),
+                  GbPillButton(
+                      onPressed: busy ? null : submit, label: l.ownerSubmit),
+                  const SizedBox(height: 8),
+                  Text(l.registrationOwnerApprovalNote,
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodySmall
+                          ?.copyWith(color: scheme.onSurfaceVariant)),
+                ]),
           ),
         ),
       ),
     );
+  }
+}
+
+class _OwnerSectionHeading extends StatelessWidget {
+  const _OwnerSectionHeading({required this.title, required this.step});
+  final String title;
+  final String step;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final scheme = theme.colorScheme;
+    return Row(children: [
+      Expanded(
+          child: Text(title,
+              style: theme.textTheme.titleMedium?.copyWith(
+                  color: scheme.onSurface, fontWeight: FontWeight.w600))),
+      Text(step,
+          style: theme.textTheme.labelSmall
+              ?.copyWith(color: scheme.onSurfaceVariant)),
+    ]);
   }
 }

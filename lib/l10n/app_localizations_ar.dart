@@ -64,7 +64,25 @@ class AppLocalizationsAr extends AppLocalizations {
   String get loginPromise => 'موعدك في الوقت المحدد.';
 
   @override
+  String get loginTitleStart => 'موعدك ';
+
+  @override
+  String get loginTitleGreen => 'في ';
+
+  @override
+  String get loginTitleWarm => 'الوقت المحدد.';
+
+  @override
   String get loginSubtitle => 'سجّل الدخول لحجز موعد أو إدارة صالونك.';
+
+  @override
+  String get loginForgotShort => 'نسيت؟';
+
+  @override
+  String get loginFooterPrompt => 'جديد على GoBarber؟';
+
+  @override
+  String get loginCreateAccount => 'أنشئ حساب';
 
   @override
   String get signIn => 'دخول';
@@ -224,6 +242,21 @@ class AppLocalizationsAr extends AppLocalizations {
   String get findShops => 'اكتشف الصالونات';
 
   @override
+  String get exploreHeadlineStart => 'اختار قصّتك، ';
+
+  @override
+  String get exploreHeadlineEnd => 'من غير استنّى.';
+
+  @override
+  String get exploreSearchHint => 'صالون، حلاق ولا حيّ...';
+
+  @override
+  String get quickRebook => 'عاود احجز بكبسة';
+
+  @override
+  String get salonsNearby => 'صالونات قريبة ليك';
+
+  @override
   String get searchShopsHint => 'فتّش على صالون بالاسم ولا بالمدينة...';
 
   @override
@@ -263,6 +296,9 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get services => 'الخدمات';
+
+  @override
+  String get tariffs => 'الأسعار';
 
   @override
   String get barbers => 'الحلاقين';
@@ -649,6 +685,53 @@ class AppLocalizationsAr extends AppLocalizations {
       'اعمل حساب صاحب صالون. الصالون يتفعّل بعد ما فريق GoBarber يراجعو.';
 
   @override
+  String get registrationCustomerEyebrow => 'حساب حريف';
+
+  @override
+  String get registrationCustomerHeadlineStart => 'اعمل حسابك';
+
+  @override
+  String get registrationCustomerHeadlineEnd => 'في 30 ثانية.';
+
+  @override
+  String get registrationCustomerDescription =>
+      'احجز عند الحلاق متاعك وتابع مواعيدك من غير ما تستنى.';
+
+  @override
+  String get registrationOwnerEyebrow => 'فضاء صاحب الصالون';
+
+  @override
+  String get registrationOwnerAccountStep => 'حساب صاحب الصالون';
+
+  @override
+  String get registrationOwnerShopStep => 'صالونك';
+
+  @override
+  String get registrationOwnerApprovalNote =>
+      'المراجعة تصير في ظرف 24 ساعة من فريق GoBarber.';
+
+  @override
+  String get registrationNameHint => 'مثال: أمين الخليفي';
+
+  @override
+  String get registrationEmailHint => 'amine.khelifi@gmail.com';
+
+  @override
+  String get registrationOwnerNameHint => 'مثال: ياسين بن عمر';
+
+  @override
+  String get registrationOwnerEmailHint => 'contact@salon-menzah.tn';
+
+  @override
+  String get registrationShopNameHint => 'مثال: Barber House El Menzah';
+
+  @override
+  String get registrationCityHint => 'مثال: تونس، المنزه 6';
+
+  @override
+  String get registrationPhoneHint => '+216 54 321 098';
+
+  @override
   String get shopName => 'اسم الصالون';
 
   @override
@@ -882,4 +965,22 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get chooseTimePrompt => 'اختار ساعة';
+
+  @override
+  String get barberReserveTab => 'احجز';
+
+  @override
+  String get barberCutsTab => 'قصّات';
+
+  @override
+  String get barberServicesTitle => 'الخدمات';
+
+  @override
+  String get barberDayTitle => 'النهار';
+
+  @override
+  String get barberScheduleTitle => 'التوقيت';
+
+  @override
+  String get serviceSelectionHint => 'بحد أقصى زوز';
 }

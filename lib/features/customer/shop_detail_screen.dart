@@ -92,7 +92,7 @@ class _ShopDetailScreenState extends State<ShopDetailScreen> {
     final barbers =
         catalog.barbers.where((b) => b.shopId == shop?.id && b.active).toList();
     return GbScaffold(
-      appBar: GbSubAppBar(title: shop?.name ?? l.shopDetails),
+      appBar: null,
       bottomNavigationBar: !_loading && _error == null && shop != null
           ? GbBottomActionBar(
               label: l.bookAppointment,
@@ -112,107 +112,171 @@ class _ShopDetailScreenState extends State<ShopDetailScreen> {
   Widget _content(Shop shop, List<Service> services, List<Barber> barbers) {
     final l = context.l10n;
     final s = Theme.of(context).colorScheme;
-    return SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 16, 20, 112),
-        child:
-            Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-          // TODO(redesign): public shop data has no photo, opening hours or review count.
-          const GbSalonCover(detail: true),
-          const SizedBox(height: 16),
-          Text(shop.name, style: GbCustomerText.name(context)),
-          Text(shop.city, style: GbCustomerText.muted(context)),
-          if (shop.address?.isNotEmpty == true) ...[
-            const SizedBox(height: 4),
-            Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              Icon(Icons.location_on_outlined,
-                  size: 18, color: s.onSurfaceVariant),
-              const SizedBox(width: 4),
-              Expanded(
-                  child: Text(shop.address!,
-                      style: GbCustomerText.muted(context))),
+    final theme = Theme.of(context);
+    return CustomScrollView(slivers: [
+      SliverToBoxAdapter(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
+          child: Row(children: [
+            GbIconButton(
+                size: 40,
+                icon: Directionality.of(context) == TextDirection.rtl
+                    ? Icons.arrow_forward
+                    : Icons.arrow_back,
+                onPressed: () => Navigator.maybePop(context)),
+            const SizedBox(width: 12),
+            Expanded(
+                child: Text(shop.name.toUpperCase(),
+                    textAlign: TextAlign.center,
+                    style: theme.textTheme.titleMedium?.copyWith(
+                        fontWeight: FontWeight.w700, letterSpacing: 1))),
+            const SizedBox(width: 52),
+          ]),
+        ),
+      ),
+      // TODO(redesign): the public shop model has no photo, opening hours or rating.
+      SliverToBoxAdapter(
+        child: AspectRatio(
+          aspectRatio: 1.34,
+          child: ClipRRect(
+            child: Stack(fit: StackFit.expand, children: [
+              ColoredBox(
+                  color: theme.colorScheme.surfaceContainerLow,
+                  child: Icon(Icons.storefront_outlined,
+                      size: 52, color: theme.colorScheme.onSurfaceVariant)),
+              Align(
+                  alignment: Alignment.bottomCenter,
+                  child: DecoratedBox(
+                    decoration: BoxDecoration(
+                        gradient: LinearGradient(
+                            begin: Alignment.topCenter,
+                            end: Alignment.bottomCenter,
+                            colors: [
+                          theme.colorScheme.onSurface.withValues(alpha: 0),
+                          theme.colorScheme.onSurface.withValues(alpha: .72),
+                        ])),
+                    child: SizedBox(
+                      width: double.infinity,
+                      child: Padding(
+                        padding: const EdgeInsets.fromLTRB(16, 48, 16, 14),
+                        child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(shop.name,
+                                  style: theme.textTheme.headlineMedium
+                                      ?.copyWith(
+                                          color: theme.colorScheme.surface)),
+                              Text(
+                                  shop.address?.isNotEmpty == true
+                                      ? '${shop.address}, ${shop.city}'
+                                      : shop.city,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                      color: theme.colorScheme.surface
+                                          .withValues(alpha: .9))),
+                            ]),
+                      ),
+                    ),
+                  )),
             ]),
-          ],
+          ),
+        ),
+      ),
+      SliverPadding(
+        padding: const EdgeInsets.fromLTRB(20, 16, 20, 112),
+        sliver: SliverList.list(children: [
           if (shop.description?.isNotEmpty == true) ...[
-            const SizedBox(height: 8),
+            const SizedBox(height: 16),
             Text(shop.description!,
                 style: GbCustomerText.muted(context, body: true)),
           ],
-          const SizedBox(height: 24),
-          Text(l.services, style: GbCustomerText.section(context)),
+          const SizedBox(height: 20),
+          const SizedBox(height: 20),
+          Text(l.barbers, key: _barbersKey, style: theme.textTheme.titleMedium),
+          const SizedBox(height: 10),
+          if (barbers.isEmpty)
+            Text(l.noActiveBarbers, style: GbCustomerText.muted(context)),
+          if (barbers.isNotEmpty)
+            GridView.builder(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              itemCount: barbers.length,
+              gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
+                maxCrossAxisExtent: 210,
+                mainAxisExtent: 172,
+                crossAxisSpacing: 8,
+                mainAxisSpacing: 8,
+              ),
+              itemBuilder: (context, index) {
+                final barber = barbers[index];
+                return GbCard(
+                  surfaceColor: s.surfaceContainerLow,
+                  padding: const EdgeInsets.all(12),
+                  onTap: () => openBarberProfile(context, barber),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      GbAvatar(
+                          soft: true,
+                          initials: barber.name.isEmpty ? '?' : barber.name[0],
+                          size: 48),
+                      const SizedBox(height: 8),
+                      Text(barber.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: theme.textTheme.titleSmall),
+                      Text(barber.specialty,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: GbCustomerText.muted(context)),
+                      const SizedBox(height: 8),
+                      GbActionPill(
+                          label: l.reserve,
+                          compact: true,
+                          primary: true,
+                          onPressed: () => openBarberProfile(context, barber)),
+                    ],
+                  ),
+                );
+              },
+            ),
+          const SizedBox(height: 20),
+          Text(l.tariffs, style: theme.textTheme.titleMedium),
           const SizedBox(height: 12),
           if (services.isEmpty)
             Text(l.noActiveServices, style: GbCustomerText.muted(context)),
-          // TODO(redesign): service popularity is not available in the catalog.
-          for (final service in services)
+          if (services.isNotEmpty)
             GbCard(
-                compact: true,
-                padding: const EdgeInsets.all(16),
-                child: Row(children: [
-                  Expanded(
-                      child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                        Text(service.name,
-                            style: GbCustomerText.section(context)),
-                        Text(l.minutesShort(service.minutes),
-                            style: GbCustomerText.muted(context)),
-                      ])),
-                  Text(formatTnd(service.priceMillimes, l.localeName),
-                      style: GoBarberTypography.monoMd().copyWith(
-                          color: s.onSurface, fontWeight: FontWeight.w700)),
-                ])),
-          const SizedBox(height: 12),
-          Text(l.barbers,
-              key: _barbersKey, style: GbCustomerText.section(context)),
-          const SizedBox(height: 12),
-          if (barbers.isEmpty)
-            Text(l.noActiveBarbers, style: GbCustomerText.muted(context)),
-          for (var i = 0; i < barbers.length; i++)
-            GbCard(
-                compact: true,
-                onTap: () => openBarberProfile(context, barbers[i]),
-                padding: const EdgeInsets.all(16),
-                child: Row(children: [
-                  Expanded(
+              surfaceColor: s.surfaceContainerLow,
+              padding: EdgeInsets.zero,
+              child: Column(children: [
+                for (var i = 0; i < services.length; i++) ...[
+                  if (i > 0) Divider(height: 1, color: s.outlineVariant),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 14, vertical: 12),
                     child: Row(children: [
-                      GbAvatar(
-                          soft: true,
-                          initials: barbers[i].name.isEmpty
-                              ? '?'
-                              : barbers[i].name[0],
-                          size: 44),
-                      const SizedBox(width: 12),
                       Expanded(
                           child: Column(
                               crossAxisAlignment: CrossAxisAlignment.start,
                               children: [
-                            Text(barbers[i].name,
-                                style: GbCustomerText.section(context)),
-                            Wrap(
-                                crossAxisAlignment: WrapCrossAlignment.center,
-                                children: [
-                                  Text(barbers[i].specialty,
-                                      style: GbCustomerText.muted(context)),
-                                  if (barbers[i].reviews > 0) ...[
-                                    Text(' • ',
-                                        style: GbCustomerText.muted(context)),
-                                    Text(
-                                        '${barbers[i].rating.toStringAsFixed(1)} ★',
-                                        style: GoBarberTypography.monoSm()
-                                            .copyWith(
-                                                color: s.onSurfaceVariant)),
-                                  ],
-                                ]),
+                            Text(services[i].name,
+                                style: theme.textTheme.titleSmall),
+                            Text(l.minutesShort(services[i].minutes),
+                                style: GoBarberTypography.monoSm()
+                                    .copyWith(color: s.onSurfaceVariant)),
                           ])),
+                      Text(formatTnd(services[i].priceMillimes, l.localeName),
+                          style: GoBarberTypography.monoMd()
+                              .copyWith(color: s.tertiary)),
                     ]),
                   ),
-                  GbActionPill(
-                      label: l.reserve,
-                      compact: true,
-                      primary: i == 0,
-                      onPressed: () => openBarberProfile(context, barbers[i])),
-                ])),
-        ]));
+                ],
+              ]),
+            ),
+        ]),
+      ),
+    ]);
   }
 
   Widget _message(String message) => Center(

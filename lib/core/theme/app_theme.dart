@@ -23,6 +23,8 @@ class GoBarberColors extends ThemeExtension<GoBarberColors> {
     required this.warningContainer,
     required this.onWarning,
     required this.info,
+    required this.warmOatCream,
+    required this.loginWarmOatCream,
     required this.infoContainer,
     required this.onInfo,
     required this.errorContainer,
@@ -46,6 +48,8 @@ class GoBarberColors extends ThemeExtension<GoBarberColors> {
   final Color warningContainer;
   final Color onWarning;
   final Color info;
+  final Color warmOatCream;
+  final Color loginWarmOatCream;
   final Color infoContainer;
   final Color onInfo;
   final Color errorContainer;
@@ -70,6 +74,8 @@ class GoBarberColors extends ThemeExtension<GoBarberColors> {
     warningContainer: Color(0xFFFFF4E6),
     onWarning: Color(0xFF4A2810),
     info: Color(0xFF1E4D3B),
+    warmOatCream: Color(0xFFE8CD80),
+    loginWarmOatCream: Color(0xFFE8CDB0),
     infoContainer: Color(0xFFD1E7CD),
     onInfo: Color(0xFF1E4D3B),
     errorContainer: Color(0xFFFFDAD6),
@@ -98,6 +104,8 @@ class GoBarberColors extends ThemeExtension<GoBarberColors> {
         warningContainer: warningContainer,
         onWarning: onWarning,
         info: info,
+        warmOatCream: warmOatCream,
+        loginWarmOatCream: loginWarmOatCream,
         infoContainer: infoContainer,
         onInfo: onInfo,
         errorContainer: errorContainer,
@@ -126,6 +134,8 @@ class GoBarberColors extends ThemeExtension<GoBarberColors> {
       warningContainer: mix(warningContainer, other.warningContainer),
       onWarning: mix(onWarning, other.onWarning),
       info: mix(info, other.info),
+      warmOatCream: mix(warmOatCream, other.warmOatCream),
+      loginWarmOatCream: mix(loginWarmOatCream, other.loginWarmOatCream),
       infoContainer: mix(infoContainer, other.infoContainer),
       onInfo: mix(onInfo, other.onInfo),
       errorContainer: mix(errorContainer, other.errorContainer),

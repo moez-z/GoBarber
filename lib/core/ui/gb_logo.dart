@@ -8,12 +8,15 @@ class GbLogo extends StatelessWidget {
   final String? semanticLabel;
 
   @override
-  Widget build(BuildContext context) => Image.asset(
-        'assets/images/gobarber_logo.png',
-        width: size,
-        height: size,
-        fit: BoxFit.contain,
-        excludeFromSemantics: semanticLabel == null,
-        semanticLabel: semanticLabel,
+  Widget build(BuildContext context) => ClipRRect(
+        borderRadius: BorderRadius.circular(size * 0.2),
+        child: Image.asset(
+          'assets/images/gobarber_logo.png',
+          width: size,
+          height: size,
+          fit: BoxFit.cover,
+          excludeFromSemantics: semanticLabel == null,
+          semanticLabel: semanticLabel,
+        ),
       );
 }

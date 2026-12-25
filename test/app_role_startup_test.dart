@@ -7,6 +7,7 @@ import 'package:gobarber/app.dart';
 import 'package:gobarber/core/errors/app_exception.dart';
 import 'package:gobarber/data/appointment_query.dart';
 import 'package:gobarber/data/repositories.dart';
+import 'package:gobarber/features/customer/explore_screen.dart';
 import 'package:gobarber/models/appointment.dart';
 import 'package:gobarber/models/barber.dart';
 import 'package:gobarber/models/service.dart';
@@ -72,7 +73,7 @@ void main() {
         deps: dependencies, useGoogleFonts: false, demoEnabled: false));
     await tester.pumpAndSettle();
 
-    expect(find.text('Découvrez les salons'), findsOneWidget);
+    expect(find.byType(ExploreScreen), findsOneWidget);
     await tester.tap(find.byKey(const ValueKey<String>('appointments')));
     await tester.pumpAndSettle();
     expect(find.text('Action non autorisée pour ce compte.'), findsOneWidget);
@@ -101,7 +102,7 @@ void main() {
         deps: dependencies, useGoogleFonts: false, demoEnabled: false));
     await tester.pumpAndSettle();
 
-    expect(find.text('Découvrez les salons'), findsOneWidget);
+    expect(find.byType(ExploreScreen), findsOneWidget);
     expect(find.text('Problème de connexion. Vérifiez votre réseau.'),
         findsOneWidget);
   });

@@ -51,7 +51,7 @@ void main() {
     tallScreen(tester);
     await tester.pumpWidget(app(demoEnabled: true));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Client'));
+    await tester.tap(find.byKey(const ValueKey<String>('demo-role-customer')));
     await tester.pumpAndSettle();
     expect(find.byType(CustomerShell), findsOneWidget);
     expect(find.byKey(const ValueKey<String>('explore')), findsOneWidget);
@@ -63,11 +63,13 @@ void main() {
     expect(find.textContaining('Vérifiez votre e-mail'),
         findsNothing); // demo users get no banner
 
+    await tester.tap(find.byKey(const ValueKey<String>('profile')));
+    await tester.pumpAndSettle();
     await tester.tap(find.byIcon(Icons.logout));
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(TextButton, 'Déconnexion'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Propriétaire'));
+    await tester.tap(find.byKey(const ValueKey<String>('demo-role-owner')));
     await tester.pumpAndSettle();
     expect(find.byType(OwnerShell), findsOneWidget);
 
@@ -75,7 +77,8 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.widgetWithText(TextButton, 'Déconnexion'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Admin plateforme'));
+    await tester
+        .tap(find.byKey(const ValueKey<String>('demo-role-platformAdmin')));
     await tester.pumpAndSettle();
     expect(find.byType(PlatformAdminShell), findsOneWidget);
   });
@@ -86,8 +89,7 @@ void main() {
     tallScreen(tester);
     await tester.pumpWidget(app(demoEnabled: false));
     await tester.pumpAndSettle();
-    expect(find.text('Client'), findsNothing);
-    expect(find.text('Propriétaire'), findsNothing);
+    expect(find.byType(ActionChip), findsNothing);
   });
 
   testWidgets(
@@ -133,24 +135,33 @@ void main() {
     await tester.pumpWidget(app(backend: backend, demoEnabled: false));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.textContaining('Créez un compte'));
+    await tester
+        .tap(find.byKey(const ValueKey<String>('login-create-account')));
     await tester.pumpAndSettle();
-    expect(find.text('Rejoindre un salon'), findsOneWidget);
-    expect(find.text('Barbier avec mon salon'), findsOneWidget);
-    await tester.tap(find.text('Client'));
-    await tester.pumpAndSettle();
+    expect(find.byType(LoginScreen), findsNothing);
+    expect(find.text('Client'), findsOneWidget);
     await tester.enterText(find.byType(TextField).at(0), 'Sami Trabelsi');
     await tester.enterText(find.byType(TextField).at(1), 'sami@example.com');
     await tester.enterText(
         find.byType(TextField).at(2), 'abcdefgh'); // no digit
-    await tester.tap(find.widgetWithText(ElevatedButton, 'Créer un compte'));
+    final createAccountButton =
+        find.widgetWithText(ElevatedButton, 'Créer un compte');
+    tester.testTextInput.hide();
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.ensureVisible(createAccountButton);
+    await tester.pumpAndSettle();
+    await tester.tap(createAccountButton);
     await tester.pumpAndSettle();
     expect(find.text('Ajoutez au moins une lettre et un chiffre.'),
         findsOneWidget);
     expect(backend.accountCount, 0);
 
     await tester.enterText(find.byType(TextField).at(2), 'Passw0rd1');
-    await tester.tap(find.widgetWithText(ElevatedButton, 'Créer un compte'));
+    tester.testTextInput.hide();
+    FocusManager.instance.primaryFocus?.unfocus();
+    await tester.ensureVisible(createAccountButton);
+    await tester.pumpAndSettle();
+    await tester.tap(createAccountButton);
     await tester.pumpAndSettle();
     expect(find.byType(CustomerShell), findsOneWidget);
     expect(backend.verificationsSent, ['sami@example.com']);
@@ -163,7 +174,8 @@ void main() {
     await tester.pumpWidget(app(backend: backend, demoEnabled: false));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Mot de passe oublié ?'));
+    await tester
+        .tap(find.byKey(const ValueKey<String>('login-forgot-password')));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField), 'ali@example.com');
     await tester.tap(find.widgetWithText(ElevatedButton, 'Envoyer le lien'));

@@ -5,6 +5,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:provider/provider.dart';
 import 'package:gobarber/core/errors/app_exception.dart';
 import 'package:gobarber/core/l10n_ext.dart';
+import 'package:gobarber/features/customer/invitations_screen.dart';
 import 'package:gobarber/core/ui/ui.dart' as gb;
 import 'package:gobarber/core/widgets/ui.dart' show roleLabel, confirmSignOut;
 import 'package:gobarber/data/repositories.dart';
@@ -214,6 +215,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
             (widget.showBottomClearance ? 112 : 24) +
                 MediaQuery.paddingOf(context).bottom),
         children: [
+          if (!owner && !user.isDemo) ...[
+            Align(
+                alignment: AlignmentDirectional.centerEnd,
+                child: gb.GbIconButton(
+                    tooltip: l.myInvitationsTitle,
+                    icon: Icons.mail_outline,
+                    onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) => const MyInvitationsScreen())))),
+            const SizedBox(height: 8),
+          ],
           FutureBuilder<Shop?>(
               future: _ownerShop,
               builder: (context, shopSnapshot) => gb.GbProfileIdentityCard(

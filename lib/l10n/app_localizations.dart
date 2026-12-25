@@ -203,11 +203,47 @@ abstract class AppLocalizations {
   /// **'Votre fauteuil, à l’heure.'**
   String get loginPromise;
 
+  /// No description provided for @loginTitleStart.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre fauteuil, '**
+  String get loginTitleStart;
+
+  /// No description provided for @loginTitleGreen.
+  ///
+  /// In fr, this message translates to:
+  /// **'à l’'**
+  String get loginTitleGreen;
+
+  /// No description provided for @loginTitleWarm.
+  ///
+  /// In fr, this message translates to:
+  /// **'heure.'**
+  String get loginTitleWarm;
+
   /// No description provided for @loginSubtitle.
   ///
   /// In fr, this message translates to:
   /// **'Connectez-vous pour réserver ou gérer votre salon.'**
   String get loginSubtitle;
+
+  /// No description provided for @loginForgotShort.
+  ///
+  /// In fr, this message translates to:
+  /// **'Oublié ?'**
+  String get loginForgotShort;
+
+  /// No description provided for @loginFooterPrompt.
+  ///
+  /// In fr, this message translates to:
+  /// **'Nouveau sur GoBarber ?'**
+  String get loginFooterPrompt;
+
+  /// No description provided for @loginCreateAccount.
+  ///
+  /// In fr, this message translates to:
+  /// **'Créer un compte'**
+  String get loginCreateAccount;
 
   /// No description provided for @signIn.
   ///
@@ -515,6 +551,36 @@ abstract class AppLocalizations {
   /// **'Découvrez les salons'**
   String get findShops;
 
+  /// No description provided for @exploreHeadlineStart.
+  ///
+  /// In fr, this message translates to:
+  /// **'Trouvez votre coupe, '**
+  String get exploreHeadlineStart;
+
+  /// No description provided for @exploreHeadlineEnd.
+  ///
+  /// In fr, this message translates to:
+  /// **'sans attente.'**
+  String get exploreHeadlineEnd;
+
+  /// No description provided for @exploreSearchHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Salon, barbier ou quartier...'**
+  String get exploreSearchHint;
+
+  /// No description provided for @quickRebook.
+  ///
+  /// In fr, this message translates to:
+  /// **'Reprendre en 1 clic'**
+  String get quickRebook;
+
+  /// No description provided for @salonsNearby.
+  ///
+  /// In fr, this message translates to:
+  /// **'Salons autour de vous'**
+  String get salonsNearby;
+
   /// No description provided for @searchShopsHint.
   ///
   /// In fr, this message translates to:
@@ -592,6 +658,12 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Services'**
   String get services;
+
+  /// No description provided for @tariffs.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tarifs'**
+  String get tariffs;
 
   /// No description provided for @barbers.
   ///
@@ -1241,6 +1313,96 @@ abstract class AppLocalizations {
   /// **'Créez votre compte propriétaire. Votre salon sera activé après validation par l’équipe GoBarber.'**
   String get ownerRegisterIntro;
 
+  /// No description provided for @registrationCustomerEyebrow.
+  ///
+  /// In fr, this message translates to:
+  /// **'COMPTE CLIENT'**
+  String get registrationCustomerEyebrow;
+
+  /// No description provided for @registrationCustomerHeadlineStart.
+  ///
+  /// In fr, this message translates to:
+  /// **'Créez votre accès'**
+  String get registrationCustomerHeadlineStart;
+
+  /// No description provided for @registrationCustomerHeadlineEnd.
+  ///
+  /// In fr, this message translates to:
+  /// **'en 30 secondes.'**
+  String get registrationCustomerHeadlineEnd;
+
+  /// No description provided for @registrationCustomerDescription.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réservez votre barbier habituel et suivez vos rendez-vous sans attente.'**
+  String get registrationCustomerDescription;
+
+  /// No description provided for @registrationOwnerEyebrow.
+  ///
+  /// In fr, this message translates to:
+  /// **'ESPACE PROPRIÉTAIRE'**
+  String get registrationOwnerEyebrow;
+
+  /// No description provided for @registrationOwnerAccountStep.
+  ///
+  /// In fr, this message translates to:
+  /// **'Compte propriétaire'**
+  String get registrationOwnerAccountStep;
+
+  /// No description provided for @registrationOwnerShopStep.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre salon'**
+  String get registrationOwnerShopStep;
+
+  /// No description provided for @registrationOwnerApprovalNote.
+  ///
+  /// In fr, this message translates to:
+  /// **'Validation sous 24 h par l’équipe GoBarber.'**
+  String get registrationOwnerApprovalNote;
+
+  /// No description provided for @registrationNameHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ex. Amine Khelifi'**
+  String get registrationNameHint;
+
+  /// No description provided for @registrationEmailHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'amine.khelifi@gmail.com'**
+  String get registrationEmailHint;
+
+  /// No description provided for @registrationOwnerNameHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ex. Yassine Ben Amor'**
+  String get registrationOwnerNameHint;
+
+  /// No description provided for @registrationOwnerEmailHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'contact@salon-menzah.tn'**
+  String get registrationOwnerEmailHint;
+
+  /// No description provided for @registrationShopNameHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ex. Barber House El Menzah'**
+  String get registrationShopNameHint;
+
+  /// No description provided for @registrationCityHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ex. Tunis, El Menzah 6'**
+  String get registrationCityHint;
+
+  /// No description provided for @registrationPhoneHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'+216 54 321 098'**
+  String get registrationPhoneHint;
+
   /// No description provided for @shopName.
   ///
   /// In fr, this message translates to:
@@ -1696,6 +1858,42 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Choisissez une heure'**
   String get chooseTimePrompt;
+
+  /// No description provided for @barberReserveTab.
+  ///
+  /// In fr, this message translates to:
+  /// **'Réserver'**
+  String get barberReserveTab;
+
+  /// No description provided for @barberCutsTab.
+  ///
+  /// In fr, this message translates to:
+  /// **'Coupes'**
+  String get barberCutsTab;
+
+  /// No description provided for @barberServicesTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prestations'**
+  String get barberServicesTitle;
+
+  /// No description provided for @barberDayTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Jour'**
+  String get barberDayTitle;
+
+  /// No description provided for @barberScheduleTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Horaire'**
+  String get barberScheduleTitle;
+
+  /// No description provided for @serviceSelectionHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'2 au maximum'**
+  String get serviceSelectionHint;
 }
 
 class _AppLocalizationsDelegate
