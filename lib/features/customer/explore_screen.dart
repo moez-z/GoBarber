@@ -5,6 +5,7 @@ import 'package:gobarber/core/format/money.dart';
 import 'package:gobarber/core/l10n_ext.dart';
 import 'package:gobarber/core/theme/app_theme.dart';
 import 'package:gobarber/core/ui/ui.dart';
+import 'package:gobarber/data/repositories.dart';
 import 'package:gobarber/features/customer/barber_profile_screen.dart';
 import 'package:gobarber/features/customer/shop_detail_screen.dart';
 import 'package:gobarber/features/customer/customer_shop_map.dart';
@@ -25,11 +26,25 @@ class ExploreScreen extends StatefulWidget {
 class _ExploreState extends State<ExploreScreen> {
   String query = '';
   bool mapView = false;
+  final Map<String, Future<String?>> _photoUrls = {};
+
+  Future<String?> _photoUrl(String userId) {
+    if (userId.isEmpty) return Future.value(null);
+    return _photoUrls.putIfAbsent(
+        userId, () => context.read<UserProfileRepository>().photoUrl(userId));
+  }
 
   void _openShop(Shop shop) => Navigator.push(
       context,
       MaterialPageRoute<void>(
           builder: (_) => ShopDetailScreen(shopId: shop.id)));
+
+  Future<void> _openProfile(String? userId) async {
+    await Navigator.of(context).push(
+        MaterialPageRoute(builder: (_) => const ProfileScreen()));
+    if (userId != null) _photoUrls.remove(userId);
+    if (mounted) setState(() {});
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -63,13 +78,18 @@ class _ExploreState extends State<ExploreScreen> {
             child: Row(children: [
               const GbLogo(size: 36),
               const Spacer(),
-              GbAvatar(
-                  initials: (user?.name.isNotEmpty ?? false)
-                      ? user!.name[0].toUpperCase()
-                      : '?',
-                  onTap: () => Navigator.of(context).push(
-                      MaterialPageRoute(builder: (_) => const ProfileScreen())),
-                  size: 40),
+              FutureBuilder<String?>(
+                  future: _photoUrl(user?.id ?? ''),
+                  builder: (context, snapshot) => GbAvatar(
+                        initials: (user?.name.isNotEmpty ?? false)
+                            ? user!.name[0].toUpperCase()
+                            : '?',
+                        image: snapshot.data == null
+                            ? null
+                            : NetworkImage(snapshot.data!),
+                        onTap: () => _openProfile(user?.id),
+                        size: 40,
+                      )),
             ]),
           ),
           Text.rich(
@@ -100,6 +120,9 @@ class _ExploreState extends State<ExploreScreen> {
                     initials: pastBooking.barberName.isEmpty
                         ? '?'
                         : pastBooking.barberName[0],
+                    image: barber.photoUrl == null
+                        ? null
+                        : NetworkImage(barber.photoUrl!),
                     size: 48),
                 const SizedBox(width: 12),
                 Expanded(
@@ -164,8 +187,11 @@ class _ExploreState extends State<ExploreScreen> {
   }
 
   Widget _shopCard(BuildContext context, Shop shop) => GbSalonCard(
-        name: shop.name, subtitle: shop.city, action: context.l10n.view,
-        // TODO(redesign): the public shop model has no photo, rating or barber count.
+        name: shop.name,
+        subtitle: shop.city,
+        action: context.l10n.view,
+        image:
+            shop.photoUrls.isEmpty ? null : NetworkImage(shop.photoUrls.first),
         onTap: () => _openShop(shop),
       );
 }

@@ -8,7 +8,7 @@ import 'package:gobarber/models/user.dart';
 ///   platformAdmins/{uid}      administrator record, console-only (the sole admin authority)
 ///   users/{uid}               profile + role/shopId hints (changed only by the approval batch)
 ///   ownerApplications/{uid}   one application per account; approved/rejected are terminal
-///   shops/{shopId}            PUBLIC data: name, city, status (created at approval)
+///   shops/{shopId}            PUBLIC data: name, city, photos, address/map, status
 ///   shops/{shopId}/private/profile   ownerId, applicationUid, phone (owner + admin only)
 /// Authorization lives in firestore.rules; this class only reads/writes and maps errors.
 class FirestoreIdentityStore implements IdentityStore {
@@ -23,8 +23,35 @@ class FirestoreIdentityStore implements IdentityStore {
       });
 
   @override
-  Future<void> updatePhotoUrl(String uid, String url) =>
-      _guard(() => _user(uid).update({'photoUrl': url}));
+  Future<void> updatePhotoUrl(String uid, String url) => _guard(() async {
+        final userRef = _user(uid);
+        final userSnapshot = await userRef.get();
+        final userData = userSnapshot.data();
+        final batch = _db.batch()..update(userRef, {'photoUrl': url});
+
+        final role = userData?['role'];
+        final shopId = userData?['shopId'];
+        if ((role == 'employee' || role == 'owner') && shopId is String) {
+          try {
+            final shopRef = _db.collection('shops').doc(shopId);
+            final shopSnapshot = await shopRef.get();
+            if (shopSnapshot.data()?['status'] == 'active') {
+              final barbers = await shopRef
+                  .collection('barbers')
+                  .where('employeeId', isEqualTo: uid)
+                  .get();
+              for (final barber in barbers.docs) {
+                batch.update(barber.reference, {'photoUrl': url});
+              }
+            }
+          } on FirebaseException catch (error) {
+            // A suspended shop's employee cannot read its public catalog. Their own
+            // private user photo still saves; they can re-save it after access is restored.
+            if (error.code != 'permission-denied') rethrow;
+          }
+        }
+        await batch.commit();
+      });
 
   DocumentReference<Map<String, dynamic>> _user(String uid) =>
       _db.collection('users').doc(uid);

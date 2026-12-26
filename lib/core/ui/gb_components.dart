@@ -215,17 +215,26 @@ class GbAvatar extends StatelessWidget {
                 width: size,
                 height: size,
                 decoration: BoxDecoration(
+                    color: soft
+                        ? scheme.surfaceContainerLow
+                        : scheme.surfaceContainerLowest,
                     shape: BoxShape.circle,
                     border: Border.all(
-                        color: scheme.surfaceContainerLowest, width: 2),
-                    image: image == null
-                        ? null
-                        : DecorationImage(image: image!, fit: BoxFit.cover)),
+                        color: scheme.surfaceContainerLowest, width: 2)),
                 alignment: Alignment.center,
+                clipBehavior: Clip.antiAlias,
                 child: image == null
                     ? Text(initials,
                         style: Theme.of(context).textTheme.labelLarge)
-                    : null)));
+                    : Image(
+                        image: image!,
+                        width: size,
+                        height: size,
+                        fit: BoxFit.cover,
+                        errorBuilder: (context, error, stackTrace) => Center(
+                            child: Text(initials,
+                                style:
+                                    Theme.of(context).textTheme.labelLarge))))));
   }
 }
 
@@ -308,26 +317,32 @@ class GbCard extends StatelessWidget {
       required this.child,
       this.padding = const EdgeInsets.all(16),
       this.surfaceColor,
+      this.borderColor,
       this.salon = false,
       this.compact = false,
       this.onTap});
   final Widget child;
   final EdgeInsetsGeometry padding;
   final Color? surfaceColor;
+  final Color? borderColor;
   final bool salon;
   final bool compact;
   final VoidCallback? onTap;
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
-    final radius = BorderRadius.circular(14);
+    final radius = BorderRadius.circular(salon ? 24 : 20);
     return Padding(
       padding: const EdgeInsets.only(bottom: 8),
       child: Material(
         color: surfaceColor ?? scheme.surfaceContainerLowest,
         elevation: 1,
         shadowColor: scheme.shadow.withValues(alpha: .06),
-        borderRadius: radius,
+        shape: RoundedRectangleBorder(
+            borderRadius: radius,
+            side: borderColor == null
+                ? BorderSide.none
+                : BorderSide(color: borderColor!)),
         child: InkWell(
             onTap: onTap,
             borderRadius: radius,
@@ -455,11 +470,15 @@ class GbIconButton extends StatelessWidget {
       required this.icon,
       required this.onPressed,
       this.tooltip,
-      this.size = 48});
+      this.size = 48,
+      this.backgroundColor,
+      this.iconColor});
   final IconData icon;
   final VoidCallback? onPressed;
   final String? tooltip;
   final double size;
+  final Color? backgroundColor;
+  final Color? iconColor;
   @override
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
@@ -468,7 +487,7 @@ class GbIconButton extends StatelessWidget {
       dimension: size < 48 ? 48 : size,
       child: Center(
         child: Material(
-          color: s.surfaceContainerLowest,
+          color: backgroundColor ?? s.surfaceContainerLowest,
           shape: const CircleBorder(),
           elevation: 1,
           shadowColor: s.shadow.withValues(alpha: .08),
@@ -479,7 +498,7 @@ class GbIconButton extends StatelessWidget {
               child: IconButton(
                 onPressed: onPressed,
                 tooltip: tooltip,
-                icon: Icon(icon, color: s.onSurfaceVariant),
+                icon: Icon(icon, color: iconColor ?? s.onSurfaceVariant),
                 iconSize: 20,
                 constraints: BoxConstraints.tightFor(
                     width: visualSize, height: visualSize),
@@ -525,6 +544,9 @@ class GbFilterChips extends StatelessWidget {
                   color:
                       i == selectedIndex ? s.primary : s.surfaceContainerLowest,
                   borderRadius: BorderRadius.circular(9999),
+                  border: i == selectedIndex
+                      ? null
+                      : Border.all(color: s.outlineVariant),
                 ),
                 child: InkWell(
                   onTap: () => onSelected(i),

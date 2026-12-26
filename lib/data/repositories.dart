@@ -1,3 +1,4 @@
+import 'package:gobarber/core/errors/app_exception.dart';
 import 'package:gobarber/models/appointment.dart';
 import 'package:gobarber/models/barber.dart';
 import 'package:gobarber/models/employee_invitation.dart';
@@ -77,6 +78,21 @@ abstract class ShopRepository {
 
   /// Reads a shop owned by the signed-in user, including suspended shops.
   Future<Shop?> ownerShop(String shopId);
+
+  /// Updates the public salon identity fields already permitted by Firestore.
+  Future<void> updateIdentity({
+    required String shopId,
+    required String name,
+    required String city,
+  }) =>
+      Future.error(const AppException(ErrorCode.unavailable));
+
+  /// Replaces the public shop gallery URLs after owner validation.
+  Future<void> updatePhotos({
+    required String shopId,
+    required List<String> photoUrls,
+  }) =>
+      Future.error(const AppException(ErrorCode.unavailable));
 
   /// Updates the public address and map pin. Firestore rules enforce ownership.
   Future<void> updateLocation({

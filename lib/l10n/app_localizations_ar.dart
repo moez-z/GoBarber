@@ -519,6 +519,114 @@ class AppLocalizationsAr extends AppLocalizations {
   String get ownerTitle => 'صالوني';
 
   @override
+  String get ownerRevenueToday => 'مداخيل اليوم';
+
+  @override
+  String get ownerVsYesterday => 'مقارنة بالبارح';
+
+  @override
+  String ownerCompletedServices(int count) {
+    return '$count خدمات مدفوعة';
+  }
+
+  @override
+  String get ownerLiveSeats => 'الخدمة توّة';
+
+  @override
+  String get ownerTodayQueue => 'مواعيد اليوم';
+
+  @override
+  String get ownerFree => 'فارغ';
+
+  @override
+  String get ownerFilterAll => 'الكل';
+
+  @override
+  String get agendaSlots => 'المواعيد';
+
+  @override
+  String agendaCount(int count) {
+    return '$count موعد';
+  }
+
+  @override
+  String get ownerTeamTitle => 'الفريق';
+
+  @override
+  String ownerActiveBarbers(int count) {
+    return '$count حلاقين نشطين';
+  }
+
+  @override
+  String ownerServiceCount(int count) {
+    return '$count خدمات';
+  }
+
+  @override
+  String ownerReservationsCount(int count) {
+    return '$count موعد';
+  }
+
+  @override
+  String get ownerAvailable => 'متاح';
+
+  @override
+  String get ownerBusy => 'مشغول';
+
+  @override
+  String get ownerInviteShort => 'دعوة';
+
+  @override
+  String get ownerAddServiceShort => 'خدمة';
+
+  @override
+  String get ownerEditShop => 'تعديل الصالون';
+
+  @override
+  String get ownerEditShopSubtitle => 'الصور والعنوان وساعات العمل';
+
+  @override
+  String get ownerShopPhotos => 'صور الصالون';
+
+  @override
+  String ownerPhotoCount(int count) {
+    return '$count / 6 صور';
+  }
+
+  @override
+  String get ownerAddPhoto => 'إضافة';
+
+  @override
+  String get ownerShopIdentity => 'الهوية';
+
+  @override
+  String get ownerShopPresentation => 'نبذة عن الصالون';
+
+  @override
+  String get ownerShopAddress => 'العنوان';
+
+  @override
+  String get ownerShopHours => 'ساعات العمل';
+
+  @override
+  String get ownerShopOpening => 'الافتتاح';
+
+  @override
+  String get ownerShopClosing => 'الإغلاق';
+
+  @override
+  String get ownerHoursUnavailable => 'ساعات عمل الصالون غير مسجلة.';
+
+  @override
+  String get ownerShopSaved => 'تم تحديث معلومات الصالون.';
+
+  @override
+  String get ownerPhotosSaved => 'تم تحديث صور الصالون.';
+
+  @override
+  String get ownerPhotoUploadFailed => 'تعذّر رفع الصور. أعد المحاولة.';
+
+  @override
   String get navOverview => 'نظرة عامة';
 
   @override

@@ -162,6 +162,19 @@ class _ShopRepository implements ShopRepository {
       result.where((shop) => shop.id == shopId).firstOrNull;
 
   @override
+  Future<void> updateIdentity({
+    required String shopId,
+    required String name,
+    required String city,
+  }) async {}
+
+  @override
+  Future<void> updatePhotos({
+    required String shopId,
+    required List<String> photoUrls,
+  }) async {}
+
+  @override
   Future<void> updateLocation({
     required String shopId,
     required String address,

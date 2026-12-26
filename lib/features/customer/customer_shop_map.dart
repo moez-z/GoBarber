@@ -78,6 +78,9 @@ class _CustomerShopMapState extends State<CustomerShopMap> {
               name: shop.name,
               subtitle: shop.city,
               action: l.view,
+              image: shop.photoUrls.isEmpty
+                  ? null
+                  : NetworkImage(shop.photoUrls.first),
               onTap: () => widget.onOpen(shop)),
       ],
     ]);

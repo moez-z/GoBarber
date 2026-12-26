@@ -11,15 +11,16 @@ import 'package:gobarber/core/theme/app_theme.dart';
 import 'package:gobarber/core/widgets/ui.dart';
 import 'package:gobarber/core/ui/ui.dart' as gb;
 import 'package:gobarber/features/owner/employee_invitations_screen.dart';
-import 'package:gobarber/features/owner/shop_location_screen.dart';
 import 'package:gobarber/features/profile/profile_screen.dart';
 import 'package:gobarber/models/appointment.dart';
 import 'package:gobarber/models/employee_invitation.dart';
+import 'package:gobarber/models/shop.dart';
 import 'package:gobarber/models/user.dart';
 import 'package:gobarber/providers/appointment_provider.dart';
 import 'package:gobarber/providers/catalog_provider.dart';
 import 'package:gobarber/providers/auth_provider.dart';
 import 'package:gobarber/providers/invitation_provider.dart';
+import 'package:gobarber/providers/shop_provider.dart';
 
 /// Returns the entered values (trimmed) when the user taps "Add", otherwise null.
 Future<List<String>?> ask(BuildContext c, String title, List<String> labels) {
@@ -51,16 +52,6 @@ Future<List<String>?> ask(BuildContext c, String title, List<String> labels) {
   );
 }
 
-Widget _ownerCountBadge(BuildContext context, int count) {
-  final colors = Theme.of(context).extension<GoBarberColors>()!;
-  return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-      decoration: BoxDecoration(
-          color: colors.lime, borderRadius: BorderRadius.circular(9999)),
-      child:
-          Text('$count actifs', style: Theme.of(context).textTheme.labelSmall));
-}
-
 /// Shop owner (the former "admin" screens). Single-shop for now; multi-shop arrives in Phase 4.
 class OwnerShell extends StatefulWidget {
   const OwnerShell({super.key});
@@ -75,12 +66,14 @@ class _OwnerState extends State<OwnerShell> {
   DateTime agendaDay = DateTime.now();
   StreamSubscription<List<EmployeeInvitation>>? _acceptedBarbers;
   Future<void> _sync = Future.value();
+  Future<Shop?>? _ownerShop;
 
   @override
   void initState() {
     super.initState();
     final shopId = context.read<AuthProvider>().user?.shopId;
     if (shopId == null) return;
+    _ownerShop = context.read<ShopProvider>().ownerShop(shopId);
     WidgetsBinding.instance.addPostFrameCallback((_) {
       if (mounted) context.read<InvitationProvider>().loadShop(shopId);
     });
@@ -139,30 +132,41 @@ class _OwnerState extends State<OwnerShell> {
         MaterialPageRoute(builder: (_) => const EmployeeInvitationsScreen()));
   }
 
-  void editShopLocation() {
-    final shopId = context.read<AuthProvider>().user?.shopId;
-    if (shopId == null) return;
-    Navigator.push(
-        context,
-        MaterialPageRoute<void>(
-            builder: (_) => ShopLocationScreen(shopId: shopId)));
-  }
-
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
     final cat = context.watch<CatalogProvider>();
+    final activeBarbers = cat.barbers.where((barber) => barber.active).toList();
     final ap = context.watch<AppointmentProvider>();
     final auth = context.watch<AuthProvider>();
-    final invitations = context.watch<InvitationProvider>();
-    final pendingInvitations = invitations.shopInvitations
-        .where((invitation) =>
-            invitation.shopId == auth.user?.shopId &&
-            invitation.isUsable(DateTime.now()))
-        .toList();
     final currentUser = auth.user;
     String money(int v) => formatTnd(v, l.localeName);
-    final live = ap.all.where((a) => !a.status.releasesSlot);
+    final now = DateTime.now();
+    final todayAppointments = ap.forShopDay(now).toList()
+      ..sort((a, b) => a.start.compareTo(b.start));
+    final pendingToday =
+        todayAppointments.where((a) => a.status == Status.pending).toList();
+    final completedToday =
+        todayAppointments.where((a) => a.status == Status.completed).toList();
+    final revenueToday = completedToday.fold<int>(
+        0, (sum, appointment) => sum + appointment.priceMillimes);
+    final revenueTrend = List<int>.generate(5, (index) {
+      final day = DateTime(now.year, now.month, now.day - 4 + index);
+      return ap
+          .forShopDay(day)
+          .where((appointment) => appointment.status == Status.completed)
+          .fold<int>(0, (sum, appointment) => sum + appointment.priceMillimes);
+    });
+    final revenueYesterday = revenueTrend[revenueTrend.length - 2];
+    final revenueChange = revenueYesterday == 0
+        ? null
+        : '${revenueToday >= revenueYesterday ? '+' : ''}${((revenueToday - revenueYesterday) * 100 / revenueYesterday).round()}% ${l.ownerVsYesterday}';
+    final occupiedBarbers = activeBarbers.where((barber) =>
+        todayAppointments.any((a) =>
+            a.barberId == barber.id &&
+            now.isAfter(a.start) &&
+            now.isBefore(a.end) &&
+            !a.status.releasesSlot));
     final agendaByBarber = <String, List<Appointment>>{};
     final requests = ap.all
         .where((a) =>
@@ -171,236 +175,370 @@ class _OwnerState extends State<OwnerShell> {
             a.start.isAfter(DateTime.now()))
         .toList()
       ..sort((a, b) => a.start.compareTo(b.start));
-    final revenue = ap.all
-        .where((a) => a.status == Status.completed)
-        .fold<int>(0, (a, x) => a + x.priceMillimes);
-    final orderedRecent = ap.all.toList()
-      ..sort((a, b) => b.start.compareTo(a.start));
-    final filteredRecent = orderedRecent
-        .where((a) => switch (overviewStatusFilter) {
-              1 => a.status == Status.pending,
-              2 => a.status == Status.checkedIn,
-              3 => a.status == Status.completed,
-              _ => true,
-            })
-        .take(20);
-    final dayAppointments = ap.forShopDay(agendaDay);
+    final dayAppointments = ap.forShopDay(agendaDay).toList()
+      ..sort((a, b) => a.start.compareTo(b.start));
     for (final appointment in dayAppointments) {
       agendaByBarber
           .putIfAbsent(appointment.barberName, () => [])
           .add(appointment);
     }
-    final agendaGroups = agendaBarberFilter == null
-        ? agendaByBarber.entries.toList()
-        : agendaByBarber.entries
-            .where((e) => e.key == agendaBarberFilter)
+    final agendaBarbers = agendaByBarber.keys.toList(growable: false);
+    final selectedAgendaBarber =
+        agendaBarbers.contains(agendaBarberFilter) ? agendaBarberFilter : null;
+    final filteredAgendaAppointments = selectedAgendaBarber == null
+        ? dayAppointments
+        : dayAppointments
+            .where(
+                (appointment) => appointment.barberName == selectedAgendaBarber)
             .toList();
-    Widget agendaEntry(Appointment a) => gb.GbCard(
-          padding: const EdgeInsets.all(12),
-          child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+    void shiftAgendaDay(int offset) {
+      setState(() {
+        agendaDay =
+            DateTime(agendaDay.year, agendaDay.month, agendaDay.day + offset);
+        agendaBarberFilter = null;
+      });
+    }
+
+    String barberInitials(String name) {
+      final parts =
+          name.trim().split(RegExp(r'\s+')).where((p) => p.isNotEmpty);
+      if (parts.isEmpty) return '?';
+      final words = parts.toList(growable: false);
+      return words.length == 1
+          ? words.first.substring(0, 1).toUpperCase()
+          : '${words.first.substring(0, 1)}${words.last.substring(0, 1)}'
+              .toUpperCase();
+    }
+
+    Widget barberAvailabilityBadge(bool busy, DateTime? nextStart) {
+      final text = busy
+          ? l.ownerBusy
+          : nextStart == null
+              ? l.ownerAvailable
+              : hm(nextStart);
+      return gb.GbStatusBadge(
+          status: busy ? gb.GbStatus.pending : gb.GbStatus.confirmed,
+          label: text);
+    }
+
+    Widget agendaEntry(Appointment a) => Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
             SizedBox(
-                width: 54,
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(hm(a.start),
-                          style: GoBarberTypography.monoMd().copyWith(
-                              color: Theme.of(context).colorScheme.onSurface)),
-                      Text(l.minutesShort(a.minutes),
-                          style: GoBarberTypography.monoSm().copyWith(
-                              color: Theme.of(context)
-                                  .colorScheme
-                                  .onSurfaceVariant)),
-                    ])),
-            const SizedBox(width: 10),
+              width: 56,
+              child: Padding(
+                padding: const EdgeInsets.only(top: 12),
+                child: Text(hm(a.start),
+                    style: GoBarberTypography.monoMd().copyWith(
+                        color: a.status == Status.pending
+                            ? Theme.of(context)
+                                .extension<GoBarberColors>()!
+                                .onWarning
+                            : Theme.of(context).colorScheme.tertiary)),
+              ),
+            ),
             Expanded(
-                child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
+              child: gb.GbCard(
+                surfaceColor: Theme.of(context).colorScheme.surfaceContainerLow,
+                borderColor: Theme.of(context).colorScheme.outlineVariant,
+                padding: const EdgeInsets.all(12),
+                child: Row(children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(a.customerName,
+                            style: Theme.of(context).textTheme.titleMedium),
+                        const SizedBox(height: 2),
+                        Text(
+                            '${a.barberName.split(' ').first} • ${a.displayServiceName}',
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodySmall
+                                ?.copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant)),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                  Row(children: [
-                    Expanded(
-                        child: Text(a.customerName,
-                            style: Theme.of(context).textTheme.titleSmall)),
-                    PopupMenuButton<Status>(
-                        icon: const Icon(Icons.more_vert),
-                        onSelected: (status) =>
-                            run(() => ap.setStatus(a, status)),
-                        itemBuilder: (_) => [
-                              if (a.status == Status.pending)
-                                PopupMenuItem(
-                                    value: Status.confirmed,
-                                    child: Text(l.acceptBooking)),
-                              if (a.status == Status.pending)
-                                PopupMenuItem(
-                                    value: Status.rejected,
-                                    child: Text(l.rejectBooking)),
-                              if (a.status == Status.confirmed)
-                                PopupMenuItem(
-                                    value: Status.checkedIn,
-                                    child: Text(l.checkIn)),
-                              if (a.status == Status.checkedIn ||
-                                  a.status == Status.confirmed)
-                                PopupMenuItem(
-                                    value: Status.completed,
-                                    child: Text(l.complete)),
-                              if (a.status == Status.confirmed ||
-                                  a.status == Status.checkedIn)
-                                PopupMenuItem(
-                                    value: Status.cancelled,
-                                    child: Text(l.cancel))
-                            ])
-                  ]),
-                  Text('${a.displayServiceName} • ${money(a.priceMillimes)}',
-                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                          color:
-                              Theme.of(context).colorScheme.onSurfaceVariant)),
-                  const SizedBox(height: 8),
-                  Row(children: [
-                    gb.GbStatusBadge(
-                        status: switch (a.status) {
-                          Status.pending => gb.GbStatus.pending,
-                          Status.checkedIn => gb.GbStatus.inProgress,
-                          Status.cancelled ||
-                          Status.rejected =>
-                            gb.GbStatus.cancelled,
-                          _ => gb.GbStatus.confirmed
-                        },
-                        label: statusLabel(l, a.status)),
-                    const Spacer(),
-                    Text('${hm(a.start)} – ${hm(a.end)}',
-                        style: GoBarberTypography.monoSm())
-                  ]),
-                ])),
-          ]),
+                      gb.GbStatusBadge(
+                          status: switch (a.status) {
+                            Status.pending => gb.GbStatus.pending,
+                            Status.checkedIn => gb.GbStatus.inProgress,
+                            Status.cancelled ||
+                            Status.rejected =>
+                              gb.GbStatus.cancelled,
+                            _ => gb.GbStatus.confirmed,
+                          },
+                          label: statusLabel(l, a.status)),
+                      PopupMenuButton<Status>(
+                          padding: EdgeInsets.zero,
+                          constraints: const BoxConstraints(minWidth: 40),
+                          icon: const Icon(Icons.more_vert, size: 20),
+                          onSelected: (status) =>
+                              run(() => ap.setStatus(a, status)),
+                          itemBuilder: (_) => [
+                                if (a.status == Status.pending)
+                                  PopupMenuItem(
+                                      value: Status.confirmed,
+                                      child: Text(l.acceptBooking)),
+                                if (a.status == Status.pending)
+                                  PopupMenuItem(
+                                      value: Status.rejected,
+                                      child: Text(l.rejectBooking)),
+                                if (a.status == Status.confirmed)
+                                  PopupMenuItem(
+                                      value: Status.checkedIn,
+                                      child: Text(l.checkIn)),
+                                if (a.status == Status.checkedIn ||
+                                    a.status == Status.confirmed)
+                                  PopupMenuItem(
+                                      value: Status.completed,
+                                      child: Text(l.complete)),
+                                if (a.status == Status.confirmed ||
+                                    a.status == Status.checkedIn)
+                                  PopupMenuItem(
+                                      value: Status.cancelled,
+                                      child: Text(l.cancel)),
+                              ]),
+                    ],
+                  ),
+                ]),
+              ),
+            ),
+          ],
         );
     final pages = [
       RefreshIndicator(
-          onRefresh: () async {
-            if (currentUser != null) await ap.load(currentUser);
-          },
-          child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              padding: const EdgeInsets.fromLTRB(16, 16, 16, 112),
-              children: [
-                gb.GbHeroRevenueCard(
-                  label: l.statRevenue,
-                  amount: money(revenue),
-                  caption:
-                      '${ap.all.where((a) => a.status == Status.completed).length} prestations encaissées',
-                  change:
-                      '', // TODO(redesign): no comparable period exists in current data.
-                ),
-                Row(children: [
+        onRefresh: () async {
+          if (currentUser != null) await ap.load(currentUser);
+        },
+        child: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(16, 16, 16, 112),
+          children: [
+            FutureBuilder<Shop?>(
+              future: _ownerShop,
+              builder: (context, snapshot) {
+                final shop = snapshot.data;
+                return Row(children: [
+                  const gb.GbBrandTile(size: 40),
+                  const SizedBox(width: 10),
                   Expanded(
-                      child: gb.GbKpiCard(
-                          label: l.statBookings, value: '${live.length}')),
-                  const SizedBox(width: 8),
-                  Expanded(
-                      child: gb.GbKpiCard(
-                          label: l.statBarbers,
-                          value: '${cat.barbers.length}')),
-                  const SizedBox(width: 8),
-                  Expanded(
-                      child: gb.GbKpiCard(
-                          label: l.statCustomers,
-                          value:
-                              '${ap.all.map((a) => a.customerId).toSet().length}')),
-                ]),
-                gb.GbCard(
-                  padding: const EdgeInsets.all(14),
-                  child: Row(children: [
-                    Icon(Icons.location_on_outlined,
-                        color: Theme.of(context).colorScheme.primary),
-                    const SizedBox(width: 10),
-                    Expanded(
-                        child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                          Text(l.shopLocationTitle,
-                              style: Theme.of(context).textTheme.titleSmall),
-                          Text(l.shopLocationPrompt,
-                              style: Theme.of(context).textTheme.bodySmall),
-                        ])),
-                    TextButton(
-                        onPressed: currentUser == null || currentUser.isDemo
-                            ? null
-                            : editShopLocation,
-                        child: Text(l.editShopLocation)),
-                  ]),
-                ),
-                if (requests.isNotEmpty) ...[
-                  Text(l.bookingRequests(requests.length),
-                      style: const TextStyle(
-                          fontSize: 18, fontWeight: FontWeight.w700)),
-                  const SizedBox(height: 8),
-                  for (final a in requests)
-                    box(
-                        Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text('${a.customerName} → ${a.barberName}',
-                                  style: const TextStyle(
-                                      fontWeight: FontWeight.w600)),
-                              Text(
-                                  '${a.displayServiceName} • ${fmtDate('d MMM', a.start, l.localeName)}, ${hm(a.start)}',
-                                  style: muted),
-                              const SizedBox(height: 10),
-                              Row(children: [
-                                Expanded(
-                                    child: OutlinedButton(
-                                        style: OutlinedButton.styleFrom(
-                                            foregroundColor: C.err,
-                                            side:
-                                                const BorderSide(color: C.err)),
-                                        onPressed: () => run(() =>
-                                            ap.setStatus(a, Status.rejected)),
-                                        child: Text(l.rejectBooking))),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                    child: ElevatedButton(
-                                        onPressed: () => run(() =>
-                                            ap.setStatus(a, Status.confirmed)),
-                                        child: Text(l.acceptBooking))),
-                              ]),
-                            ]),
-                        p: const EdgeInsets.all(12),
-                        border: C.amber),
-                  const SizedBox(height: 8),
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                        Text(shop?.name ?? l.ownerTitle,
+                            style: Theme.of(context).textTheme.titleMedium),
+                        if (shop?.city.isNotEmpty == true)
+                          Text(shop!.city,
+                              style: Theme.of(context)
+                                  .textTheme
+                                  .bodySmall
+                                  ?.copyWith(
+                                      color: Theme.of(context)
+                                          .colorScheme
+                                          .tertiary)),
+                      ])),
+                  gb.GbIconButton(
+                      icon: Icons.person_add_alt_1,
+                      tooltip: l.inviteEmployeeTitle,
+                      onPressed: currentUser == null || currentUser.isDemo
+                          ? null
+                          : inviteEmployee),
+                  gb.GbIconButton(
+                      icon: Icons.person_outline,
+                      tooltip: l.profileTitle,
+                      onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                              builder: (_) => const ProfileScreen()))),
+                  gb.GbIconButton(
+                      icon: Icons.logout,
+                      tooltip: l.signOut,
+                      onPressed: () => confirmSignOut(context)),
+                ]);
+              },
+            ),
+            const SizedBox(height: 12),
+            gb.GbOwnerRevenueCard(
+              label: l.ownerRevenueToday,
+              amount: money(revenueToday),
+              caption: l.ownerCompletedServices(completedToday.length),
+              trendValues: revenueTrend,
+              change: revenueChange,
+              metrics: [
+                gb.GbOwnerMetric(
+                    label: l.statBookings,
+                    value: '${todayAppointments.length}'),
+                gb.GbOwnerMetric(
+                    label: l.statBarbers,
+                    value: '${occupiedBarbers.length}/${activeBarbers.length}'),
+                gb.GbOwnerMetric(
+                    label: l.statusPending, value: '${pendingToday.length}'),
+              ],
+            ),
+            const SizedBox(height: 12),
+            Text(l.ownerLiveSeats,
+                style: Theme.of(context).textTheme.titleMedium),
+            const SizedBox(height: 8),
+            SizedBox(
+              height: 132,
+              child: ListView(
+                scrollDirection: Axis.horizontal,
+                children: [
+                  for (final barber in activeBarbers)
+                    Builder(builder: (context) {
+                      final upcomingAppointments = todayAppointments.where(
+                          (a) =>
+                              a.barberId == barber.id &&
+                              a.start.isAfter(now) &&
+                              !a.status.releasesSlot);
+                      final nextAppointment = upcomingAppointments.isEmpty
+                          ? null
+                          : upcomingAppointments.first;
+                      final isBusy = todayAppointments.any((a) =>
+                          a.barberId == barber.id &&
+                          now.isAfter(a.start) &&
+                          now.isBefore(a.end) &&
+                          !a.status.releasesSlot);
+                      final scheme = Theme.of(context).colorScheme;
+                      return Padding(
+                        padding: const EdgeInsetsDirectional.only(end: 8),
+                        child: SizedBox(
+                          width: 112,
+                          child: gb.GbCard(
+                            surfaceColor: scheme.surfaceContainerLow,
+                            borderColor: scheme.outlineVariant,
+                            padding: const EdgeInsets.all(10),
+                            child: Column(
+                              mainAxisAlignment: MainAxisAlignment.center,
+                              children: [
+                                gb.GbAvatar(
+                                    initials: barberInitials(barber.name),
+                                    size: 40,
+                                    image: barber.photoUrl == null
+                                        ? null
+                                        : NetworkImage(barber.photoUrl!)),
+                                const SizedBox(height: 4),
+                                Text(barber.name,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style:
+                                        Theme.of(context).textTheme.titleSmall),
+                                Text(
+                                    nextAppointment == null
+                                        ? l.ownerFree
+                                        : hm(nextAppointment.start),
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .bodySmall
+                                        ?.copyWith(
+                                            color: isBusy
+                                                ? scheme.onSurfaceVariant
+                                                : scheme.tertiary)),
+                              ],
+                            ),
+                          ),
+                        ),
+                      );
+                    }),
                 ],
-                Row(children: [
+              ),
+            ),
+            if (requests.isNotEmpty) ...[
+              const SizedBox(height: 8),
+              Text(l.bookingRequests(requests.length),
+                  style: Theme.of(context).textTheme.titleMedium),
+              for (final a in requests)
+                gb.GbCard(
+                  padding: const EdgeInsets.all(12),
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('${a.customerName} → ${a.barberName}',
+                            style: Theme.of(context).textTheme.titleSmall),
+                        Text(
+                            '${a.displayServiceName} • ${fmtDate('d MMM', a.start, l.localeName)}, ${hm(a.start)}',
+                            style: Theme.of(context).textTheme.bodySmall),
+                        const SizedBox(height: 10),
+                        Row(children: [
+                          Expanded(
+                              child: gb.GbSecondaryButton(
+                                  label: l.rejectBooking,
+                                  onPressed: () => run(
+                                      () => ap.setStatus(a, Status.rejected)))),
+                          const SizedBox(width: 8),
+                          Expanded(
+                              child: gb.GbPillButton(
+                                  onPressed: () => run(
+                                      () => ap.setStatus(a, Status.confirmed)),
+                                  label: l.acceptBooking)),
+                        ]),
+                      ]),
+                ),
+            ],
+            const SizedBox(height: 12),
+            Row(children: [
+              Expanded(
+                  child: Text(l.ownerTodayQueue,
+                      style: Theme.of(context).textTheme.titleMedium)),
+              gb.GbFilterChips(
+                items: [
+                  gb.GbFilterChipData(l.ownerFilterAll,
+                      count: todayAppointments.length),
+                  gb.GbFilterChipData(l.statusPending,
+                      count: pendingToday.length),
+                ],
+                selectedIndex: overviewStatusFilter,
+                onSelected: (value) =>
+                    setState(() => overviewStatusFilter = value),
+              ),
+            ]),
+            const SizedBox(height: 8),
+            if (ap.error != null)
+              Text(errorText(l, ap.error!))
+            else if (!ap.loaded)
+              const LinearProgressIndicator()
+            else if (todayAppointments
+                .where((a) =>
+                    overviewStatusFilter == 0 || a.status == Status.pending)
+                .isEmpty)
+              Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 20),
+                  child: Center(
+                      child: Text(l.noAppointmentsDay,
+                          style: Theme.of(context).textTheme.bodySmall)))
+            else
+              for (final appointment in todayAppointments.where((a) =>
+                  overviewStatusFilter == 0 || a.status == Status.pending))
+                Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  SizedBox(
+                      width: 54,
+                      child: Padding(
+                        padding: const EdgeInsets.only(top: 12),
+                        child: Text(hm(appointment.start),
+                            style: GoBarberTypography.monoSm().copyWith(
+                                color: Theme.of(context).colorScheme.tertiary)),
+                      )),
                   Expanded(
-                      child: Text(l.latestAppointments,
-                          style: const TextStyle(
-                              fontSize: 20, fontWeight: FontWeight.w700))),
-                  TextButton(
-                      onPressed: () => setState(() => i = 1),
-                      child: Text(l.timeline))
-                ]),
-                const SizedBox(height: 8),
-                gb.GbFilterChips(
-                    items: [
-                      gb.GbFilterChipData('Tous', count: orderedRecent.length),
-                      gb.GbFilterChipData(l.statusPending),
-                      gb.GbFilterChipData(l.statusCheckedIn),
-                      gb.GbFilterChipData(l.statusCompleted),
-                    ],
-                    selectedIndex: overviewStatusFilter,
-                    onSelected: (v) =>
-                        setState(() => overviewStatusFilter = v)),
-                const SizedBox(height: 8),
-                for (final a in filteredRecent)
-                  gb.GbCard(
+                    child: gb.GbCard(
                       padding: const EdgeInsets.all(12),
                       child: Row(children: [
                         Expanded(
                             child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                              Text('${a.customerName} → ${a.barberName}',
+                              Text(appointment.customerName,
                                   style:
                                       Theme.of(context).textTheme.titleSmall),
                               Text(
-                                  '${a.displayServiceName} • ${fmtDate('d MMM', a.start, l.localeName)}, ${hm(a.start)}',
+                                  '${appointment.barberName} • ${appointment.displayServiceName} • ${money(appointment.priceMillimes)}',
                                   style: Theme.of(context)
                                       .textTheme
                                       .bodySmall
@@ -408,33 +546,31 @@ class _OwnerState extends State<OwnerShell> {
                                           color: Theme.of(context)
                                               .colorScheme
                                               .onSurfaceVariant)),
-                              if (a.status == Status.pending) ...[
-                                const SizedBox(height: 4),
-                                Text(money(a.priceMillimes),
-                                    style: GoBarberTypography.monoSm()),
-                              ]
                             ])),
-                        Column(
-                            crossAxisAlignment: CrossAxisAlignment.end,
-                            children: [
-                              gb.GbStatusBadge(
-                                  status: switch (a.status) {
-                                    Status.pending => gb.GbStatus.pending,
-                                    Status.checkedIn => gb.GbStatus.inProgress,
-                                    Status.cancelled ||
-                                    Status.rejected =>
-                                      gb.GbStatus.cancelled,
-                                    _ => gb.GbStatus.confirmed
-                                  },
-                                  label: statusLabel(l, a.status)),
-                              if (a.status == Status.pending)
-                                gb.GbPillButton(
-                                    label: l.acceptBooking,
-                                    onPressed: () => run(() =>
-                                        ap.setStatus(a, Status.confirmed))),
-                            ])
-                      ])),
-              ])),
+                        if (appointment.status == Status.pending)
+                          gb.GbActionPill(
+                              label: l.acceptBooking,
+                              primary: true,
+                              compact: true,
+                              onPressed: () => run(() =>
+                                  ap.setStatus(appointment, Status.confirmed)))
+                        else
+                          gb.GbStatusBadge(
+                              status: switch (appointment.status) {
+                                Status.checkedIn => gb.GbStatus.inProgress,
+                                Status.cancelled ||
+                                Status.rejected =>
+                                  gb.GbStatus.cancelled,
+                                _ => gb.GbStatus.confirmed,
+                              },
+                              label: statusLabel(l, appointment.status)),
+                      ]),
+                    ),
+                  ),
+                ]),
+          ],
+        ),
+      ),
       RefreshIndicator(
           onRefresh: () async {
             if (currentUser != null) await ap.load(currentUser);
@@ -444,62 +580,71 @@ class _OwnerState extends State<OwnerShell> {
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 112),
               children: [
                 gb.GbCard(
+                    surfaceColor:
+                        Theme.of(context).colorScheme.surfaceContainerLow,
+                    borderColor: Theme.of(context).colorScheme.outlineVariant,
+                    padding: const EdgeInsets.all(4),
                     child: Row(children: [
-                  gb.GbIconButton(
-                      icon: chevronBack(context),
-                      tooltip: l.timeline,
-                      onPressed: () => setState(() => agendaDay = DateTime(
-                          agendaDay.year, agendaDay.month, agendaDay.day - 1))),
-                  Expanded(
-                      child: Text(
-                          fmtDate('EEEE d MMMM', agendaDay, l.localeName),
-                          textAlign: TextAlign.center,
-                          style: Theme.of(context).textTheme.titleMedium)),
-                  gb.GbIconButton(
-                    icon: chevronForward(context),
-                    tooltip: l.timeline,
-                    onPressed: () => setState(() => agendaDay = DateTime(
-                        agendaDay.year, agendaDay.month, agendaDay.day + 1)),
-                  ),
-                ])),
+                      gb.GbIconButton(
+                          icon: chevronBack(context),
+                          tooltip: MaterialLocalizations.of(context)
+                              .previousPageTooltip,
+                          onPressed: () => shiftAgendaDay(-1)),
+                      Expanded(
+                          child: Text(
+                              fmtDate('EEE d MMMM', agendaDay, l.localeName),
+                              textAlign: TextAlign.center,
+                              style: Theme.of(context).textTheme.titleMedium)),
+                      gb.GbIconButton(
+                        icon: chevronForward(context),
+                        tooltip:
+                            MaterialLocalizations.of(context).nextPageTooltip,
+                        backgroundColor: Theme.of(context).colorScheme.primary,
+                        iconColor: Theme.of(context).colorScheme.onPrimary,
+                        onPressed: () => shiftAgendaDay(1),
+                      ),
+                    ])),
                 Row(children: [
                   Expanded(
-                      child: Text(l.timeline,
+                      child: Text(l.agendaSlots,
                           style: Theme.of(context).textTheme.titleLarge)),
                   Container(
                       padding: const EdgeInsets.symmetric(
                           horizontal: 10, vertical: 6),
                       decoration: BoxDecoration(
-                          color: Theme.of(context)
-                              .extension<GoBarberColors>()!
-                              .lime,
+                          color:
+                              Theme.of(context).colorScheme.tertiaryContainer,
                           borderRadius: BorderRadius.circular(9999)),
-                      child: Text('${dayAppointments.length} RDV',
-                          style: Theme.of(context).textTheme.labelSmall))
+                      child: Text(l.agendaCount(dayAppointments.length),
+                          style: Theme.of(context)
+                              .textTheme
+                              .labelSmall
+                              ?.copyWith(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .onTertiaryContainer)))
                 ]),
-                const SizedBox(height: 8),
+                const SizedBox(height: 4),
                 gb.GbFilterChips(
                     items: [
-                      gb.GbFilterChipData('Tous',
+                      gb.GbFilterChipData(l.ownerFilterAll,
                           count: dayAppointments.length),
-                      for (final barber in agendaByBarber.keys)
+                      for (final barber in agendaBarbers)
                         gb.GbFilterChipData(barber.split(' ').first)
                     ],
-                    selectedIndex: agendaBarberFilter == null
+                    selectedIndex: selectedAgendaBarber == null
                         ? 0
-                        : agendaByBarber.keys
-                                .toList()
-                                .indexOf(agendaBarberFilter!) +
-                            1,
+                        : agendaBarbers.indexOf(selectedAgendaBarber) + 1,
                     onSelected: (index) => setState(() => agendaBarberFilter =
                         index == 0
                             ? null
-                            : agendaByBarber.keys.elementAt(index - 1))),
+                            : agendaBarbers.elementAt(index - 1))),
                 const SizedBox(height: 8),
                 if (ap.error != null)
-                  box(Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
+                  gb.GbCard(
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
                         Text(errorText(l, ap.error!)),
                         TextButton(
                             onPressed: currentUser == null
@@ -509,252 +654,307 @@ class _OwnerState extends State<OwnerShell> {
                       ]))
                 else if (!ap.loaded)
                   const LinearProgressIndicator()
-                else if (agendaGroups.isEmpty)
+                else if (filteredAgendaAppointments.isEmpty)
                   Padding(
                       padding: const EdgeInsets.all(24),
                       child: Center(
                           child: Text(l.noAppointmentsDay, style: muted)))
                 else
-                  for (final group in agendaGroups) ...[
-                    Padding(
-                        padding: const EdgeInsets.symmetric(vertical: 8),
-                        child: Row(children: [
-                          Expanded(
-                              child: Text(group.key,
-                                  style:
-                                      Theme.of(context).textTheme.titleMedium)),
-                          Text('${group.value.length} rendez-vous',
-                              style: Theme.of(context)
-                                  .textTheme
-                                  .bodySmall
-                                  ?.copyWith(
-                                      color: Theme.of(context)
-                                          .colorScheme
-                                          .onSurfaceVariant))
-                        ])),
-                    for (final appointment in group.value)
-                      agendaEntry(appointment),
-                  ],
+                  for (final appointment in filteredAgendaAppointments)
+                    agendaEntry(appointment),
               ])),
-      ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 112), children: [
-        Row(children: [
-          Expanded(
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                Text(l.navBarbers,
-                    style: Theme.of(context).textTheme.titleLarge),
-                Text('${cat.barbers.length} ${l.statBarbers.toLowerCase()}',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant))
-              ])),
-          _ownerCountBadge(context, cat.barbers.length)
-        ]),
-        const SizedBox(height: 12),
-        gb.GbSectionLabel(l.pendingInvitationsTitle, uppercase: false),
-        const SizedBox(height: 8),
-        if (invitations.loading)
-          const LinearProgressIndicator()
-        else if (invitations.error != null)
-          Text(errorText(l, invitations.error!))
-        else if (pendingInvitations.isEmpty)
-          Text(l.myInvitationsEmpty,
-              style: Theme.of(context).textTheme.bodySmall),
-        for (final invitation in pendingInvitations)
-          gb.GbCard(
-            padding: const EdgeInsets.all(12),
-            child: Row(children: [
-              Expanded(
-                  child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(invitation.email,
-                      textDirection: TextDirection.ltr,
+      ListView(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 112),
+        children: [
+          Row(children: [
+            const gb.GbBrandTile(size: 40),
+            const SizedBox(width: 10),
+            Expanded(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                  Text(l.ownerTeamTitle,
                       style: Theme.of(context).textTheme.titleMedium),
-                  Text(
-                      fmtDate('d MMM yyyy', invitation.createdAt, l.localeName),
-                      style: Theme.of(context).textTheme.bodySmall),
-                  Text(l.invStatusPending,
-                      style: Theme.of(context).textTheme.labelSmall),
-                ],
-              )),
-              TextButton(
-                onPressed: invitations.busy
+                  Text(l.ownerActiveBarbers(activeBarbers.length),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color:
+                              Theme.of(context).colorScheme.onSurfaceVariant)),
+                ])),
+            gb.GbActionPill(
+                label: l.ownerInviteShort,
+                icon: Icons.person_add_alt_1,
+                primary: true,
+                compact: true,
+                onPressed: currentUser == null || currentUser.isDemo
                     ? null
-                    : () async {
-                        final ok = await invitations.revoke(
-                            shopId: invitation.shopId,
-                            invitationId: invitation.id);
-                        if (!ok && mounted && invitations.error != null) {
-                          AppNotifier.error(errorText(l, invitations.error!));
-                        }
-                      },
-                child: Text(l.cancel),
-              ),
-            ]),
-          ),
-        const SizedBox(height: 16),
-        for (final b in cat.barbers)
-          Builder(builder: (context) {
-            final today = ap
-                .forShopDay(DateTime.now())
-                .where((a) => a.barberId == b.id)
-                .toList();
-            final now = DateTime.now();
-            final busy = today.any((a) =>
-                now.isAfter(a.start) &&
-                now.isBefore(a.end) &&
-                !a.status.releasesSlot);
-            final scheme = Theme.of(context).colorScheme;
-            return gb.GbCard(
-                padding: const EdgeInsets.all(12),
-                child: Row(children: [
-                  Stack(clipBehavior: Clip.none, children: [
-                    avatar(b.name),
-                    if (today.any(
-                        (a) => now.isAfter(a.start) && now.isBefore(a.end)))
-                      Positioned(
-                          bottom: 0,
-                          right: 0,
-                          child: Container(
-                              width: 10,
-                              height: 10,
-                              decoration: BoxDecoration(
-                                  color: busy
-                                      ? Theme.of(context)
-                                          .extension<GoBarberColors>()!
-                                          .warning
-                                      : Theme.of(context)
-                                          .extension<GoBarberColors>()!
-                                          .success,
-                                  shape: BoxShape.circle,
-                                  border: Border.all(
-                                      color: scheme.surfaceContainerLowest,
-                                      width: 1))))
-                  ]),
-                  const SizedBox(width: 12),
-                  Expanded(
-                      child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                        Text(b.name,
-                            style: Theme.of(context).textTheme.titleMedium),
-                        Text(
-                            '${l.roleEmployee} • ${today.length} ${l.statBookings.toLowerCase()}',
-                            style: Theme.of(context)
-                                .textTheme
-                                .bodySmall
-                                ?.copyWith(color: scheme.onSurfaceVariant)),
-                        if (b.userId.isEmpty)
-                          Text(l.unlinkedAccountLabel,
-                              style: Theme.of(context).textTheme.bodySmall)
-                      ])),
-                  PopupMenuButton<String>(
-                      icon: const Icon(Icons.more_vert),
-                      onSelected: (action) {
-                        if (action == 'delete')
-                          run(() async {
-                            await cat.removeBarber(b);
-                            if (currentUser != null) await ap.load(currentUser);
-                          });
-                      },
-                      itemBuilder: (_) => [
-                            PopupMenuItem(
-                                value: 'delete', child: Text(l.cancel))
-                          ]),
-                ]));
-          }),
-      ]),
-      ListView(padding: const EdgeInsets.fromLTRB(16, 16, 16, 112), children: [
-        Row(children: [
-          Expanded(
-              child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                Text(l.navServices,
-                    style: Theme.of(context).textTheme.titleLarge),
-                Text('${cat.services.length} ${l.navServices.toLowerCase()}',
-                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.onSurfaceVariant))
-              ])),
-          _ownerCountBadge(context, cat.services.length)
-        ]),
-        const SizedBox(height: 12),
-        for (final v in cat.services)
-          gb.GbCard(
-              padding: const EdgeInsets.all(12),
-              child: Row(children: [
-                Expanded(
-                    child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                      Text(v.name,
-                          style: Theme.of(context).textTheme.titleMedium),
-                      const SizedBox(height: 6),
-                      Row(children: [
-                        Icon(Icons.schedule,
-                            size: 15,
-                            color:
-                                Theme.of(context).colorScheme.onSurfaceVariant),
-                        const SizedBox(width: 4),
-                        Text(l.minutesShort(v.minutes),
-                            style: GoBarberTypography.monoSm().copyWith(
-                                color: Theme.of(context)
-                                    .colorScheme
-                                    .onSurfaceVariant))
-                      ])
-                    ])),
-                Text(money(v.priceMillimes),
-                    style: GoBarberTypography.monoMd().copyWith(
-                        color: Theme.of(context).colorScheme.onSurface)),
-                PopupMenuButton<String>(
-                    icon: const Icon(Icons.more_vert),
-                    onSelected: (action) {
-                      if (action == 'delete') run(() => cat.removeService(v));
-                    },
-                    itemBuilder: (_) => [
-                          PopupMenuItem(value: 'delete', child: Text(l.cancel))
-                        ]),
-              ])),
-      ]),
-    ];
-    return gb.GbScaffold(
-      appBar: gb.GbAppBar(
-        title: auth.user?.role == Role.owner ? l.ownerTitle : 'GoBarber',
-        variant: gb.GbAppBarVariant.owner,
-        actions: [
-          if (auth.user != null && !auth.user!.isDemo)
-            IconButton(
-                tooltip: l.inviteEmployeeTitle,
-                icon: const Icon(Icons.person_add),
-                onPressed: inviteEmployee),
-          IconButton(
-              tooltip: l.profileTitle,
-              icon: const Icon(Icons.person_outline),
-              onPressed: () => Navigator.push(context,
-                  MaterialPageRoute(builder: (_) => const ProfileScreen()))),
-          const LanguageMenu(),
-          IconButton(
-              tooltip: l.signOut,
-              icon: const Icon(Icons.logout),
-              onPressed: () => confirmSignOut(context)),
+                    : inviteEmployee),
+          ]),
+          const SizedBox(height: 16),
+          if (cat.error != null)
+            gb.GbCard(child: Text(errorText(l, cat.error!)))
+          else if (!cat.loaded)
+            const LinearProgressIndicator()
+          else if (activeBarbers.isEmpty)
+            gb.GbCard(child: Text(l.noBarber))
+          else
+            LayoutBuilder(builder: (context, constraints) {
+              final halfWidth = (constraints.maxWidth - 8) / 2;
+              return Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                children: [
+                  for (var index = 0; index < activeBarbers.length; index++)
+                    Builder(builder: (context) {
+                      final barber = activeBarbers[index];
+                      final appointments = ap
+                          .forShopDay(now)
+                          .where((appointment) =>
+                              appointment.barberId == barber.id)
+                          .toList();
+                      final busy = appointments.any((appointment) =>
+                          now.isAfter(appointment.start) &&
+                          now.isBefore(appointment.end) &&
+                          !appointment.status.releasesSlot);
+                      final nextAppointment = appointments
+                          .where((appointment) =>
+                              appointment.start.isAfter(now) &&
+                              !appointment.status.releasesSlot)
+                          .firstOrNull;
+                      final isFullWidth = activeBarbers.length.isOdd &&
+                          index == activeBarbers.length - 1;
+                      final scheme = Theme.of(context).colorScheme;
+                      Widget personPhoto(double size) => gb.GbAvatar(
+                            initials: barberInitials(barber.name),
+                            size: size,
+                            image: barber.photoUrl == null
+                                ? null
+                                : NetworkImage(barber.photoUrl!),
+                          );
+                      return SizedBox(
+                        width: isFullWidth ? constraints.maxWidth : halfWidth,
+                        child: gb.GbCard(
+                          surfaceColor: scheme.surfaceContainerLow,
+                          borderColor: scheme.outlineVariant,
+                          padding: const EdgeInsets.all(12),
+                          child: isFullWidth
+                              ? Row(children: [
+                                  personPhoto(44),
+                                  const SizedBox(width: 10),
+                                  Expanded(
+                                      child: Column(
+                                          crossAxisAlignment:
+                                              CrossAxisAlignment.start,
+                                          children: [
+                                        Text(barber.name,
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .titleSmall),
+                                        Text(
+                                            '${barber.specialty} • ${l.ownerReservationsCount(appointments.length)}',
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .bodySmall
+                                                ?.copyWith(
+                                                    color: scheme
+                                                        .onSurfaceVariant)),
+                                      ])),
+                                  barberAvailabilityBadge(
+                                      busy, nextAppointment?.start),
+                                  PopupMenuButton<String>(
+                                      icon: const Icon(Icons.more_vert),
+                                      onSelected: (action) {
+                                        if (action == 'delete') {
+                                          run(() async {
+                                            await cat.removeBarber(barber);
+                                            if (currentUser != null) {
+                                              await ap.load(currentUser);
+                                            }
+                                          });
+                                        }
+                                      },
+                                      itemBuilder: (_) => [
+                                            PopupMenuItem(
+                                                value: 'delete',
+                                                child: Text(l.cancel))
+                                          ]),
+                                ])
+                              : Column(children: [
+                                  personPhoto(48),
+                                  const SizedBox(height: 8),
+                                  Text(barber.name,
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .titleSmall),
+                                  if (barber.reviews > 0)
+                                    Text(
+                                        '${barber.specialty} • ${barber.rating.toStringAsFixed(1)} ★',
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: Theme.of(context)
+                                            .textTheme
+                                            .bodySmall),
+                                  Text(l.ownerReservationsCount(
+                                      appointments.length)),
+                                  barberAvailabilityBadge(
+                                      busy, nextAppointment?.start),
+                                  PopupMenuButton<String>(
+                                      icon: const Icon(Icons.more_vert),
+                                      onSelected: (action) {
+                                        if (action == 'delete') {
+                                          run(() async {
+                                            await cat.removeBarber(barber);
+                                            if (currentUser != null) {
+                                              await ap.load(currentUser);
+                                            }
+                                          });
+                                        }
+                                      },
+                                      itemBuilder: (_) => [
+                                            PopupMenuItem(
+                                                value: 'delete',
+                                                child: Text(l.cancel))
+                                          ]),
+                                ]),
+                        ),
+                      );
+                    }),
+                ],
+              );
+            }),
         ],
       ),
-      floatingActionButton: i < 2
-          ? null
-          : FloatingActionButton.extended(
-              onPressed: i == 2
-                  ? (auth.user == null || auth.user!.isDemo
-                      ? null
-                      : inviteEmployee)
-                  : addService,
-              icon: const Icon(Icons.add),
-              label: Text(i == 2 ? l.inviteEmployeeTitle : l.newService),
-              backgroundColor: Theme.of(context).colorScheme.primary,
-              foregroundColor: Theme.of(context).colorScheme.onPrimary,
-              shape: const StadiumBorder(),
+      ListView(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 112),
+        children: [
+          Row(children: [
+            const gb.GbBrandTile(size: 40),
+            const SizedBox(width: 10),
+            Expanded(
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                  Text(l.navTariffs,
+                      style: Theme.of(context).textTheme.titleMedium),
+                  Text(l.ownerServiceCount(cat.services.length),
+                      style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color:
+                              Theme.of(context).colorScheme.onSurfaceVariant)),
+                ])),
+            gb.GbActionPill(
+                label: l.ownerAddServiceShort,
+                icon: Icons.add,
+                primary: true,
+                compact: true,
+                onPressed: addService),
+          ]),
+          const SizedBox(height: 16),
+          if (cat.error != null)
+            gb.GbCard(child: Text(errorText(l, cat.error!)))
+          else if (!cat.loaded)
+            const LinearProgressIndicator()
+          else if (cat.services.isEmpty)
+            gb.GbCard(child: Text(l.noActiveServices))
+          else
+            gb.GbCard(
+              surfaceColor: Theme.of(context).colorScheme.surfaceContainerLow,
+              borderColor: Theme.of(context).colorScheme.outlineVariant,
+              padding: EdgeInsets.zero,
+              child: Column(children: [
+                for (var index = 0; index < cat.services.length; index++) ...[
+                  if (index > 0)
+                    Divider(
+                        height: 1,
+                        color: Theme.of(context).colorScheme.outlineVariant),
+                  Padding(
+                    padding: const EdgeInsets.all(12),
+                    child: Row(children: [
+                      Container(
+                          width: 40,
+                          height: 40,
+                          decoration: BoxDecoration(
+                              color: Theme.of(context)
+                                  .colorScheme
+                                  .surfaceContainerLowest,
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                  color: Theme.of(context)
+                                      .colorScheme
+                                      .outlineVariant)),
+                          child: Icon(Icons.content_cut,
+                              size: 18,
+                              color: Theme.of(context).colorScheme.tertiary)),
+                      const SizedBox(width: 10),
+                      Expanded(
+                          child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                            Text(cat.services[index].name,
+                                style: Theme.of(context).textTheme.titleSmall),
+                            const SizedBox(height: 2),
+                            Text(l.minutesShort(cat.services[index].minutes),
+                                style: GoBarberTypography.monoSm().copyWith(
+                                    color: Theme.of(context)
+                                        .colorScheme
+                                        .onSurfaceVariant)),
+                          ])),
+                      Text(money(cat.services[index].priceMillimes),
+                          style: GoBarberTypography.monoMd().copyWith(
+                              color: Theme.of(context).colorScheme.tertiary)),
+                      PopupMenuButton<String>(
+                          icon: const Icon(Icons.more_vert),
+                          onSelected: (action) {
+                            if (action == 'delete') {
+                              run(() => cat.removeService(cat.services[index]));
+                            }
+                          },
+                          itemBuilder: (_) => [
+                                PopupMenuItem(
+                                    value: 'delete', child: Text(l.cancel))
+                              ]),
+                    ]),
+                  ),
+                ],
+              ]),
             ),
+        ],
+      ),
+    ];
+    return gb.GbScaffold(
+      appBar: i == 0 || i >= 2
+          ? null
+          : gb.GbAppBar(
+              title: auth.user?.role != Role.owner
+                  ? 'GoBarber'
+                  : switch (i) {
+                      1 => l.navAgenda,
+                      2 => l.navBarbers,
+                      3 => l.navTariffs,
+                      _ => l.ownerTitle,
+                    },
+              variant: gb.GbAppBarVariant.owner,
+              actions: [
+                if (auth.user != null && !auth.user!.isDemo)
+                  IconButton(
+                      tooltip: l.inviteEmployeeTitle,
+                      icon: const Icon(Icons.person_add),
+                      onPressed: inviteEmployee),
+                IconButton(
+                    tooltip: l.profileTitle,
+                    icon: const Icon(Icons.person_outline),
+                    onPressed: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                            builder: (_) => const ProfileScreen()))),
+                const LanguageMenu(),
+                IconButton(
+                    tooltip: l.signOut,
+                    icon: const Icon(Icons.logout),
+                    onPressed: () => confirmSignOut(context)),
+              ],
+            ),
+      floatingActionButton: null,
       bottomNavigationBar: gb.GbFloatingNav(
         owner: true,
         selectedIndex: i,
@@ -774,7 +974,7 @@ class _OwnerState extends State<OwnerShell> {
           gb.GbNavItem(
               id: 'barbers',
               icon: Icons.content_cut,
-              label: l.navBarbers,
+              label: l.ownerTeamTitle,
               onTap: () => setState(() => i = 2)),
           gb.GbNavItem(
               id: 'services',

@@ -92,6 +92,19 @@ class UnavailableShopRepository implements ShopRepository {
   @override
   Future<Shop?> ownerShop(String shopId) async => _unavailable();
   @override
+  Future<void> updateIdentity({
+    required String shopId,
+    required String name,
+    required String city,
+  }) async =>
+      _unavailable();
+  @override
+  Future<void> updatePhotos({
+    required String shopId,
+    required List<String> photoUrls,
+  }) async =>
+      _unavailable();
+  @override
   Future<void> updateLocation({
     required String shopId,
     required String address,

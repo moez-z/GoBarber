@@ -566,11 +566,13 @@ class GbBarberHero extends StatelessWidget {
       required this.role,
       required this.onBack,
       this.rating,
-      this.shopName = ''});
+      this.shopName = '',
+      this.image});
   final String name, role;
   final String? rating;
   final String shopName;
   final VoidCallback onBack;
+  final ImageProvider? image;
   @override
   Widget build(BuildContext context) {
     final c =
@@ -579,10 +581,23 @@ class GbBarberHero extends StatelessWidget {
     return SizedBox(
         height: 240,
         child: Stack(fit: StackFit.expand, children: [
-          DecoratedBox(decoration: BoxDecoration(color: c.containerLow)),
-          Center(
-              child: Icon(Icons.content_cut,
-                  size: 72, color: s.onSurfaceVariant.withValues(alpha: .20))),
+          if (image != null)
+            Image(
+                image: image!,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) => DecoratedBox(
+                    decoration: BoxDecoration(color: c.containerLow),
+                    child: Center(
+                        child: Icon(Icons.content_cut,
+                            size: 72,
+                            color: s.onSurfaceVariant.withValues(alpha: .20)))))
+          else ...[
+            DecoratedBox(decoration: BoxDecoration(color: c.containerLow)),
+            Center(
+                child: Icon(Icons.content_cut,
+                    size: 72,
+                    color: s.onSurfaceVariant.withValues(alpha: .20))),
+          ],
           DecoratedBox(
               decoration: BoxDecoration(
                   gradient: LinearGradient(
@@ -747,11 +762,13 @@ class GbAppointmentCard extends StatelessWidget {
       this.note,
       this.tracking,
       this.action,
+      this.avatarImage,
       this.past = false});
   final String title, subtitle, statusLabel, date, price;
   final String? note;
   final GbClientStatus status;
   final Widget? tracking, action;
+  final ImageProvider? avatarImage;
   final bool past;
   @override
   Widget build(BuildContext context) {
@@ -763,7 +780,10 @@ class GbAppointmentCard extends StatelessWidget {
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 14, 16, 12),
           child: Row(children: [
-            GbAvatar(initials: title.isEmpty ? '?' : title[0], size: 40),
+            GbAvatar(
+                initials: title.isEmpty ? '?' : title[0],
+                image: avatarImage,
+                size: 40),
             const SizedBox(width: 10),
             Expanded(
                 child: Column(

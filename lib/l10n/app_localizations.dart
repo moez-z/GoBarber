@@ -1007,6 +1007,198 @@ abstract class AppLocalizations {
   /// **'Mon salon'**
   String get ownerTitle;
 
+  /// No description provided for @ownerRevenueToday.
+  ///
+  /// In fr, this message translates to:
+  /// **'Revenus du jour'**
+  String get ownerRevenueToday;
+
+  /// No description provided for @ownerVsYesterday.
+  ///
+  /// In fr, this message translates to:
+  /// **'vs hier'**
+  String get ownerVsYesterday;
+
+  /// No description provided for @ownerCompletedServices.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count} prestations encaissées'**
+  String ownerCompletedServices(int count);
+
+  /// No description provided for @ownerLiveSeats.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fauteuils en direct'**
+  String get ownerLiveSeats;
+
+  /// No description provided for @ownerTodayQueue.
+  ///
+  /// In fr, this message translates to:
+  /// **'File du jour'**
+  String get ownerTodayQueue;
+
+  /// No description provided for @ownerFree.
+  ///
+  /// In fr, this message translates to:
+  /// **'Libre'**
+  String get ownerFree;
+
+  /// No description provided for @ownerFilterAll.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tous'**
+  String get ownerFilterAll;
+
+  /// No description provided for @agendaSlots.
+  ///
+  /// In fr, this message translates to:
+  /// **'Créneaux'**
+  String get agendaSlots;
+
+  /// No description provided for @agendaCount.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count} RDV'**
+  String agendaCount(int count);
+
+  /// No description provided for @ownerTeamTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Équipe'**
+  String get ownerTeamTitle;
+
+  /// No description provided for @ownerActiveBarbers.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count} barbiers actifs'**
+  String ownerActiveBarbers(int count);
+
+  /// No description provided for @ownerServiceCount.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count} prestations'**
+  String ownerServiceCount(int count);
+
+  /// No description provided for @ownerReservationsCount.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count} RDV'**
+  String ownerReservationsCount(int count);
+
+  /// No description provided for @ownerAvailable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Disponible'**
+  String get ownerAvailable;
+
+  /// No description provided for @ownerBusy.
+  ///
+  /// In fr, this message translates to:
+  /// **'En pause'**
+  String get ownerBusy;
+
+  /// No description provided for @ownerInviteShort.
+  ///
+  /// In fr, this message translates to:
+  /// **'Inviter'**
+  String get ownerInviteShort;
+
+  /// No description provided for @ownerAddServiceShort.
+  ///
+  /// In fr, this message translates to:
+  /// **'Service'**
+  String get ownerAddServiceShort;
+
+  /// No description provided for @ownerEditShop.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier le salon'**
+  String get ownerEditShop;
+
+  /// No description provided for @ownerEditShopSubtitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Photos, adresse et horaires'**
+  String get ownerEditShopSubtitle;
+
+  /// No description provided for @ownerShopPhotos.
+  ///
+  /// In fr, this message translates to:
+  /// **'Photos du salon'**
+  String get ownerShopPhotos;
+
+  /// No description provided for @ownerPhotoCount.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count} / 6 photos'**
+  String ownerPhotoCount(int count);
+
+  /// No description provided for @ownerAddPhoto.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter'**
+  String get ownerAddPhoto;
+
+  /// No description provided for @ownerShopIdentity.
+  ///
+  /// In fr, this message translates to:
+  /// **'Identité'**
+  String get ownerShopIdentity;
+
+  /// No description provided for @ownerShopPresentation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Présentation'**
+  String get ownerShopPresentation;
+
+  /// No description provided for @ownerShopAddress.
+  ///
+  /// In fr, this message translates to:
+  /// **'Adresse'**
+  String get ownerShopAddress;
+
+  /// No description provided for @ownerShopHours.
+  ///
+  /// In fr, this message translates to:
+  /// **'Horaires'**
+  String get ownerShopHours;
+
+  /// No description provided for @ownerShopOpening.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ouverture'**
+  String get ownerShopOpening;
+
+  /// No description provided for @ownerShopClosing.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fermeture'**
+  String get ownerShopClosing;
+
+  /// No description provided for @ownerHoursUnavailable.
+  ///
+  /// In fr, this message translates to:
+  /// **'Les horaires du salon ne sont pas enregistrés.'**
+  String get ownerHoursUnavailable;
+
+  /// No description provided for @ownerShopSaved.
+  ///
+  /// In fr, this message translates to:
+  /// **'Informations du salon mises à jour.'**
+  String get ownerShopSaved;
+
+  /// No description provided for @ownerPhotosSaved.
+  ///
+  /// In fr, this message translates to:
+  /// **'Photos du salon mises à jour.'**
+  String get ownerPhotosSaved;
+
+  /// No description provided for @ownerPhotoUploadFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible d’envoyer les photos. Réessayez.'**
+  String get ownerPhotoUploadFailed;
+
   /// No description provided for @navOverview.
   ///
   /// In fr, this message translates to:

@@ -145,11 +145,13 @@ class GbActionPill extends StatelessWidget {
       required this.label,
       required this.onPressed,
       this.primary = false,
-      this.compact = false});
+      this.compact = false,
+      this.icon});
   final String label;
   final VoidCallback? onPressed;
   final bool primary;
   final bool compact;
+  final IconData? icon;
   @override
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
@@ -164,11 +166,21 @@ class GbActionPill extends StatelessWidget {
           padding:
               EdgeInsets.symmetric(horizontal: 16, vertical: compact ? 6 : 8),
         ),
-        child: Text(label,
-            style: Theme.of(context)
-                .textTheme
-                .labelSmall
-                ?.copyWith(color: primary ? s.onPrimary : s.onSurface)));
+        child: icon == null
+            ? Text(label,
+                style: Theme.of(context)
+                    .textTheme
+                    .labelSmall
+                    ?.copyWith(color: primary ? s.onPrimary : s.onSurface))
+            : Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(icon, size: 16),
+                const SizedBox(width: 4),
+                Text(label,
+                    style: Theme.of(context)
+                        .textTheme
+                        .labelSmall
+                        ?.copyWith(color: primary ? s.onPrimary : s.onSurface)),
+              ]));
   }
 }
 
@@ -195,7 +207,7 @@ class GbSalonCard extends StatelessWidget {
         padding: EdgeInsets.zero,
         onTap: onTap,
         child: ClipRRect(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(24),
             child: Column(children: [
               if (image != null)
                 GbSalonCover(image: image, rating: rating)
@@ -237,7 +249,13 @@ class GbSalonCover extends StatelessWidget {
         width: double.infinity,
         child: Stack(fit: StackFit.expand, children: [
           if (image != null)
-            Image(image: image!, fit: BoxFit.cover)
+            Image(
+                image: image!,
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) => ColoredBox(
+                    color: s.surfaceContainerLow,
+                    child: Icon(Icons.storefront,
+                        size: 48, color: s.onSurfaceVariant)))
           else
             ColoredBox(
                 color: s.surfaceContainerLow,
@@ -252,7 +270,7 @@ class GbSalonCover extends StatelessWidget {
             color: s.surfaceContainerLowest,
             elevation: 1,
             shadowColor: s.shadow.withValues(alpha: .06),
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(24),
             clipBehavior: Clip.antiAlias,
             child: cover)
         : cover;
@@ -260,9 +278,14 @@ class GbSalonCover extends StatelessWidget {
 }
 
 class GbSubAppBar extends StatelessWidget implements PreferredSizeWidget {
-  const GbSubAppBar({super.key, required this.title, this.actions = const []});
+  const GbSubAppBar(
+      {super.key,
+      required this.title,
+      this.actions = const [],
+      this.uppercaseTitle = true});
   final String title;
   final List<Widget> actions;
+  final bool uppercaseTitle;
   @override
   Size get preferredSize => const Size.fromHeight(kToolbarHeight);
   @override
@@ -284,7 +307,7 @@ class GbSubAppBar extends StatelessWidget implements PreferredSizeWidget {
                 size: 40,
                 icon: rtl ? Icons.arrow_forward : Icons.arrow_back,
                 onPressed: () => Navigator.maybePop(context))),
-        title: Text(title.toUpperCase(),
+        title: Text(uppercaseTitle ? title.toUpperCase() : title,
             style: Theme.of(context).textTheme.titleMedium?.copyWith(
                 color: s.onSurface,
                 fontWeight: FontWeight.w700,

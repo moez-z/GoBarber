@@ -30,6 +30,19 @@ service cloud.firestore {
     function signedIn() { return request.auth != null; }
     function isSelf(uid) { return signedIn() && request.auth.uid == uid; }
     function validText(v, min, max) { return v is string && v.size() >= min && v.size() <= max; }
+    function validShopPhotoUrl(v) {
+      return validText(v, 1, 500)
+        && v.matches('https://res[.]cloudinary[.]com/dofmbjoqy/image/upload/.*');
+    }
+    function validShopPhotoUrls(v) {
+      return v is list && v.size() <= 6
+        && (v.size() < 1 || validShopPhotoUrl(v[0]))
+        && (v.size() < 2 || validShopPhotoUrl(v[1]))
+        && (v.size() < 3 || validShopPhotoUrl(v[2]))
+        && (v.size() < 4 || validShopPhotoUrl(v[3]))
+        && (v.size() < 5 || validShopPhotoUrl(v[4]))
+        && (v.size() < 6 || validShopPhotoUrl(v[5]));
+    }
 
     // Only a verified e-mail can claim an invitation (anyone can register any address).
     function verifiedEmail() {
@@ -458,7 +471,7 @@ service cloud.firestore {
     }
 
     // ----------------------------------------------------------------- shops/{shopId}
-    // PUBLIC marketplace data only: name, city, status. Nothing about the owner.
+    // PUBLIC marketplace data only: name, city, photos, address/map and status. Nothing about the owner.
     // status is 'active' (listed) or 'suspended' (hidden from the public).
     match /shops/{shopId} {
       // Rules are not filters: marketplace queries MUST include where('status', '==', 'active').
@@ -496,6 +509,12 @@ service cloud.firestore {
         && request.resource.data.longitude >= -180
         && request.resource.data.longitude <= 180;
 
+      // Owners may update only a small gallery of public Cloudinary image URLs.
+      allow update: if isOwnerOf(shopId)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['photoUrls'])
+        && request.resource.data.keys().hasAll(['photoUrls'])
+        && validShopPhotoUrls(request.resource.data.photoUrls);
+
       // Suspend / reactivate: platform administrators only, and ONLY the status field.
       // (Owner identity lives in the private profile, which is immutable.)
       allow update: if isPlatformAdmin()
@@ -521,7 +540,7 @@ service cloud.firestore {
       }
 
       // Public catalog documents contain only storefront information. Tenant scope is inherited
-      // from this path; all writes are limited to the verified owner of an active shop.
+      // from this path; owner manages the card and a linked barber may update only its photo.
       match /barbers/{barberId} {
         allow read: if (get(/databases/$(database)/documents/shops/$(shopId)).data.status == 'active')
           || isOwnerOf(shopId) || isPlatformAdmin();
@@ -529,7 +548,7 @@ service cloud.firestore {
         allow create: if isOwnerOf(shopId)
           && get(/databases/$(database)/documents/shops/$(shopId)).data.status == 'active'
           && request.resource.data.keys().hasOnly(
-               ['name', 'specialty', 'active', 'rating', 'reviews', 'open', 'close', 'createdAt', 'employeeId'])
+               ['name', 'specialty', 'active', 'rating', 'reviews', 'open', 'close', 'createdAt', 'employeeId', 'photoUrl'])
           && request.resource.data.keys().hasAll(
                ['name', 'specialty', 'active', 'rating', 'reviews', 'open', 'close', 'createdAt'])
           && validText(request.resource.data.name, 2, 80)
@@ -545,12 +564,21 @@ service cloud.firestore {
           && request.resource.data.keys().hasAny(['employeeId'])
           && (request.resource.data.employeeId == request.auth.uid
             || activeBarberMember(shopId, request.resource.data.employeeId))
+          && (!request.resource.data.keys().hasAny(['photoUrl'])
+            || validShopPhotoUrl(request.resource.data.photoUrl))
           && request.resource.data.createdAt == request.time;
 
         allow update: if isOwnerOf(shopId)
           && get(/databases/$(database)/documents/shops/$(shopId)).data.status == 'active'
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['active'])
           && resource.data.active == true && request.resource.data.active == false;
+
+        // A linked barber can publish only their own profile photo on an active shop card.
+        allow update: if (isOwnerOf(shopId) || isActiveEmployeeOf(shopId))
+          && get(/databases/$(database)/documents/shops/$(shopId)).data.status == 'active'
+          && resource.data.employeeId == request.auth.uid
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['photoUrl'])
+          && validShopPhotoUrl(request.resource.data.photoUrl);
         allow delete: if false;
       }
 

@@ -7,9 +7,10 @@ import 'package:gobarber/core/errors/app_exception.dart';
 import 'package:gobarber/core/l10n_ext.dart';
 import 'package:gobarber/features/customer/invitations_screen.dart';
 import 'package:gobarber/core/ui/ui.dart' as gb;
-import 'package:gobarber/core/widgets/ui.dart' show roleLabel, confirmSignOut;
+import 'package:gobarber/core/widgets/ui.dart'
+    show roleLabel, confirmSignOut, chevronForward;
 import 'package:gobarber/data/repositories.dart';
-import 'package:gobarber/features/owner/shop_location_screen.dart';
+import 'package:gobarber/features/owner/shop_edit_screen.dart';
 import 'package:gobarber/models/shop.dart';
 import 'package:gobarber/models/user.dart';
 import 'package:gobarber/providers/auth_provider.dart';
@@ -252,20 +253,38 @@ class _ProfileScreenState extends State<ProfileScreen> {
           if (owner && user.shopId != null) ...[
             const SizedBox(height: 16),
             gb.GbCard(
-                onTap: () => Navigator.push(
-                    context,
-                    MaterialPageRoute<void>(
-                        builder: (_) =>
-                            ShopLocationScreen(shopId: user.shopId!))),
+                surfaceColor: s.surfaceContainerLow,
+                borderColor: s.outlineVariant,
+                onTap: () async {
+                  await Navigator.push<void>(
+                      context,
+                      MaterialPageRoute<void>(
+                          builder: (_) =>
+                              OwnerShopEditScreen(shopId: user.shopId!)));
+                  if (mounted) {
+                    setState(() {
+                      _ownerShop =
+                          context.read<ShopProvider>().ownerShop(user.shopId!);
+                    });
+                  }
+                },
                 child: Row(children: [
                   Icon(Icons.storefront,
                       color: Theme.of(context).colorScheme.primary),
                   const SizedBox(width: 12),
                   Expanded(
-                      child: Text(l.editShopLocation,
-                          style: Theme.of(context).textTheme.titleMedium)),
-                  Icon(Icons.chevron_right,
-                      color: Theme.of(context).colorScheme.tertiary),
+                      child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                        Text(l.ownerEditShop,
+                            style: Theme.of(context).textTheme.titleMedium),
+                        Text(l.ownerEditShopSubtitle,
+                            style: Theme.of(context)
+                                .textTheme
+                                .bodySmall
+                                ?.copyWith(color: s.onSurfaceVariant)),
+                      ])),
+                  Icon(chevronForward(context), color: s.tertiary),
                 ])),
           ],
           if (user.isDemo) ...[

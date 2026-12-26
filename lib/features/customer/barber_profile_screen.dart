@@ -128,11 +128,11 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
                   : _confirm)
           : null,
       child: ListView(controller: scrollController, children: [
-        // TODO(redesign): the public barber model has no hero photo.
         GbBarberHero(
             name: b.name,
             role: b.specialty,
             shopName: b.shop,
+            image: b.photoUrl == null ? null : NetworkImage(b.photoUrl!),
             onBack: () => Navigator.maybePop(context)),
         Padding(
             padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),

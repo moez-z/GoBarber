@@ -524,6 +524,116 @@ class AppLocalizationsFr extends AppLocalizations {
   String get ownerTitle => 'Mon salon';
 
   @override
+  String get ownerRevenueToday => 'Revenus du jour';
+
+  @override
+  String get ownerVsYesterday => 'vs hier';
+
+  @override
+  String ownerCompletedServices(int count) {
+    return '$count prestations encaissées';
+  }
+
+  @override
+  String get ownerLiveSeats => 'Fauteuils en direct';
+
+  @override
+  String get ownerTodayQueue => 'File du jour';
+
+  @override
+  String get ownerFree => 'Libre';
+
+  @override
+  String get ownerFilterAll => 'Tous';
+
+  @override
+  String get agendaSlots => 'Créneaux';
+
+  @override
+  String agendaCount(int count) {
+    return '$count RDV';
+  }
+
+  @override
+  String get ownerTeamTitle => 'Équipe';
+
+  @override
+  String ownerActiveBarbers(int count) {
+    return '$count barbiers actifs';
+  }
+
+  @override
+  String ownerServiceCount(int count) {
+    return '$count prestations';
+  }
+
+  @override
+  String ownerReservationsCount(int count) {
+    return '$count RDV';
+  }
+
+  @override
+  String get ownerAvailable => 'Disponible';
+
+  @override
+  String get ownerBusy => 'En pause';
+
+  @override
+  String get ownerInviteShort => 'Inviter';
+
+  @override
+  String get ownerAddServiceShort => 'Service';
+
+  @override
+  String get ownerEditShop => 'Modifier le salon';
+
+  @override
+  String get ownerEditShopSubtitle => 'Photos, adresse et horaires';
+
+  @override
+  String get ownerShopPhotos => 'Photos du salon';
+
+  @override
+  String ownerPhotoCount(int count) {
+    return '$count / 6 photos';
+  }
+
+  @override
+  String get ownerAddPhoto => 'Ajouter';
+
+  @override
+  String get ownerShopIdentity => 'Identité';
+
+  @override
+  String get ownerShopPresentation => 'Présentation';
+
+  @override
+  String get ownerShopAddress => 'Adresse';
+
+  @override
+  String get ownerShopHours => 'Horaires';
+
+  @override
+  String get ownerShopOpening => 'Ouverture';
+
+  @override
+  String get ownerShopClosing => 'Fermeture';
+
+  @override
+  String get ownerHoursUnavailable =>
+      'Les horaires du salon ne sont pas enregistrés.';
+
+  @override
+  String get ownerShopSaved => 'Informations du salon mises à jour.';
+
+  @override
+  String get ownerPhotosSaved => 'Photos du salon mises à jour.';
+
+  @override
+  String get ownerPhotoUploadFailed =>
+      'Impossible d’envoyer les photos. Réessayez.';
+
+  @override
   String get navOverview => 'Aperçu';
 
   @override

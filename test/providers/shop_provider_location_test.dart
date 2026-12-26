@@ -62,6 +62,19 @@ class _ShopRepository implements ShopRepository {
   Future<Shop?> ownerShop(String shopId) async => null;
 
   @override
+  Future<void> updateIdentity({
+    required String shopId,
+    required String name,
+    required String city,
+  }) async {}
+
+  @override
+  Future<void> updatePhotos({
+    required String shopId,
+    required List<String> photoUrls,
+  }) async {}
+
+  @override
   Future<void> updateLocation({
     required String shopId,
     required String address,

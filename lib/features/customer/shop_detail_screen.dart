@@ -24,6 +24,7 @@ class _ShopDetailScreenState extends State<ShopDetailScreen> {
   bool _loading = true;
   ErrorCode? _error;
   final _barbersKey = GlobalKey();
+  int _selectedPhotoIndex = 0;
 
   @override
   void initState() {
@@ -52,6 +53,9 @@ class _ShopDetailScreenState extends State<ShopDetailScreen> {
       final error = context.read<CatalogProvider>().error;
       setState(() {
         _shop = shop;
+        if (_selectedPhotoIndex >= shop.photoUrls.length) {
+          _selectedPhotoIndex = 0;
+        }
         _error = error;
         _loading = false;
       });
@@ -134,16 +138,25 @@ class _ShopDetailScreenState extends State<ShopDetailScreen> {
           ]),
         ),
       ),
-      // TODO(redesign): the public shop model has no photo, opening hours or rating.
       SliverToBoxAdapter(
         child: AspectRatio(
           aspectRatio: 1.34,
           child: ClipRRect(
             child: Stack(fit: StackFit.expand, children: [
-              ColoredBox(
-                  color: theme.colorScheme.surfaceContainerLow,
-                  child: Icon(Icons.storefront_outlined,
-                      size: 52, color: theme.colorScheme.onSurfaceVariant)),
+              if (shop.photoUrls.isNotEmpty)
+                Image.network(
+                  shop.photoUrls[_selectedPhotoIndex],
+                  fit: BoxFit.cover,
+                  errorBuilder: (context, error, stackTrace) => ColoredBox(
+                      color: theme.colorScheme.surfaceContainerLow,
+                      child: Icon(Icons.storefront_outlined,
+                          size: 52, color: theme.colorScheme.onSurfaceVariant)),
+                )
+              else
+                ColoredBox(
+                    color: theme.colorScheme.surfaceContainerLow,
+                    child: Icon(Icons.storefront_outlined,
+                        size: 52, color: theme.colorScheme.onSurfaceVariant)),
               Align(
                   alignment: Alignment.bottomCenter,
                   child: DecoratedBox(
@@ -182,6 +195,44 @@ class _ShopDetailScreenState extends State<ShopDetailScreen> {
           ),
         ),
       ),
+      if (shop.photoUrls.length > 1)
+        SliverToBoxAdapter(
+          child: SizedBox(
+            height: 76,
+            child: ListView.separated(
+              padding: const EdgeInsetsDirectional.fromSTEB(20, 8, 20, 0),
+              scrollDirection: Axis.horizontal,
+              itemCount: shop.photoUrls.length,
+              separatorBuilder: (_, __) => const SizedBox(width: 8),
+              itemBuilder: (context, index) => InkWell(
+                onTap: () => setState(() => _selectedPhotoIndex = index),
+                borderRadius: BorderRadius.circular(12),
+                child: Container(
+                  width: 76,
+                  decoration: BoxDecoration(
+                    borderRadius: BorderRadius.circular(12),
+                    border: Border.all(
+                      color: index == _selectedPhotoIndex
+                          ? theme.colorScheme.primary
+                          : theme.colorScheme.outlineVariant,
+                      width: index == _selectedPhotoIndex ? 2 : 1,
+                    ),
+                  ),
+                  clipBehavior: Clip.antiAlias,
+                  child: Image.network(
+                    shop.photoUrls[index],
+                    fit: BoxFit.cover,
+                    errorBuilder: (context, error, stackTrace) => ColoredBox(
+                      color: theme.colorScheme.surfaceContainerLow,
+                      child: Icon(Icons.storefront_outlined,
+                          color: theme.colorScheme.onSurfaceVariant),
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
       SliverPadding(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 112),
         sliver: SliverList.list(children: [
@@ -219,7 +270,10 @@ class _ShopDetailScreenState extends State<ShopDetailScreen> {
                       GbAvatar(
                           soft: true,
                           initials: barber.name.isEmpty ? '?' : barber.name[0],
-                          size: 48),
+                          size: 48,
+                          image: barber.photoUrl == null
+                              ? null
+                              : NetworkImage(barber.photoUrl!)),
                       const SizedBox(height: 8),
                       Text(barber.name,
                           maxLines: 1,

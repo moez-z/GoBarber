@@ -7,6 +7,7 @@ class Barber {
     required this.shop,
     this.shopId = '',
     this.email = '',
+    this.photoUrl,
     this.active = true,
     this.rating = 5.0,
     this.reviews = 0,
@@ -14,6 +15,7 @@ class Barber {
     this.close = 19,
   });
   final String id, userId, name, specialty, shop;
+  final String? photoUrl;
 
   /// Tenant id for this barber. Empty only for legacy in-memory demo records.
   final String shopId;

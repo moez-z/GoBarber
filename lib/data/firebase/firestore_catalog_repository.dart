@@ -78,6 +78,7 @@ class FirestoreCatalogRepository implements CatalogRepository {
                 ? data['userId'] as String
                 : '',
         email: '',
+        photoUrl: data['photoUrl'] is String ? data['photoUrl'] as String : null,
         name: data['name'] is String ? data['name'] as String : 'Barber',
         specialty:
             data['specialty'] is String ? data['specialty'] as String : '',

@@ -151,6 +151,10 @@ class _AppointmentsScreenState extends State<AppointmentsScreen> {
                       GbAppointmentCard(
                         title: salonName(a),
                         subtitle: '${a.barberName} • ${a.displayServiceName}',
+                        avatarImage: cat.barberById(a.barberId)?.photoUrl == null
+                            ? null
+                            : NetworkImage(
+                                cat.barberById(a.barberId)!.photoUrl!),
                         status: _status(a.status),
                         statusLabel: statusLabel(l, a.status),
                         date: dateRange(a),

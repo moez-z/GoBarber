@@ -9,8 +9,8 @@ never security. Tests: `security-tests/` (Firebase Emulator Suite, project `demo
 |---|---|---|
 | Anonymous | none | read ACTIVE shop documents and active public barber/service catalogs only |
 | Customer | signed in, `users/{uid}` | create/read own profile, edit own name and language, submit ONE owner application, read own application |
-| Shop owner | `users/{uid}` says owner of `shopId` **and** `shops/{shopId}/private/profile.ownerId == uid` | read their own shop even if suspended; edit own shop's public name/city; manage that active shop's public barber/service catalog; read its private employee roster; invite employees and revoke pending invitations |
-| Employee | explicit active `shops/{shopId}/employees/{uid}` membership plus matching employee user profile | read their own membership and appointments assigned to themselves in their shop; no colleague membership access |
+| Shop owner | `users/{uid}` says owner of `shopId` **and** `shops/{shopId}/private/profile.ownerId == uid` | read their own shop even if suspended; edit own shop's public name/city/photos/address/map pin; manage that active shop's public barber/service catalog; publish their photo to their own linked barber card; read its private employee roster; invite employees and revoke pending invitations |
+| Employee | explicit active `shops/{shopId}/employees/{uid}` membership plus matching employee user profile | read their own membership and appointments assigned to themselves in their shop; update only the photo on their own linked active barber card; no colleague membership access |
 | Platform administrator | existence of `platformAdmins/{uid}` | read users, applications, private profiles, every shop (active or suspended) and employee records across shops; review applications; suspend/reactivate shops |
 
 `users.role` and `users.shopId` are **UI/navigation hints** read by the Flutter app to choose a
@@ -29,13 +29,13 @@ document revokes the privilege immediately (rules) and at the next sign-in/refre
 
 ```
 platformAdmins/{uid}                   console-only authority record
-users/{uid}                            name, email, role (hint), shopId (hint), languageCode, createdAt
+users/{uid}                            name, email, role (hint), shopId (hint), languageCode, photoUrl, createdAt
 ownerApplications/{uid}                one per account; pending -> approved | rejected (terminal)
-shops/{shopId}                         PUBLIC: name, city, status ('active' | 'suspended'), createdAt
+shops/{shopId}                         PUBLIC: name, city, photoUrls, address/map, status ('active' | 'suspended'), createdAt
 shops/{shopId}/private/profile         PRIVATE: ownerId, applicationUid, phone, createdAt
 shops/{shopId}/employees/{uid}         membership: userId, status, invitationId, createdAt (created only by invitation acceptance)
 shops/{shopId}/invitations/{id}         email, role ('employee'), status, createdBy, createdAt (server time)
-shops/{shopId}/barbers/{barberId}      PUBLIC active barber profile; no email address
+shops/{shopId}/barbers/{barberId}      PUBLIC active barber profile and optional photoUrl; no email address
 shops/{shopId}/services/{serviceId}    PUBLIC active service name, duration and price
 shops/{shopId}/privateStaff/{staffId}  PRIVATE owner-only email-to-barber mapping
 appointments/{appointmentId}            private booking record; customer, owner, assigned employee, or admin reads
@@ -52,9 +52,11 @@ appointments/{appointmentId}            private booking record; customer, owner,
   `where('status', '==', 'active')`; an unfiltered `shops` query is refused for everyone except
   administrators. Owners can `get` their own (even suspended) shop but cannot list-query for it.
 * Only a platform administrator can change `status`, and that permission covers the `status`
-  field alone (not name, city, location, owner identity or the private profile). Owners can edit
-  name and city, or set the address and map coordinates together (valid address text and geographic
-  coordinate ranges). Shops cannot be deleted.
+  field alone (not name, city, location, photos, owner identity or the private profile). Owners can
+  edit name and city, set up to six validated Cloudinary photo URLs, or set the address and map
+  coordinates together (valid address text and geographic coordinate ranges). Shops cannot be deleted.
+* A linked active barber may update only the Cloudinary `photoUrl` on their own active public barber
+  card. The employee's full user document remains unreadable to customers and other staff.
 
 ## Owner approval: one atomic four-write batch
 

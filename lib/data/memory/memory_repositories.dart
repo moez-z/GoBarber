@@ -226,6 +226,21 @@ class MemoryShopRepository implements ShopRepository {
   Future<Shop?> ownerShop(String shopId) => activeShop(shopId);
 
   @override
+  Future<void> updateIdentity({
+    required String shopId,
+    required String name,
+    required String city,
+  }) =>
+      Future.error(const AppException(ErrorCode.permissionDenied));
+
+  @override
+  Future<void> updatePhotos({
+    required String shopId,
+    required List<String> photoUrls,
+  }) =>
+      Future.error(const AppException(ErrorCode.permissionDenied));
+
+  @override
   Future<void> updateLocation({
     required String shopId,
     required String address,

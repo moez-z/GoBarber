@@ -47,6 +47,84 @@ class ShopProvider extends ChangeNotifier {
 
   Future<Shop?> ownerShop(String id) => _repository.ownerShop(id);
 
+  Future<void> updateIdentity({
+    required String shopId,
+    required String name,
+    required String city,
+  }) {
+    final trimmedName = name.trim();
+    final trimmedCity = city.trim();
+    if (trimmedName.length < 2 ||
+        trimmedName.length > 80 ||
+        trimmedCity.length < 2 ||
+        trimmedCity.length > 60) {
+      throw const AppException(ErrorCode.invalidInput);
+    }
+    return _repository
+        .updateIdentity(shopId: shopId, name: trimmedName, city: trimmedCity)
+        .then((_) {
+      _shops = [
+        for (final shop in _shops)
+          if (shop.id == shopId)
+            Shop(
+              id: shop.id,
+              name: trimmedName,
+              city: trimmedCity,
+              photoUrls: shop.photoUrls,
+              description: shop.description,
+              address: shop.address,
+              latitude: shop.latitude,
+              longitude: shop.longitude,
+            )
+          else
+            shop,
+      ];
+      notifyListeners();
+    });
+  }
+
+  Future<void> updatePhotos({
+    required String shopId,
+    required List<String> photoUrls,
+  }) {
+    if (photoUrls.length > 6 || photoUrls.toSet().length != photoUrls.length) {
+      throw const AppException(ErrorCode.invalidInput);
+    }
+    for (final value in photoUrls) {
+      final uri = Uri.tryParse(value);
+      if (value.length > 500 ||
+          uri == null ||
+          uri.scheme != 'https' ||
+          uri.host != 'res.cloudinary.com' ||
+          !value.startsWith(
+              'https://res.cloudinary.com/dofmbjoqy/image/upload/')) {
+        throw const AppException(ErrorCode.invalidInput);
+      }
+    }
+    final photos = List<String>.unmodifiable(photoUrls);
+    return _repository
+        .updatePhotos(shopId: shopId, photoUrls: photos)
+        .then((_) {
+      _shops = [
+        for (final shop in _shops)
+          if (shop.id == shopId)
+            Shop(
+              id: shop.id,
+              name: shop.name,
+              city: shop.city,
+              photoUrls: photos,
+              description: shop.description,
+              address: shop.address,
+              latitude: shop.latitude,
+              longitude: shop.longitude,
+            )
+          else
+            shop,
+      ];
+      notifyListeners();
+    });
+  }
+
   Future<void> updateLocation({
     required String shopId,
     required String address,

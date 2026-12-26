@@ -6,7 +6,7 @@ import 'package:gobarber/data/firebase/firestore_identity_store.dart';
 import 'package:gobarber/data/repositories.dart';
 import 'package:gobarber/models/shop.dart';
 
-/// Reads public marketplace shops and updates owner-managed location details.
+/// Reads public marketplace shops and updates owner-managed public shop details.
 class FirestoreShopRepository implements ShopRepository {
   FirestoreShopRepository([FirebaseFirestore? db])
       : _db = db ?? FirebaseFirestore.instance;
@@ -76,6 +76,36 @@ class FirestoreShopRepository implements ShopRepository {
   }
 
   @override
+  Future<void> updateIdentity({
+    required String shopId,
+    required String name,
+    required String city,
+  }) async {
+    try {
+      await _db.collection('shops').doc(shopId).update({
+        'name': name.trim(),
+        'city': city.trim(),
+      });
+    } on FirebaseException catch (e) {
+      throw AppException(FirestoreIdentityStore.mapCode(e.code));
+    }
+  }
+
+  @override
+  Future<void> updatePhotos({
+    required String shopId,
+    required List<String> photoUrls,
+  }) async {
+    try {
+      await _db.collection('shops').doc(shopId).update({
+        'photoUrls': photoUrls,
+      });
+    } on FirebaseException catch (e) {
+      throw AppException(FirestoreIdentityStore.mapCode(e.code));
+    }
+  }
+
+  @override
   Future<void> updateLocation({
     required String shopId,
     required String address,
@@ -97,6 +127,12 @@ class FirestoreShopRepository implements ShopRepository {
         id: id,
         name: data['name'] as String,
         city: data['city'] as String,
+        photoUrls: data['photoUrls'] is List
+            ? (data['photoUrls'] as List)
+                .whereType<String>()
+                .take(6)
+                .toList(growable: false)
+            : const [],
         description: data['description'] is String
             ? (data['description'] as String).trim()
             : null,
