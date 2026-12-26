@@ -25,7 +25,7 @@ class BackendAuthRepository implements AuthRepository {
 
   Future<AppUser> _toUser(AuthAccount a) async {
     var role = Role.customer;
-    String? shopId, name, barberId, languageCode;
+    String? shopId, name, barberId, employeeType, languageCode;
     ApplicationStatus? application;
     final store = _store;
     if (store != null) {
@@ -54,13 +54,15 @@ class BackendAuthRepository implements AuthRepository {
               throw const AppException(ErrorCode.profileInvalid);
             }
             final membership =
-                await store.employeeMembershipStatus(a.uid, employeeShopId);
-            if (membership == null) {
+                await store.employeeMembership(a.uid, employeeShopId);
+            if (membership['status'] == null) {
               throw const AppException(ErrorCode.employeeMembershipMissing);
             }
-            if (membership != 'active') {
+            if (membership['status'] != 'active') {
               throw const AppException(ErrorCode.employeeMembershipInactive);
             }
+            barberId = membership['barberId'];
+            employeeType = membership['employeeType'];
           }
           if (role == Role.customer) {
             application = (await store.application(a.uid))?.status;
@@ -80,6 +82,7 @@ class BackendAuthRepository implements AuthRepository {
         emailVerified: a.emailVerified,
         shopId: shopId,
         barberId: barberId,
+        employeeType: employeeType,
         ownerApplication: application,
         languageCode: languageCode);
   }

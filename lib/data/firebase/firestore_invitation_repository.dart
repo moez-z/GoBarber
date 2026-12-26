@@ -61,10 +61,32 @@ class FirestoreInvitationRepository implements InvitationRepository {
           required EmployeeType employeeType}) =>
       _guard(() async {
         final normalizedEmail = email.trim().toLowerCase();
+        String? barberId;
+        if (employeeType == EmployeeType.barber) {
+          final cards = await _db
+              .collection('shops')
+              .doc(shopId)
+              .collection('barbers')
+              .where('active', isEqualTo: true)
+              .get();
+          for (final card in cards.docs) {
+            final staff = await _db
+                .collection('shops')
+                .doc(shopId)
+                .collection('privateStaff')
+                .doc(card.id)
+                .get();
+            if (staff.data()?['email'] == normalizedEmail) {
+              barberId = card.id;
+              break;
+            }
+          }
+        }
         final data = <String, dynamic>{
           'shopId': shopId,
           'email': normalizedEmail,
           'employeeType': employeeType.name,
+          if (barberId != null) 'barberId': barberId,
           'role': Role.employee.name,
           'status': InvitationStatus.pending.name,
           'createdBy': ownerUid,
@@ -200,7 +222,11 @@ class FirestoreInvitationRepository implements InvitationRepository {
         };
         final userUpdate = <String, dynamic>{
           'role': Role.employee.name,
-          'shopId': shopId
+          'shopId': shopId,
+          'employeeType': employeeType.name,
+          if (employeeType == EmployeeType.barber &&
+              invitation.barberId != null)
+            'barberId': invitation.barberId,
         };
         // ONE atomic batch of three writes. firestore.rules checks each write against the
         // post-batch state of the others (same invitation, shop, user and verified e-mail).

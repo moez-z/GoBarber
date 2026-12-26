@@ -11,11 +11,13 @@ class GbProfileAppBar extends StatelessWidget implements PreferredSizeWidget {
       required this.logoutLabel,
       required this.onLanguage,
       required this.onLogout,
+      this.onBack,
       this.owner = false,
       this.showBack = false,
       this.showLanguage = false});
   final String title, languageLabel, logoutLabel;
   final VoidCallback onLanguage, onLogout;
+  final VoidCallback? onBack;
   final bool owner;
   final bool showBack, showLanguage;
   @override
@@ -42,7 +44,8 @@ class GbProfileAppBar extends StatelessWidget implements PreferredSizeWidget {
                   child: GbIconButton(
                       size: 36,
                       icon: rtl ? Icons.arrow_forward : Icons.arrow_back,
-                      onPressed: () => Navigator.maybePop(context))))
+                      onPressed:
+                          onBack ?? () => Navigator.maybePop(context))))
           : null,
       titleSpacing: 12,
       centerTitle: false,

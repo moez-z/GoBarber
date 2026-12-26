@@ -34,6 +34,7 @@ class MemoryIdentityStore implements IdentityStore {
 
   /// Invitation id linked to each accepted employee membership.
   final employeeInvitationIds = <String, Map<String, String>>{};
+  final employeeBarberIds = <String, Map<String, String>>{};
   int _shopSeq = 0;
 
   /// Simulates a Firestore outage.
@@ -56,13 +57,16 @@ class MemoryIdentityStore implements IdentityStore {
     employees.putIfAbsent(shopId, () => {})[uid] = 'active';
     employeeTypes.putIfAbsent(shopId, () => {})[uid] = employeeType.name;
     employeeInvitationIds.putIfAbsent(shopId, () => {})[uid] = invitationId;
+
     profiles[uid] = UserProfile(
         uid: p.uid,
         name: p.name,
         email: p.email,
         role: Role.employee,
         shopId: shopId,
-        languageCode: p.languageCode);
+        languageCode: p.languageCode,
+        barberId: employeeBarberIds[shopId]?[uid],
+        employeeType: employeeType.name);
   }
 
   /// Test helper: how the CEO is bootstrapped (a `platformAdmins/{uid}` document in the console).
@@ -112,13 +116,19 @@ class MemoryIdentityStore implements IdentityStore {
       shopId: profile.shopId,
       languageCode: languageCode,
       barberId: profile.barberId,
+      employeeType: profile.employeeType,
     );
   }
 
   @override
-  Future<String?> employeeMembershipStatus(String uid, String shopId) async {
+  Future<Map<String, String?>> employeeMembership(
+      String uid, String shopId) async {
     _check();
-    return employees[shopId]?[uid];
+    return {
+      'status': employees[shopId]?[uid],
+      'employeeType': employeeTypes[shopId]?[uid],
+      'barberId': employeeBarberIds[shopId]?[uid],
+    };
   }
 
   @override

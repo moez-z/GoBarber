@@ -643,6 +643,35 @@ class AppLocalizationsFr extends AppLocalizations {
   String get navPlanning => 'Planning';
 
   @override
+  String get navPhotos => 'Photos';
+
+  @override
+  String get employeeProfileTitle => 'Mon profil';
+
+  @override
+  String get employeePersonalInfo => 'Informations personnelles';
+
+  @override
+  String get employeeAccount => 'Compte';
+
+  @override
+  String employeeRoleShop(String shopName) {
+    return 'Barbier • $shopName';
+  }
+
+  @override
+  String get declineAppointmentConfirmation => 'Refuser ce rendez-vous ?';
+
+  @override
+  String get previousDay => 'Jour précédent';
+
+  @override
+  String get nextDay => 'Jour suivant';
+
+  @override
+  String get appointmentActions => 'Options du rendez-vous';
+
+  @override
   String get navBarbers => 'Barbiers';
 
   @override

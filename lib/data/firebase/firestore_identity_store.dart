@@ -31,7 +31,7 @@ class FirestoreIdentityStore implements IdentityStore {
 
         final role = userData?['role'];
         final shopId = userData?['shopId'];
-        if ((role == 'employee' || role == 'owner') && shopId is String) {
+        if (role == 'owner' && shopId is String) {
           try {
             final shopRef = _db.collection('shops').doc(shopId);
             final shopSnapshot = await shopRef.get();
@@ -48,6 +48,30 @@ class FirestoreIdentityStore implements IdentityStore {
             // A suspended shop's employee cannot read its public catalog. Their own
             // private user photo still saves; they can re-save it after access is restored.
             if (error.code != 'permission-denied') rethrow;
+          }
+        }
+        if (role == 'employee' && userData?['employeeType'] == 'barber' &&
+            shopId is String) {
+          final membership = await _db
+              .collection('shops')
+              .doc(shopId)
+              .collection('employees')
+              .doc(uid)
+              .get();
+          final invitationId = membership.data()?['invitationId'];
+          if (invitationId is String && invitationId.isNotEmpty) {
+            final invitation = await _db
+                .collection('shops')
+                .doc(shopId)
+                .collection('invitations')
+                .doc(invitationId)
+                .get();
+            final barberId = invitation.data()?['barberId'];
+            if (barberId is String && barberId.isNotEmpty) {
+              batch.update(
+                  _db.collection('shops').doc(shopId).collection('barbers').doc(barberId),
+                  {'photoUrl': url});
+            }
           }
         }
         await batch.commit();
@@ -111,8 +135,10 @@ class FirestoreIdentityStore implements IdentityStore {
     }
     final languageCode = m['languageCode'];
     final barberId = m['barberId'];
+    final employeeType = m['employeeType'];
     if ((languageCode != null && languageCode is! String) ||
-        (barberId != null && barberId is! String)) {
+        (barberId != null && barberId is! String) ||
+        (employeeType != null && employeeType is! String)) {
       throw const AppException(ErrorCode.profileInvalid);
     }
     return UserProfile(
@@ -123,6 +149,7 @@ class FirestoreIdentityStore implements IdentityStore {
       shopId: shopId as String?,
       languageCode: languageCode as String?,
       barberId: barberId as String?,
+      employeeType: employeeType as String?,
     );
   }
 
@@ -160,7 +187,7 @@ class FirestoreIdentityStore implements IdentityStore {
       });
 
   @override
-  Future<String?> employeeMembershipStatus(String uid, String shopId) =>
+  Future<Map<String, String?>> employeeMembership(String uid, String shopId) =>
       _guard(() async {
         final snapshot = await _db
             .collection('shops')
@@ -168,7 +195,26 @@ class FirestoreIdentityStore implements IdentityStore {
             .collection('employees')
             .doc(uid)
             .get();
-        return snapshot.data()?['status'] as String?;
+        final data = snapshot.data();
+        final invitationId = data?['invitationId'];
+        if (invitationId is! String || invitationId.isEmpty) {
+          return {
+            'status': data?['status'] as String?,
+            'employeeType': data?['employeeType'] as String?,
+            'barberId': null,
+          };
+        }
+        final invitation = await _db
+            .collection('shops')
+            .doc(shopId)
+            .collection('invitations')
+            .doc(invitationId)
+            .get();
+        return {
+          'status': data?['status'] as String?,
+          'employeeType': data?['employeeType'] as String?,
+          'barberId': invitation.data()?['barberId'] as String?,
+        };
       });
 
   @override

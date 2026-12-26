@@ -11,12 +11,14 @@ class UserProfile {
     this.shopId,
     this.languageCode,
     this.barberId,
+    this.employeeType,
   });
   final String uid, name, email;
   final Role role;
   final String? shopId;
   final String? languageCode;
   final String? barberId;
+  final String? employeeType;
 
   UserProfile copyWith({String? name, String? languageCode}) => UserProfile(
         uid: uid,
@@ -26,6 +28,7 @@ class UserProfile {
         shopId: shopId,
         languageCode: languageCode ?? this.languageCode,
         barberId: barberId,
+        employeeType: employeeType,
       );
 }
 
@@ -51,8 +54,8 @@ abstract class IdentityStore {
     required String languageCode,
   });
 
-  /// Status at `shops/{shopId}/employees/{uid}`. A missing document returns null.
-  Future<String?> employeeMembershipStatus(String uid, String shopId);
+  /// Current employee membership details for the signed-in uid.
+  Future<Map<String, String?>> employeeMembership(String uid, String shopId);
 
   /// Whether `platformAdmins/{uid}` exists. This record is the ONLY source of platform-admin
   /// privilege (it can be created only in the Firebase Console). `users.role` is just a hint.

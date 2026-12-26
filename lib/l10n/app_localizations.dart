@@ -1217,6 +1217,60 @@ abstract class AppLocalizations {
   /// **'Planning'**
   String get navPlanning;
 
+  /// No description provided for @navPhotos.
+  ///
+  /// In fr, this message translates to:
+  /// **'Photos'**
+  String get navPhotos;
+
+  /// No description provided for @employeeProfileTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mon profil'**
+  String get employeeProfileTitle;
+
+  /// No description provided for @employeePersonalInfo.
+  ///
+  /// In fr, this message translates to:
+  /// **'Informations personnelles'**
+  String get employeePersonalInfo;
+
+  /// No description provided for @employeeAccount.
+  ///
+  /// In fr, this message translates to:
+  /// **'Compte'**
+  String get employeeAccount;
+
+  /// No description provided for @employeeRoleShop.
+  ///
+  /// In fr, this message translates to:
+  /// **'Barbier • {shopName}'**
+  String employeeRoleShop(String shopName);
+
+  /// No description provided for @declineAppointmentConfirmation.
+  ///
+  /// In fr, this message translates to:
+  /// **'Refuser ce rendez-vous ?'**
+  String get declineAppointmentConfirmation;
+
+  /// No description provided for @previousDay.
+  ///
+  /// In fr, this message translates to:
+  /// **'Jour précédent'**
+  String get previousDay;
+
+  /// No description provided for @nextDay.
+  ///
+  /// In fr, this message translates to:
+  /// **'Jour suivant'**
+  String get nextDay;
+
+  /// No description provided for @appointmentActions.
+  ///
+  /// In fr, this message translates to:
+  /// **'Options du rendez-vous'**
+  String get appointmentActions;
+
   /// No description provided for @navBarbers.
   ///
   /// In fr, this message translates to:

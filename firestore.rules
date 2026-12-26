@@ -326,7 +326,11 @@ service cloud.firestore {
         && usr.email == before.email
         && before.get('employeeType', null) in ['barber', 'nonBarber']
         && mem.employeeType == before.employeeType
-        && !mem.keys().hasAny(['barberId']);
+        && !mem.keys().hasAny(['barberId'])
+        && usr.employeeType == mem.employeeType
+        && (!usr.keys().hasAny(['barberId'])
+          || (mem.employeeType == 'barber'
+            && usr.barberId == before.get('barberId', null)));
     }
 
     // Spoke: the user becomes an employee only through a membership + invitation accepted in
@@ -344,7 +348,11 @@ service cloud.firestore {
         && before.shopId == shopId
         && before.email == request.auth.token.email
         && before.get('employeeType', null) in ['barber', 'nonBarber']
-        && mem.employeeType == before.employeeType;
+        && mem.employeeType == before.employeeType
+        && getAfter(/databases/$(database)/documents/users/$(uid)).data.employeeType == mem.employeeType
+        && (!getAfter(/databases/$(database)/documents/users/$(uid)).data.keys().hasAny(['barberId'])
+          || (mem.employeeType == 'barber'
+            && getAfter(/databases/$(database)/documents/users/$(uid)).data.barberId == before.get('barberId', null)));
     }
 
     // ------------------------------------------------------------ platformAdmins/{uid}
@@ -404,10 +412,19 @@ service cloud.firestore {
       // Employee provisioning leg of the invitation-acceptance batch (the user, themselves):
       // customer -> employee of ONE shop, only together with an accepted invitation + membership.
       allow update: if isSelf(uid)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['role', 'shopId'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+             ['role', 'shopId', 'employeeType', 'barberId'])
         && resource.data.role == 'customer'
         && request.resource.data.role == 'employee'
         && request.resource.data.shopId is string
+        && request.resource.data.keys().hasAny(['employeeType'])
+        && request.resource.data.employeeType == getAfter(
+          /databases/$(database)/documents/shops/$(request.resource.data.shopId)/employees/$(uid)).data.employeeType
+        && (!request.resource.data.keys().hasAny(['barberId'])
+          || (request.resource.data.employeeType == 'barber'
+            && request.resource.data.barberId == getAfter(
+              /databases/$(database)/documents/shops/$(request.resource.data.shopId)/invitations/$(getAfter(
+                /databases/$(database)/documents/shops/$(request.resource.data.shopId)/employees/$(uid)).data.invitationId)).data.get('barberId', null)))
         && employeeSpokeOk(uid, request.resource.data.shopId);
 
       allow delete: if false;

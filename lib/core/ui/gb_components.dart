@@ -64,10 +64,12 @@ class GbFloatingNav extends StatelessWidget {
       {super.key,
       required this.items,
       required this.selectedIndex,
-      this.owner = false});
+      this.owner = false,
+      this.showAllLabels = true});
   final List<GbNavItem> items;
   final int selectedIndex;
   final bool owner;
+  final bool showAllLabels;
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -97,16 +99,20 @@ class GbFloatingNav extends StatelessWidget {
                                 child: _NavButton(
                                     item: items[i],
                                     selected: i == selectedIndex,
-                                    owner: owner)),
+                                    owner: owner,
+                                    showAllLabels: showAllLabels)),
                         ]))))));
   }
 }
 
 class _NavButton extends StatelessWidget {
   const _NavButton(
-      {required this.item, required this.selected, required this.owner});
+      {required this.item,
+      required this.selected,
+      required this.owner,
+      required this.showAllLabels});
   final GbNavItem item;
-  final bool selected, owner;
+  final bool selected, owner, showAllLabels;
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
@@ -154,7 +160,7 @@ class _NavButton extends StatelessWidget {
                                         : scheme.onSurfaceVariant)),
                       ],
                     )
-                  : Row(
+              : Row(
                       mainAxisSize: MainAxisSize.min,
                       mainAxisAlignment: MainAxisAlignment.center,
                       children: [
@@ -165,18 +171,20 @@ class _NavButton extends StatelessWidget {
                                 ? scheme.onPrimary
                                 : scheme.onSurfaceVariant,
                           ),
-                          const SizedBox(width: 5),
-                          Flexible(
-                              child: Text(item.label,
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: Theme.of(context)
-                                      .textTheme
-                                      .labelSmall
-                                      ?.copyWith(
-                                          color: selected
-                                              ? scheme.onPrimary
-                                              : scheme.onSurfaceVariant))),
+                          if (selected || showAllLabels) ...[
+                            const SizedBox(width: 5),
+                            Flexible(
+                                child: Text(item.label,
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: Theme.of(context)
+                                        .textTheme
+                                        .labelSmall
+                                        ?.copyWith(
+                                            color: selected
+                                                ? scheme.onPrimary
+                                                : scheme.onSurfaceVariant))),
+                          ],
                         ]),
             ),
           ),

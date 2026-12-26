@@ -14,12 +14,19 @@ import 'package:gobarber/features/owner/shop_edit_screen.dart';
 import 'package:gobarber/models/shop.dart';
 import 'package:gobarber/models/user.dart';
 import 'package:gobarber/providers/auth_provider.dart';
+import 'package:gobarber/providers/invitation_provider.dart';
 import 'package:gobarber/providers/locale_provider.dart';
 import 'package:gobarber/providers/shop_provider.dart';
 
 class ProfileScreen extends StatefulWidget {
-  const ProfileScreen({super.key, this.showBottomClearance = false});
+  const ProfileScreen(
+      {super.key,
+      this.showBottomClearance = false,
+      this.onBack,
+      this.employeePresentation = false});
   final bool showBottomClearance;
+  final VoidCallback? onBack;
+  final bool employeePresentation;
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -194,29 +201,31 @@ class _ProfileScreenState extends State<ProfileScreen> {
           child: Center(child: CircularProgressIndicator()));
     }
     final owner = user.role == Role.owner;
+    final employee = user.role == Role.employee && widget.employeePresentation;
     final s = Theme.of(context).colorScheme;
     final decoration =
         gb.GbProfileLabeledField.decoration(context, owner: owner);
     return gb.GbScaffold(
       appBar: gb.GbProfileAppBar(
-        owner: owner,
-        showBack: owner || user.role == Role.employee,
-        showLanguage: user.role == Role.employee,
-        title: l.profileTitle,
+        owner: owner || employee,
+        showBack: owner || employee,
+        showLanguage: employee,
+        title: employee ? l.employeeProfileTitle : l.profileTitle,
         languageLabel: l.language,
         logoutLabel: l.signOut,
         onLanguage: _pickLanguage,
         onLogout: () => confirmSignOut(context),
+        onBack: widget.onBack,
       ),
       child: ListView(
         padding: EdgeInsets.fromLTRB(
             owner ? 16 : 20,
-            owner ? 16 : 12,
+            owner || employee ? 16 : 12,
             owner ? 16 : 20,
             (widget.showBottomClearance ? 112 : 24) +
                 MediaQuery.paddingOf(context).bottom),
         children: [
-          if (!owner && !user.isDemo) ...[
+          if (!owner && !employee && !user.isDemo) ...[
             Align(
                 alignment: AlignmentDirectional.centerEnd,
                 child: gb.GbIconButton(
@@ -233,9 +242,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
               builder: (context, shopSnapshot) => gb.GbProfileIdentityCard(
                     name: user.name,
                     role: user.role,
-                    roleLabel: roleLabel(l, user.role),
+                    roleLabel: employee ? l.roleEmployee : roleLabel(l, user.role),
                     subtitle: owner
                         ? '${shopSnapshot.data?.name ?? l.profileShop} • ${l.profileActiveAccount}'
+                        : employee
+                            ? l.employeeRoleShop(context
+                                    .watch<InvitationProvider>()
+                                    .acceptedEmploymentInvitation
+                                    ?.shopName ??
+                                l.profileShop)
                         : null,
                     photoLabel: l.profilePhoto,
                     onPhoto: user.isDemo || _uploadingPhoto
@@ -296,7 +311,31 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ?.copyWith(color: s.onSurfaceVariant)),
           ],
           const SizedBox(height: 24),
-          Form(
+          if (employee) ...[
+            gb.GbSectionLabel(l.employeePersonalInfo),
+            const SizedBox(height: 12),
+            gb.GbProfileLabeledField(
+              label: l.profileName,
+              counter: '${_name.text.length}/80',
+              child: TextFormField(
+                controller: _name,
+                maxLength: 80,
+                enabled: false,
+                decoration: decoration.copyWith(counterText: ''),
+              ),
+            ),
+            const SizedBox(height: 24),
+            gb.GbSectionLabel(l.employeeAccount),
+            const SizedBox(height: 12),
+            gb.GbInfoRowsCard(rows: [
+              gb.GbInfoRow(
+                  label: l.profileEmail, value: user.email, icon: Icons.lock),
+              gb.GbInfoRow(
+                  label: l.profileRole,
+                  value: l.roleEmployee,
+                  icon: Icons.verified_user),
+            ]),
+          ] else Form(
             key: _formKey,
             child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,

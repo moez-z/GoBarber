@@ -32,6 +32,7 @@ class AppUser {
     this.shopId,
     this.ownerApplication,
     this.barberId,
+    this.employeeType,
     this.languageCode,
   });
   final String id, name, email;
@@ -50,6 +51,7 @@ class AppUser {
 
   /// Barber catalog profile linked by the invitation, when the owner invited a listed barber.
   final String? barberId;
+  final String? employeeType;
 
   /// Stored preferred language (`fr` or `ar`), if the account has chosen one.
   final String? languageCode;
@@ -68,6 +70,7 @@ class AppUser {
         shopId: shopId,
         ownerApplication: ownerApplication,
         barberId: barberId,
+        employeeType: employeeType,
         languageCode: languageCode ?? this.languageCode,
       );
 }

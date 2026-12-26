@@ -636,6 +636,35 @@ class AppLocalizationsAr extends AppLocalizations {
   String get navPlanning => 'البرنامج';
 
   @override
+  String get navPhotos => 'الصور';
+
+  @override
+  String get employeeProfileTitle => 'ملفي الشخصي';
+
+  @override
+  String get employeePersonalInfo => 'المعلومات الشخصية';
+
+  @override
+  String get employeeAccount => 'الحساب';
+
+  @override
+  String employeeRoleShop(String shopName) {
+    return 'حلاق • $shopName';
+  }
+
+  @override
+  String get declineAppointmentConfirmation => 'هل تريد رفض هذا الموعد؟';
+
+  @override
+  String get previousDay => 'اليوم السابق';
+
+  @override
+  String get nextDay => 'اليوم التالي';
+
+  @override
+  String get appointmentActions => 'خيارات الموعد';
+
+  @override
   String get navBarbers => 'الحلّاقة';
 
   @override
