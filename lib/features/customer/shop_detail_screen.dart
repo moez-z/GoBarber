@@ -119,80 +119,64 @@ class _ShopDetailScreenState extends State<ShopDetailScreen> {
     final theme = Theme.of(context);
     return CustomScrollView(slivers: [
       SliverToBoxAdapter(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-          child: Row(children: [
-            GbIconButton(
-                size: 40,
-                icon: Directionality.of(context) == TextDirection.rtl
-                    ? Icons.arrow_forward
-                    : Icons.arrow_back,
-                onPressed: () => Navigator.maybePop(context)),
-            const SizedBox(width: 12),
-            Expanded(
-                child: Text(shop.name.toUpperCase(),
-                    textAlign: TextAlign.center,
-                    style: theme.textTheme.titleMedium?.copyWith(
-                        fontWeight: FontWeight.w700, letterSpacing: 1))),
-            const SizedBox(width: 52),
-          ]),
-        ),
-      ),
-      SliverToBoxAdapter(
-        child: AspectRatio(
-          aspectRatio: 1.34,
-          child: ClipRRect(
-            child: Stack(fit: StackFit.expand, children: [
-              if (shop.photoUrls.isNotEmpty)
-                Image.network(
-                  shop.photoUrls[_selectedPhotoIndex],
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) => ColoredBox(
-                      color: theme.colorScheme.surfaceContainerLow,
-                      child: Icon(Icons.storefront_outlined,
-                          size: 52, color: theme.colorScheme.onSurfaceVariant)),
-                )
-              else
-                ColoredBox(
-                    color: theme.colorScheme.surfaceContainerLow,
+        child: SizedBox(
+          height: 300,
+          child: Stack(fit: StackFit.expand, children: [
+            if (shop.photoUrls.isNotEmpty)
+              Image.network(
+                shop.photoUrls[_selectedPhotoIndex],
+                fit: BoxFit.cover,
+                errorBuilder: (context, error, stackTrace) => ColoredBox(
+                    color: s.surfaceContainerLow,
                     child: Icon(Icons.storefront_outlined,
-                        size: 52, color: theme.colorScheme.onSurfaceVariant)),
-              Align(
-                  alignment: Alignment.bottomCenter,
-                  child: DecoratedBox(
-                    decoration: BoxDecoration(
-                        gradient: LinearGradient(
-                            begin: Alignment.topCenter,
-                            end: Alignment.bottomCenter,
-                            colors: [
-                          theme.colorScheme.onSurface.withValues(alpha: 0),
-                          theme.colorScheme.onSurface.withValues(alpha: .72),
-                        ])),
-                    child: SizedBox(
-                      width: double.infinity,
-                      child: Padding(
-                        padding: const EdgeInsets.fromLTRB(16, 48, 16, 14),
-                        child: Column(
-                            mainAxisSize: MainAxisSize.min,
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(shop.name,
-                                  style: theme.textTheme.headlineMedium
-                                      ?.copyWith(
-                                          color: theme.colorScheme.surface)),
-                              Text(
-                                  shop.address?.isNotEmpty == true
-                                      ? '${shop.address}, ${shop.city}'
-                                      : shop.city,
-                                  style: theme.textTheme.bodySmall?.copyWith(
-                                      color: theme.colorScheme.surface
-                                          .withValues(alpha: .9))),
-                            ]),
-                      ),
-                    ),
-                  )),
-            ]),
-          ),
+                        size: 52, color: s.onSurfaceVariant)),
+              )
+            else
+              ColoredBox(
+                  color: s.surfaceContainerLow,
+                  child: Icon(Icons.storefront_outlined,
+                      size: 52, color: s.onSurfaceVariant)),
+            // Same soft fade into the page as the barber profile header.
+            DecoratedBox(
+                decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        stops: const [
+                  .35,
+                  1
+                ],
+                        colors: [
+                  s.surface.withValues(alpha: 0),
+                  s.surface
+                ]))),
+            PositionedDirectional(
+                top: 16,
+                start: 20,
+                child: GbIconButton(
+                    size: 40,
+                    icon: Directionality.of(context) == TextDirection.rtl
+                        ? Icons.arrow_forward
+                        : Icons.arrow_back,
+                    onPressed: () => Navigator.maybePop(context))),
+            PositionedDirectional(
+                start: 20,
+                end: 20,
+                bottom: 12,
+                child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(shop.name,
+                          style: theme.textTheme.headlineMedium
+                              ?.copyWith(color: s.onSurface)),
+                      Text(
+                          shop.address?.isNotEmpty == true
+                              ? '${shop.address}, ${shop.city}'
+                              : shop.city,
+                          style: theme.textTheme.bodySmall
+                              ?.copyWith(color: s.onSurfaceVariant)),
+                    ])),
+          ]),
         ),
       ),
       if (shop.photoUrls.length > 1)

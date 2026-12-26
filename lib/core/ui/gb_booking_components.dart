@@ -540,9 +540,9 @@ class GbSuccessBanner extends StatelessWidget {
     return Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-            color: c.lime, borderRadius: BorderRadius.circular(16)),
+            color: c.warmOatCream, borderRadius: BorderRadius.circular(16)),
         child: Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Icon(Icons.check_circle, color: s.onPrimary),
+          Icon(Icons.check_circle, color: s.onSurface),
           const SizedBox(width: 12),
           Expanded(
               child: Column(
@@ -550,10 +550,10 @@ class GbSuccessBanner extends StatelessWidget {
                   children: [
                 Text(title,
                     style: GbCustomerText.section(context).copyWith(
-                        color: s.onPrimary, fontWeight: FontWeight.w700)),
+                        color: s.onSurface, fontWeight: FontWeight.w700)),
                 Text(message,
                     style: GbCustomerText.muted(context)
-                        .copyWith(color: s.onPrimary)),
+                        .copyWith(color: s.onSurface)),
               ])),
         ]));
   }
