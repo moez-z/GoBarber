@@ -1566,6 +1566,68 @@ describe("appointments: privacy and status changes", () => {
     await assertFails(bookTwoServices(at(12), 1));
   });
 
+  // Two 60-minute services: one appointment holding `locks` 30-minute slots out of four.
+  const longLock = (db, start, i) =>
+    doc(db, "shops", "shopA", "barberSlots", "barberA", "slots",
+      `${start.getTime() / 1000 + i * 1800}`);
+  const bookLong = (start, locks = 4, id = `long-${start.getTime()}`) => {
+    const db = as(U.customer);
+    const b = writeBatch(db);
+    b.set(ref(db, id), {
+      customerId: U.customer, customerName: U.customer, shopId: "shopA",
+      employeeId: U.empA, barberId: "barberA", barberName: "Barber A",
+      serviceId: "long1", serviceName: "Color",
+      serviceIds: ["long1", "long2"], serviceNames: ["Color", "Care"],
+      start, minutes: 120, priceMillimes: 20000, status: "pending",
+      usesSlotLocks: true, createdAt: serverTimestamp(),
+    });
+    for (let i = 0; i < locks; i++) {
+      b.set(longLock(db, start, i), {
+        shopId: "shopA", barberId: "barberA", appointmentId: id,
+        slotStart: new Date(start.getTime() + i * 1800000),
+        createdAt: serverTimestamp(),
+      });
+    }
+    return b.commit();
+  };
+  const seedLongServices = () =>
+    privileged(async (db) => {
+      for (const [id, name] of [["long1", "Color"], ["long2", "Care"]]) {
+        await setDoc(doc(db, "shops", "shopA", "services", id), {
+          name, minutes: 60, priceMillimes: 10000, desc: "",
+          active: true, createdAt: new Date(),
+        });
+      }
+    });
+
+  it("books more than 60 minutes only when every slot is locked", async () => {
+    await seedLongServices();
+    await linkBarber(U.empA);
+    await assertFails(bookLong(at(10), 1));
+    await assertFails(bookLong(at(10), 3));
+    await assertSucceeds(bookLong(at(10)));
+    await assertFails(book(at(11, 30), U.empA, "overlap"));
+    await assertFails(bookLong(at(17, 30))); // would end after closing time
+  });
+
+  it("releases all slots of a long booking, never only some", async () => {
+    await seedLongServices();
+    await linkBarber(U.empA);
+    const start = at(14);
+    await assertSucceeds(bookLong(start));
+    const cancel = (locks) => {
+      const db = as(U.customer);
+      const b = writeBatch(db).update(ref(db, `long-${start.getTime()}`), {
+        status: "cancelled",
+      });
+      for (let i = 0; i < locks; i++) b.delete(longLock(db, start, i));
+      return b.commit();
+    };
+    await assertFails(cancel(1));
+    await assertFails(cancel(3));
+    await assertSucceeds(cancel(4));
+  });
+
   it("lets assigned employees accept or reject a pending booking and release its slot", async () => {
     await linkBarber(U.empA);
     const start = at(14);

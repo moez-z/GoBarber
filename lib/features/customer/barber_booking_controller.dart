@@ -50,7 +50,7 @@ class BarberBookingController extends ChangeNotifier {
 
   bool toggleService(Service service) {
     if (!selectedServiceIds.contains(service.id) &&
-        (selectedServiceIds.length >= 2 || minutes + service.minutes > 60)) {
+        selectedServiceIds.length >= 2) {
       return false;
     }
     if (!selectedServiceIds.remove(service.id)) {
