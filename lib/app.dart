@@ -22,6 +22,8 @@ import 'package:gobarber/data/firebase/firestore_appointment_repository.dart';
 import 'package:gobarber/data/firebase/firestore_catalog_repository.dart';
 import 'package:gobarber/data/firebase/firestore_invitation_repository.dart';
 import 'package:gobarber/data/firebase/firestore_shop_repository.dart';
+import 'package:gobarber/data/firebase/firestore_portfolio_repository.dart';
+import 'package:gobarber/data/memory/memory_portfolio_repository.dart';
 import 'package:gobarber/data/memory/memory_invitation_repository.dart';
 import 'package:gobarber/providers/invitation_provider.dart';
 import 'package:gobarber/data/identity/identity_store.dart';
@@ -56,7 +58,9 @@ class AppDependencies {
     required this.invitations,
     required this.shops,
     UserProfileRepository? profiles,
-  }) : profiles = profiles ?? const UnavailableUserProfileRepository();
+    PortfolioRepository? portfolio,
+  })  : profiles = profiles ?? const UnavailableUserProfileRepository(),
+        portfolio = portfolio ?? const UnavailablePortfolioRepository();
   final AuthRepository auth;
   final CatalogRepository catalog;
   final AppointmentRepository appointments;
@@ -64,6 +68,7 @@ class AppDependencies {
   final InvitationRepository invitations;
   final ShopRepository shops;
   final UserProfileRepository profiles;
+  final PortfolioRepository portfolio;
 
   /// In-memory catalog/appointments. Auth defaults to "disabled" (tests / unsupported platforms).
   /// [identity] backs owner applications; by default a private in-memory store.
@@ -74,9 +79,11 @@ class AppDependencies {
       ShopRepository? shops}) {
     final db = MemoryDb();
     final store = identity ?? MemoryIdentityStore();
+    final catalog = MemoryCatalogRepository(db);
     return AppDependencies(
         auth: auth ?? const DisabledAuthRepository(),
-        catalog: MemoryCatalogRepository(db),
+        catalog: catalog,
+        portfolio: MemoryPortfolioRepository(catalog),
         appointments: MemoryAppointmentRepository(db),
         ownerApplications: StoreOwnerApplicationRepository(store),
         profiles: StoreUserProfileRepository(store),
@@ -108,6 +115,7 @@ class AppDependencies {
       appointments: FirestoreAppointmentRepository(),
       ownerApplications: StoreOwnerApplicationRepository(identity),
       profiles: StoreUserProfileRepository(identity),
+      portfolio: FirestorePortfolioRepository(),
       invitations: FirestoreInvitationRepository(),
       shops: shops,
     );
@@ -154,6 +162,7 @@ class GoBarberApp extends StatelessWidget {
           ChangeNotifierProvider(
               create: (_) => InvitationProvider(deps.invitations)),
           Provider<UserProfileRepository>.value(value: deps.profiles),
+          Provider<PortfolioRepository>.value(value: deps.portfolio),
         ],
         child: _PushTokenRegistration(
             child: _AppView(

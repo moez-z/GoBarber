@@ -4,6 +4,7 @@ import 'package:gobarber/models/appointment.dart';
 import 'package:gobarber/models/barber.dart';
 import 'package:gobarber/models/employee_invitation.dart';
 import 'package:gobarber/models/owner_application.dart';
+import 'package:gobarber/models/portfolio_photo.dart';
 import 'package:gobarber/models/service.dart';
 import 'package:gobarber/models/shop.dart';
 import 'package:gobarber/models/user.dart';
@@ -191,5 +192,33 @@ class UnavailableInvitationRepository implements InvitationRepository {
   @override
   Future<void> accept(EmployeeInvitation invitation,
           {required String uid, required String email}) async =>
+      _unavailable();
+}
+
+class UnavailablePortfolioRepository implements PortfolioRepository {
+  const UnavailablePortfolioRepository();
+  @override
+  Future<String?> barberIdFor(
+          {required String shopId, required String uid}) async =>
+      _unavailable();
+  @override
+  Future<List<PortfolioPhoto>> photos(
+          {required String shopId, required String barberId}) async =>
+      _unavailable();
+  @override
+  Future<void> add({
+    required String shopId,
+    required String barberId,
+    required String imageUrl,
+    required String title,
+    required PortfolioCategory category,
+    int? minutes,
+  }) async =>
+      _unavailable();
+  @override
+  Future<void> remove(
+          {required String shopId,
+          required String barberId,
+          required String photoId}) async =>
       _unavailable();
 }

@@ -1120,4 +1120,55 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get serviceSelectionHint => 'بحد أقصى زوز';
+
+  @override
+  String get portfolioMine => 'خدمتي';
+
+  @override
+  String get portfolioAll => 'الكل';
+
+  @override
+  String get portfolioFade => 'ديڨرادي';
+
+  @override
+  String get portfolioBeard => 'لحية';
+
+  @override
+  String get portfolioCut => 'حجامة';
+
+  @override
+  String get portfolioAddTitle => 'زيد تصويرة من خدمتك';
+
+  @override
+  String get portfolioAddHint => 'الحرفاء باش يشوفوها في البروفيل متاعك.';
+
+  @override
+  String get portfolioImport => 'اختار تصويرة';
+
+  @override
+  String get portfolioPhotoTitle => 'العنوان';
+
+  @override
+  String get portfolioDuration => 'المدة بالدقايق (موش لازم)';
+
+  @override
+  String get portfolioSave => 'انشر';
+
+  @override
+  String get portfolioDelete => 'امسح';
+
+  @override
+  String get portfolioDeleteConfirm => 'تحب تمسح التصويرة هاذي؟';
+
+  @override
+  String get portfolioUploadFailed => 'التصويرة ما تبعثتش.';
+
+  @override
+  String get portfolioDeleteFailed => 'التصويرة ما تمسحتش.';
+
+  @override
+  String get portfolioLoadFailed => 'ما نجمناش نحملو التصاور.';
+
+  @override
+  String get portfolioNoCard => 'الصالون مازال ما عملش البطاقة متاعك.';
 }

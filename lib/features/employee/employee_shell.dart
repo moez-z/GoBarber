@@ -9,6 +9,7 @@ import 'package:gobarber/core/ui/ui.dart';
 import 'package:gobarber/core/widgets/ui.dart'
     show LanguageMenu, chevronBack, chevronForward, confirmSignOut;
 import 'package:gobarber/features/employee/accepted_invitation_card.dart';
+import 'package:gobarber/features/portfolio/portfolio_view.dart';
 import 'package:gobarber/features/profile/profile_screen.dart';
 import 'package:gobarber/models/appointment.dart';
 import 'package:gobarber/providers/appointment_provider.dart';
@@ -117,11 +118,23 @@ class _EmployeeShellState extends State<EmployeeShell> {
       child: _tab == 0
           ? _planning(context, me, invitations)
           : _tab == 1 && isBarber
-              ? const Center(child: Text('Photos'))
+              ? ListView(
+                  padding: EdgeInsets.fromLTRB(
+                      20, 16, 20, 112 + MediaQuery.paddingOf(context).bottom),
+                  children: [
+                      Text(l.portfolioMine,
+                          style: Theme.of(context).textTheme.titleLarge),
+                      Text(me.name),
+                      const SizedBox(height: 16),
+                      PortfolioView(
+                          shopId: me.shopId!,
+                          ownerUid: me.id,
+                          editable: true),
+                    ])
               : ProfileScreen(
                   employeePresentation: true,
                   showBottomClearance: true,
-                  onBack: () => setState(() => _tab = isBarber ? 2 : 0)),
+                  onBack: () => setState(() => _tab = 0)),
     );
   }
 

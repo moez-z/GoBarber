@@ -10,6 +10,7 @@ import 'package:gobarber/core/notifications/app_notifier.dart';
 import 'package:gobarber/core/theme/app_theme.dart';
 import 'package:gobarber/core/ui/ui.dart';
 import 'package:gobarber/features/customer/barber_booking_controller.dart';
+import 'package:gobarber/features/portfolio/portfolio_view.dart';
 import 'package:gobarber/models/barber.dart';
 import 'package:gobarber/models/service.dart';
 import 'package:gobarber/providers/appointment_provider.dart';
@@ -140,12 +141,19 @@ class _BarberProfileScreenState extends State<BarberProfileScreen> {
                 labels: [l.barberReserveTab, l.barberCutsTab, l.reviewsTitle],
                 index: tab,
                 onChanged: (i) => setState(() => tab = i))),
-        if (tab != 0)
+        if (tab == 1)
           Padding(
               padding: const EdgeInsets.all(20),
-              // TODO(redesign): portfolio photos and review text are not in the public model.
+              child: b.shopId.isEmpty
+                  ? GbCard(
+                      child: Text(l.noPortfolio,
+                          style: GbCustomerText.muted(context)))
+                  : PortfolioView(shopId: b.shopId, barberId: b.id)),
+        if (tab == 2)
+          Padding(
+              padding: const EdgeInsets.all(20),
               child: GbCard(
-                  child: Text(tab == 1 ? l.noPortfolio : l.noReviews,
+                  child: Text(l.noReviews,
                       style: GbCustomerText.muted(context)))),
         if (tab == 0)
           Padding(

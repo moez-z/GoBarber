@@ -3,6 +3,7 @@ import 'package:gobarber/models/appointment.dart';
 import 'package:gobarber/models/barber.dart';
 import 'package:gobarber/models/employee_invitation.dart';
 import 'package:gobarber/models/owner_application.dart';
+import 'package:gobarber/models/portfolio_photo.dart';
 import 'package:gobarber/models/service.dart';
 import 'package:gobarber/models/shop.dart';
 import 'package:gobarber/models/user.dart';
@@ -171,4 +172,26 @@ abstract class InvitationRepository {
 
   /// Owner: live accepted barber invitations, validated against active memberships.
   Stream<List<EmployeeInvitation>> watchAcceptedBarbers(String shopId);
+}
+
+/// Public photos of a barber's work. Writes are limited to the barber's own card by rules.
+abstract class PortfolioRepository {
+  /// The active barber card linked to [uid] in [shopId], or null when there is none.
+  Future<String?> barberIdFor({required String shopId, required String uid});
+
+  /// Newest first.
+  Future<List<PortfolioPhoto>> photos(
+      {required String shopId, required String barberId});
+  Future<void> add({
+    required String shopId,
+    required String barberId,
+    required String imageUrl,
+    required String title,
+    required PortfolioCategory category,
+    int? minutes,
+  });
+  Future<void> remove(
+      {required String shopId,
+      required String barberId,
+      required String photoId});
 }

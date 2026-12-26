@@ -496,5 +496,22 @@
   "barberServicesTitle": "الخدمات",
   "barberDayTitle": "النهار",
   "barberScheduleTitle": "التوقيت",
-  "serviceSelectionHint": "بحد أقصى زوز"
+  "serviceSelectionHint": "بحد أقصى زوز",
+  "portfolioMine": "خدمتي",
+  "portfolioAll": "الكل",
+  "portfolioFade": "ديڨرادي",
+  "portfolioBeard": "لحية",
+  "portfolioCut": "حجامة",
+  "portfolioAddTitle": "زيد تصويرة من خدمتك",
+  "portfolioAddHint": "الحرفاء باش يشوفوها في البروفيل متاعك.",
+  "portfolioImport": "اختار تصويرة",
+  "portfolioPhotoTitle": "العنوان",
+  "portfolioDuration": "المدة بالدقايق (موش لازم)",
+  "portfolioSave": "انشر",
+  "portfolioDelete": "امسح",
+  "portfolioDeleteConfirm": "تحب تمسح التصويرة هاذي؟",
+  "portfolioUploadFailed": "التصويرة ما تبعثتش.",
+  "portfolioDeleteFailed": "التصويرة ما تمسحتش.",
+  "portfolioLoadFailed": "ما نجمناش نحملو التصاور.",
+  "portfolioNoCard": "الصالون مازال ما عملش البطاقة متاعك."
 }

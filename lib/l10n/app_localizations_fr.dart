@@ -1136,4 +1136,56 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String get serviceSelectionHint => '2 au maximum';
+
+  @override
+  String get portfolioMine => 'Mes réalisations';
+
+  @override
+  String get portfolioAll => 'Toutes';
+
+  @override
+  String get portfolioFade => 'Dégradé';
+
+  @override
+  String get portfolioBeard => 'Barbe';
+
+  @override
+  String get portfolioCut => 'Coupe';
+
+  @override
+  String get portfolioAddTitle => 'Ajouter une photo de votre travail';
+
+  @override
+  String get portfolioAddHint => 'Vos clients la verront sur votre profil.';
+
+  @override
+  String get portfolioImport => 'Importer une photo';
+
+  @override
+  String get portfolioPhotoTitle => 'Titre';
+
+  @override
+  String get portfolioDuration => 'Durée en minutes (facultatif)';
+
+  @override
+  String get portfolioSave => 'Publier';
+
+  @override
+  String get portfolioDelete => 'Supprimer';
+
+  @override
+  String get portfolioDeleteConfirm => 'Supprimer cette photo ?';
+
+  @override
+  String get portfolioUploadFailed => 'La photo n’a pas pu être envoyée.';
+
+  @override
+  String get portfolioDeleteFailed => 'La photo n’a pas pu être supprimée.';
+
+  @override
+  String get portfolioLoadFailed => 'Impossible de charger les photos.';
+
+  @override
+  String get portfolioNoCard =>
+      'Votre fiche barbier n’est pas encore créée par le salon.';
 }

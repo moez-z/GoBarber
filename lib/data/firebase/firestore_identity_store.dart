@@ -31,7 +31,7 @@ class FirestoreIdentityStore implements IdentityStore {
 
         final role = userData?['role'];
         final shopId = userData?['shopId'];
-        if (role == 'owner' && shopId is String) {
+        if ((role == 'owner' || role == 'employee') && shopId is String) {
           try {
             final shopRef = _db.collection('shops').doc(shopId);
             final shopSnapshot = await shopRef.get();
@@ -48,30 +48,6 @@ class FirestoreIdentityStore implements IdentityStore {
             // A suspended shop's employee cannot read its public catalog. Their own
             // private user photo still saves; they can re-save it after access is restored.
             if (error.code != 'permission-denied') rethrow;
-          }
-        }
-        if (role == 'employee' && userData?['employeeType'] == 'barber' &&
-            shopId is String) {
-          final membership = await _db
-              .collection('shops')
-              .doc(shopId)
-              .collection('employees')
-              .doc(uid)
-              .get();
-          final invitationId = membership.data()?['invitationId'];
-          if (invitationId is String && invitationId.isNotEmpty) {
-            final invitation = await _db
-                .collection('shops')
-                .doc(shopId)
-                .collection('invitations')
-                .doc(invitationId)
-                .get();
-            final barberId = invitation.data()?['barberId'];
-            if (barberId is String && barberId.isNotEmpty) {
-              batch.update(
-                  _db.collection('shops').doc(shopId).collection('barbers').doc(barberId),
-                  {'photoUrl': url});
-            }
           }
         }
         await batch.commit();

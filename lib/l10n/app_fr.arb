@@ -496,5 +496,22 @@
   "barberServicesTitle": "Prestations",
   "barberDayTitle": "Jour",
   "barberScheduleTitle": "Horaire",
-  "serviceSelectionHint": "2 au maximum"
+  "serviceSelectionHint": "2 au maximum",
+  "portfolioMine": "Mes réalisations",
+  "portfolioAll": "Toutes",
+  "portfolioFade": "Dégradé",
+  "portfolioBeard": "Barbe",
+  "portfolioCut": "Coupe",
+  "portfolioAddTitle": "Ajouter une photo de votre travail",
+  "portfolioAddHint": "Vos clients la verront sur votre profil.",
+  "portfolioImport": "Importer une photo",
+  "portfolioPhotoTitle": "Titre",
+  "portfolioDuration": "Durée en minutes (facultatif)",
+  "portfolioSave": "Publier",
+  "portfolioDelete": "Supprimer",
+  "portfolioDeleteConfirm": "Supprimer cette photo ?",
+  "portfolioUploadFailed": "La photo n’a pas pu être envoyée.",
+  "portfolioDeleteFailed": "La photo n’a pas pu être supprimée.",
+  "portfolioLoadFailed": "Impossible de charger les photos.",
+  "portfolioNoCard": "Votre fiche barbier n’est pas encore créée par le salon."
 }

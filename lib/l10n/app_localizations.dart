@@ -2140,6 +2140,108 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'2 au maximum'**
   String get serviceSelectionHint;
+
+  /// No description provided for @portfolioMine.
+  ///
+  /// In fr, this message translates to:
+  /// **'Mes réalisations'**
+  String get portfolioMine;
+
+  /// No description provided for @portfolioAll.
+  ///
+  /// In fr, this message translates to:
+  /// **'Toutes'**
+  String get portfolioAll;
+
+  /// No description provided for @portfolioFade.
+  ///
+  /// In fr, this message translates to:
+  /// **'Dégradé'**
+  String get portfolioFade;
+
+  /// No description provided for @portfolioBeard.
+  ///
+  /// In fr, this message translates to:
+  /// **'Barbe'**
+  String get portfolioBeard;
+
+  /// No description provided for @portfolioCut.
+  ///
+  /// In fr, this message translates to:
+  /// **'Coupe'**
+  String get portfolioCut;
+
+  /// No description provided for @portfolioAddTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ajouter une photo de votre travail'**
+  String get portfolioAddTitle;
+
+  /// No description provided for @portfolioAddHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Vos clients la verront sur votre profil.'**
+  String get portfolioAddHint;
+
+  /// No description provided for @portfolioImport.
+  ///
+  /// In fr, this message translates to:
+  /// **'Importer une photo'**
+  String get portfolioImport;
+
+  /// No description provided for @portfolioPhotoTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Titre'**
+  String get portfolioPhotoTitle;
+
+  /// No description provided for @portfolioDuration.
+  ///
+  /// In fr, this message translates to:
+  /// **'Durée en minutes (facultatif)'**
+  String get portfolioDuration;
+
+  /// No description provided for @portfolioSave.
+  ///
+  /// In fr, this message translates to:
+  /// **'Publier'**
+  String get portfolioSave;
+
+  /// No description provided for @portfolioDelete.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer'**
+  String get portfolioDelete;
+
+  /// No description provided for @portfolioDeleteConfirm.
+  ///
+  /// In fr, this message translates to:
+  /// **'Supprimer cette photo ?'**
+  String get portfolioDeleteConfirm;
+
+  /// No description provided for @portfolioUploadFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'La photo n’a pas pu être envoyée.'**
+  String get portfolioUploadFailed;
+
+  /// No description provided for @portfolioDeleteFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'La photo n’a pas pu être supprimée.'**
+  String get portfolioDeleteFailed;
+
+  /// No description provided for @portfolioLoadFailed.
+  ///
+  /// In fr, this message translates to:
+  /// **'Impossible de charger les photos.'**
+  String get portfolioLoadFailed;
+
+  /// No description provided for @portfolioNoCard.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre fiche barbier n’est pas encore créée par le salon.'**
+  String get portfolioNoCard;
 }
 
 class _AppLocalizationsDelegate

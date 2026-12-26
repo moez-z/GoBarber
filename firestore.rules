@@ -597,6 +597,33 @@ service cloud.firestore {
           && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['photoUrl'])
           && validShopPhotoUrl(request.resource.data.photoUrl);
         allow delete: if false;
+
+        // Photos of this barber's work. Only the linked barber manages them.
+        match /portfolio/{photoId} {
+          function ownsCard() {
+            let card = get(/databases/$(database)/documents/shops/$(shopId)/barbers/$(barberId)).data;
+            return (isOwnerOf(shopId) || isActiveEmployeeOf(shopId))
+              && get(/databases/$(database)/documents/shops/$(shopId)).data.status == 'active'
+              && card.active == true
+              && card.get('employeeId', null) == request.auth.uid;
+          }
+
+          allow read: if get(/databases/$(database)/documents/shops/$(shopId)).data.status == 'active'
+            || isOwnerOf(shopId) || isPlatformAdmin();
+          allow create: if ownsCard()
+            && request.resource.data.keys().hasOnly(['imageUrl', 'title', 'category', 'minutes', 'createdAt'])
+            && request.resource.data.keys().hasAll(['imageUrl', 'title', 'category', 'createdAt'])
+            && validShopPhotoUrl(request.resource.data.imageUrl)
+            && validText(request.resource.data.title, 1, 60)
+            && request.resource.data.category in ['fade', 'beard', 'cut']
+            && (!('minutes' in request.resource.data)
+              || (request.resource.data.minutes is int
+                && request.resource.data.minutes > 0
+                && request.resource.data.minutes <= 240))
+            && request.resource.data.createdAt == request.time;
+          allow delete: if ownsCard();
+          allow update: if false;
+        }
       }
 
       match /services/{serviceId} {
@@ -699,12 +726,18 @@ service cloud.firestore {
 
         allow create: if isOwnerOf(shopId)
           && get(/databases/$(database)/documents/shops/$(shopId)).data.status == 'active'
-          && request.resource.data.keys().hasOnly(['shopId', 'email', 'employeeType', 'role', 'status', 'createdBy', 'createdAt'])
+          && request.resource.data.keys().hasOnly(['shopId', 'email', 'employeeType', 'role', 'status', 'createdBy', 'createdAt', 'barberId'])
           && request.resource.data.keys().hasAll(['shopId', 'email', 'employeeType', 'role', 'status', 'createdBy', 'createdAt'])
           && request.resource.data.shopId == shopId
           && request.resource.data.role == 'employee'
           && request.resource.data.status == 'pending'
           && request.resource.data.employeeType in ['barber', 'nonBarber']
+          // Optional link to an existing card: it must be the card recorded for this e-mail.
+          && (!('barberId' in request.resource.data)
+            || (request.resource.data.employeeType == 'barber'
+              && request.resource.data.barberId is string
+              && get(/databases/$(database)/documents/shops/$(shopId)/privateStaff/$(request.resource.data.barberId)).data.email
+                == request.resource.data.email))
           && request.resource.data.createdBy == request.auth.uid
           && request.resource.data.createdAt == request.time
           && validInviteEmail(request.resource.data.email)

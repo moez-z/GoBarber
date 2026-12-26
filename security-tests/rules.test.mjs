@@ -2985,3 +2985,90 @@ describe("invitations: acceptance (atomic three-write batch)", () => {
     );
   });
 });
+
+describe("barber links, profile photos and portfolio", () => {
+  const PHOTO = "https://res.cloudinary.com/dofmbjoqy/image/upload/v1/work.jpg";
+  const card = (db) => doc(db, "shops", "shopA", "barbers", "barberA");
+  const photo = (db) =>
+    doc(db, "shops", "shopA", "barbers", "barberA", "portfolio", "p1");
+  const entry = (extra = {}) => ({
+    imageUrl: PHOTO,
+    title: "Low fade",
+    category: "fade",
+    createdAt: serverTimestamp(),
+    ...extra,
+  });
+  const linkCard = (employeeId) =>
+    privileged(async (db) => {
+      await updateDoc(card(db), { employeeId });
+    });
+  const invite = (extra) => {
+    const db = as(U.ownerA);
+    return setDoc(doc(db, "shops", "shopA", "invitations", "linked"), {
+      shopId: "shopA",
+      email: "newhire@test.com",
+      employeeType: "barber",
+      role: "employee",
+      status: "pending",
+      createdBy: U.ownerA,
+      createdAt: serverTimestamp(),
+      ...extra,
+    });
+  };
+  const recordStaff = () =>
+    privileged(async (db) => {
+      await setDoc(doc(db, "shops", "shopA", "privateStaff", "barberA"), {
+        barberId: "barberA",
+        email: "newhire@test.com",
+        createdAt: new Date(),
+      });
+    });
+
+  it("an invitation may link the card recorded for that e-mail", async () => {
+    await recordStaff();
+    await assertSucceeds(invite({ barberId: "barberA" }));
+  });
+  it("an invitation cannot link someone else's card", async () => {
+    await recordStaff();
+    await assertFails(
+      invite({ barberId: "barberA", email: "other@test.com" }),
+    );
+  });
+  it("a non-barber invitation cannot link a card", async () => {
+    await recordStaff();
+    await assertFails(
+      invite({ barberId: "barberA", employeeType: "nonBarber" }),
+    );
+  });
+  it("a barber updates the photo on their own card only", async () => {
+    await linkCard(U.empA);
+    await assertSucceeds(updateDoc(card(as(U.empA)), { photoUrl: PHOTO }));
+    await assertFails(updateDoc(card(as(U.empB)), { photoUrl: PHOTO }));
+    await assertFails(updateDoc(card(as(U.ownerA)), { photoUrl: PHOTO }));
+  });
+  it("an owner updates the photo on their own card", async () => {
+    await linkCard(U.ownerA);
+    await assertSucceeds(updateDoc(card(as(U.ownerA)), { photoUrl: PHOTO }));
+  });
+  it("a barber adds and deletes their own portfolio photo", async () => {
+    await linkCard(U.empA);
+    await assertSucceeds(setDoc(photo(as(U.empA)), entry({ minutes: 20 })));
+    await assertSucceeds(getDoc(photo(as(U.customer))));
+    await assertFails(deleteDoc(photo(as(U.ownerA))));
+    await assertSucceeds(deleteDoc(photo(as(U.empA))));
+  });
+  it("others cannot write a barber's portfolio", async () => {
+    await linkCard(U.empA);
+    await assertFails(setDoc(photo(as(U.customer)), entry()));
+    await assertFails(setDoc(photo(as(U.empB)), entry()));
+    await assertFails(setDoc(photo(as(U.ownerA)), entry()));
+  });
+  it("rejects invalid portfolio data", async () => {
+    await linkCard(U.empA);
+    await assertFails(
+      setDoc(photo(as(U.empA)), entry({ imageUrl: "https://x.test/a.jpg" })),
+    );
+    await assertFails(setDoc(photo(as(U.empA)), entry({ category: "other" })));
+    await assertFails(setDoc(photo(as(U.empA)), entry({ extra: true })));
+  });
+});
