@@ -108,6 +108,10 @@ abstract class AppointmentRepository {
   /// Returns only data for the authenticated application's verified role/context.
   Future<List<Appointment>> allFor(AppUser user);
 
+  /// Emits the current role-scoped appointments and subsequent changes.
+  Stream<List<Appointment>> watchFor(AppUser user) =>
+      Stream.fromFuture(allFor(user));
+
   /// Throws AppException(ErrorCode.slotTaken) when the slot overlaps another appointment.
   Future<Appointment> book(Appointment draft);
 
@@ -117,6 +121,7 @@ abstract class AppointmentRepository {
   /// Count of customers who have checked in before this appointment's start.
   Stream<int> checkedInAhead(Appointment appointment);
   Future<void> setStatus(String id, Status status);
+  Future<void> rateShop(Appointment appointment, int rating);
 }
 
 /// Platform-admin side of owner provisioning. Authorization is enforced by Firestore rules,

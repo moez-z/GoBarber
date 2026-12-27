@@ -168,8 +168,11 @@ class _GbLogoTraceLoaderState extends State<GbLogoTraceLoader>
                           ? GoBarberColors.onHeroInk
                           : Colors.transparent,
                     ),
-                    child: Image.asset('assets/images/gobarber_logo.png',
-                        fit: BoxFit.contain, excludeFromSemantics: true),
+                    child: ClipRRect(
+                      borderRadius: BorderRadius.circular(widget.size * 0.35),
+                      child: Image.asset('assets/images/gobarber_logo.png',
+                          fit: BoxFit.contain, excludeFromSemantics: true),
+                    ),
                   ),
                 ),
             ]),

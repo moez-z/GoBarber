@@ -120,6 +120,9 @@ class UnavailableAppointmentRepository implements AppointmentRepository {
   @override
   Future<List<Appointment>> allFor(AppUser user) async => _unavailable();
   @override
+  Stream<List<Appointment>> watchFor(AppUser user) =>
+      Stream.error(const AppException(ErrorCode.unavailable));
+  @override
   Future<Appointment> book(Appointment draft) async => _unavailable();
   @override
   Future<List<DateTime>> reservedSlotStarts(
@@ -130,6 +133,9 @@ class UnavailableAppointmentRepository implements AppointmentRepository {
       Stream.error(const AppException(ErrorCode.unavailable));
   @override
   Future<void> setStatus(String id, Status status) async => _unavailable();
+  @override
+  Future<void> rateShop(Appointment appointment, int rating) async =>
+      _unavailable();
 }
 
 class UnavailableOwnerApplicationRepository

@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gobarber/core/errors/app_exception.dart';
 import 'package:gobarber/data/repositories.dart';
 import 'package:gobarber/models/appointment.dart';
 import 'package:gobarber/models/barber.dart';
@@ -61,6 +64,68 @@ void main() {
             .map((appointment) => appointment.id),
         ['barber-a-early', 'barber-a-late', 'barber-b', 'cancelled']);
   });
+
+  test('customers can rate only their completed shop appointment once',
+      () async {
+    final completed = _appointment(
+      'completed',
+      'Ari',
+      DateTime(2026, 12, 16, 9),
+      status: Status.completed,
+    );
+    final repository = _AppointmentRepository([completed]);
+    final provider = AppointmentProvider(repository);
+    const customer = AppUser(
+      id: 'customer',
+      name: 'Customer',
+      email: 'customer@example.com',
+      role: Role.customer,
+    );
+    await provider.load(customer);
+
+    await provider.rateShop(completed, 4);
+    expect(completed.shopRating, 4);
+    expect(repository.lastRating, 4);
+    await expectLater(
+      provider.rateShop(completed, 5),
+      throwsA(isA<AppException>()),
+    );
+    provider.dispose();
+  });
+
+  test('appointment provider receives status updates while the screen is open',
+      () async {
+    final pending = _appointment(
+      'appointment-live',
+      'Ari',
+      DateTime(2026, 12, 16, 9),
+      status: Status.checkedIn,
+    );
+    final repository = _LiveAppointmentRepository([pending]);
+    final provider = AppointmentProvider(repository);
+    const customer = AppUser(
+      id: 'customer',
+      name: 'Customer',
+      email: 'customer@example.com',
+      role: Role.customer,
+    );
+    await provider.load(customer);
+    expect(provider.all.single.status, Status.checkedIn);
+
+    repository.publish([
+      _appointment(
+        'appointment-live',
+        'Ari',
+        DateTime(2026, 12, 16, 9),
+        status: Status.completed,
+      ),
+    ]);
+    await pumpEventQueue();
+
+    expect(provider.all.single.status, Status.completed);
+    provider.dispose();
+    await repository.close();
+  });
 }
 
 Appointment _appointment(String id, String barberName, DateTime start,
@@ -85,9 +150,14 @@ class _AppointmentRepository implements AppointmentRepository {
 
   final List<Appointment> appointments;
   Status? lastStatus;
+  int? lastRating;
 
   @override
   Future<List<Appointment>> allFor(AppUser user) async => appointments;
+
+  @override
+  Stream<List<Appointment>> watchFor(AppUser user) =>
+      Stream.fromFuture(allFor(user));
 
   @override
   Future<Appointment> book(Appointment draft) async => draft;
@@ -104,4 +174,32 @@ class _AppointmentRepository implements AppointmentRepository {
   Future<void> setStatus(String id, Status status) async {
     lastStatus = status;
   }
+
+  @override
+  Future<void> rateShop(Appointment appointment, int rating) async {
+    lastRating = rating;
+    appointment.shopRating = rating;
+  }
+}
+
+class _LiveAppointmentRepository extends _AppointmentRepository {
+  _LiveAppointmentRepository(super.appointments);
+
+  final _changes = StreamController<List<Appointment>>.broadcast();
+
+  @override
+  Stream<List<Appointment>> watchFor(AppUser user) => Stream.multi((output) {
+        output.add(List.of(appointments));
+        final subscription = _changes.stream.listen(output.add);
+        output.onCancel = subscription.cancel;
+      });
+
+  void publish(List<Appointment> updated) {
+    appointments
+      ..clear()
+      ..addAll(updated);
+    _changes.add(List.of(appointments));
+  }
+
+  Future<void> close() => _changes.close();
 }

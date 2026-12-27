@@ -42,8 +42,19 @@ void main() {
     expect(await p.signIn('ali@example.com', 'Passw0rd1'), isTrue);
     expect(p.error, isNull);
     expect(p.user?.role, Role.customer);
-    await p.signOut();
+    expect(await p.signOut(), isTrue);
     expect(p.user, isNull);
+    p.dispose();
+  });
+
+  test('failed sign out keeps the session and reports the error', () async {
+    final p = AuthProvider(repo, demoEnabled: false);
+    await p.signIn('ali@example.com', 'Passw0rd1');
+    backend.failSignOut = true;
+
+    expect(await p.signOut(), isFalse);
+    expect(p.user?.email, 'ali@example.com');
+    expect(p.error, ErrorCode.network);
     p.dispose();
   });
 
@@ -94,7 +105,7 @@ void main() {
       expect(p.user?.isDemo, isTrue);
       expect(p.isDemoSession, isTrue);
       expect(backend.signInCalls, 0);
-      await p.signOut();
+      expect(await p.signOut(), isTrue);
       expect(p.user, isNull);
       expect(backend.signOutCalls, 0);
       p.dispose();

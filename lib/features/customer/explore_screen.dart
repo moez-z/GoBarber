@@ -40,8 +40,8 @@ class _ExploreState extends State<ExploreScreen> {
           builder: (_) => ShopDetailScreen(shopId: shop.id)));
 
   Future<void> _openProfile(String? userId) async {
-    await Navigator.of(context).push(
-        MaterialPageRoute(builder: (_) => const ProfileScreen()));
+    await Navigator.of(context)
+        .push(MaterialPageRoute(builder: (_) => const ProfileScreen()));
     if (userId != null) _photoUrls.remove(userId);
     if (mounted) setState(() {});
   }
@@ -192,6 +192,9 @@ class _ExploreState extends State<ExploreScreen> {
         action: context.l10n.view,
         image:
             shop.photoUrls.isEmpty ? null : NetworkImage(shop.photoUrls.first),
+        rating: shop.reviews == 0
+            ? null
+            : context.l10n.rating(shop.rating.toStringAsFixed(1), shop.reviews),
         onTap: () => _openShop(shop),
       );
 }

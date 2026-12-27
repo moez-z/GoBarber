@@ -75,6 +75,8 @@ class ShopProvider extends ChangeNotifier {
               address: shop.address,
               latitude: shop.latitude,
               longitude: shop.longitude,
+              rating: shop.rating,
+              reviews: shop.reviews,
             )
           else
             shop,
@@ -117,6 +119,8 @@ class ShopProvider extends ChangeNotifier {
               address: shop.address,
               latitude: shop.latitude,
               longitude: shop.longitude,
+              rating: shop.rating,
+              reviews: shop.reviews,
             )
           else
             shop,

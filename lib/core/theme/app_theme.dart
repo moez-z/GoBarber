@@ -1,5 +1,3 @@
-import 'dart:ui' show FontFeature;
-
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
@@ -61,9 +59,9 @@ class GoBarberColors extends ThemeExtension<GoBarberColors> {
 
   /// V3 is intentionally light-only; these are the page surface tokens.
   static const light = GoBarberColors(
-    mistStart: Color(0xFFE6F1E2),
-    mistMid: Color(0xFFE6F1E2),
-    mistEnd: Color(0xFFE6F1E2),
+    mistStart: Color(0xFFFAF8F5),
+    mistMid: Color(0xFFFAF8F5),
+    mistEnd: Color(0xFFFAF8F5),
     accent: Color(0xFF7A4E24),
     amberInk: Color(0xFF4A2810),
     lime: Color(0xFFD1E7CD),
@@ -150,7 +148,7 @@ class GoBarberColors extends ThemeExtension<GoBarberColors> {
 
 /// Compatibility aliases used by screens that have not yet been migrated.
 class C {
-  static const bg = Color(0xFFE6F1E2);
+  static const bg = Color(0xFFFAF8F5);
   static const card = Color(0xFFFFFFFF);
   static const el = Color(0xFFC5D4C0);
   static const amber = Color(0xFF7A4E24);
@@ -256,7 +254,7 @@ ThemeData appTheme(String lang,
     onError: Color(0xFFFFFFFF),
     errorContainer: Color(0xFFFFDAD6),
     onErrorContainer: Color(0xFF93000A),
-    surface: Color(0xFFE6F1E2),
+    surface: Color(0xFFFAF8F5),
     onSurface: Color(0xFF1D1014),
     onSurfaceVariant: Color(0xFF4A3A3F),
     surfaceDim: Color(0xFFCEDCC9),

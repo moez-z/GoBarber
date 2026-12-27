@@ -8,6 +8,8 @@ import 'package:gobarber/core/errors/app_exception.dart';
 import 'package:gobarber/data/appointment_query.dart';
 import 'package:gobarber/data/repositories.dart';
 import 'package:gobarber/features/customer/explore_screen.dart';
+import 'package:gobarber/features/customer/appointments_screen.dart';
+import 'package:gobarber/l10n/app_localizations.dart';
 import 'package:gobarber/models/appointment.dart';
 import 'package:gobarber/models/barber.dart';
 import 'package:gobarber/models/service.dart';
@@ -77,6 +79,224 @@ void main() {
     await tester.tap(find.byKey(const ValueKey<String>('appointments')));
     await tester.pumpAndSettle();
     expect(find.text('Action non autorisée pour ce compte.'), findsOneWidget);
+  });
+
+  testWidgets('customer can filter appointments by status', (tester) async {
+    const customer = AppUser(
+      id: 'customer-1',
+      name: 'Customer',
+      email: 'customer@example.com',
+      role: Role.customer,
+    );
+    final now = DateTime.now();
+    final appointments = _CountingAppointmentRepository(appointments: [
+      Appointment(
+        id: 'confirmed',
+        customerId: customer.id,
+        customerName: customer.name,
+        barberId: 'barber-1',
+        barberName: 'Confirmed Barber',
+        serviceId: 'service-1',
+        serviceName: 'Cut',
+        start: now.add(const Duration(days: 2)),
+        minutes: 30,
+        priceMillimes: 10000,
+        status: Status.confirmed,
+      ),
+      Appointment(
+        id: 'pending',
+        customerId: customer.id,
+        customerName: customer.name,
+        barberId: 'barber-2',
+        barberName: 'Pending Barber',
+        serviceId: 'service-2',
+        serviceName: 'Cut',
+        start: now.add(const Duration(days: 3)),
+        minutes: 30,
+        priceMillimes: 10000,
+        status: Status.pending,
+      ),
+      Appointment(
+        id: 'rejected',
+        customerId: customer.id,
+        customerName: customer.name,
+        barberId: 'barber-3',
+        barberName: 'Rejected Barber',
+        serviceId: 'service-3',
+        serviceName: 'Cut',
+        start: now.subtract(const Duration(days: 2)),
+        minutes: 30,
+        priceMillimes: 10000,
+        status: Status.rejected,
+      ),
+    ]);
+    final base = AppDependencies.memory();
+    final dependencies = AppDependencies(
+      auth: _EmployeeAuthRepository(customer),
+      catalog: _CountingCatalogRepository(),
+      appointments: appointments,
+      ownerApplications: base.ownerApplications,
+      invitations: base.invitations,
+      shops: _CountingShopRepository(),
+    );
+
+    await tester.pumpWidget(GoBarberApp(
+        deps: dependencies, useGoogleFonts: false, demoEnabled: false));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('appointments')));
+    await tester.pumpAndSettle();
+    final l =
+        AppLocalizations.of(tester.element(find.byType(AppointmentsScreen)));
+
+    expect(find.text('Confirmed Barber'), findsNWidgets(2));
+    expect(find.text('Pending Barber'), findsNWidgets(2));
+    await tester.tap(find.byKey(const ValueKey<String>('gb-filter-chip-2')));
+    await tester.pumpAndSettle();
+    expect(find.text('Pending Barber'), findsNWidgets(2));
+    expect(find.text('Confirmed Barber'), findsNothing);
+
+    await tester.tap(find.textContaining(l.tabPast(1)));
+    await tester.pumpAndSettle();
+    final rejectedFilter =
+        find.byKey(const ValueKey<String>('gb-filter-chip-4'));
+    await tester.ensureVisible(rejectedFilter);
+    await tester.pumpAndSettle();
+    await tester.tap(rejectedFilter);
+    await tester.pumpAndSettle();
+    expect(find.text('Rejected Barber'), findsNWidgets(2));
+    expect(find.text('Pending Barber'), findsNothing);
+  });
+
+  testWidgets('customer can rate the shop after a completed appointment',
+      (tester) async {
+    const customer = AppUser(
+      id: 'customer-1',
+      name: 'Customer',
+      email: 'customer@example.com',
+      role: Role.customer,
+    );
+    final appointment = Appointment(
+      id: 'completed-appointment',
+      customerId: customer.id,
+      customerName: customer.name,
+      barberId: 'barber-1',
+      barberName: 'Completed Barber',
+      serviceId: 'service-1',
+      serviceName: 'Cut',
+      start: DateTime.now().subtract(const Duration(days: 2)),
+      minutes: 30,
+      priceMillimes: 10000,
+      status: Status.checkedIn,
+      shopId: 'shop-1',
+    );
+    final previousCompletedAppointment = Appointment(
+      id: 'previous-completed-appointment',
+      customerId: customer.id,
+      customerName: customer.name,
+      barberId: 'barber-2',
+      barberName: 'Another Barber',
+      serviceId: 'service-2',
+      serviceName: 'Trim',
+      start: DateTime.now().subtract(const Duration(days: 3)),
+      minutes: 30,
+      priceMillimes: 8000,
+      status: Status.completed,
+      shopId: 'shop-2',
+      shopRating: 5,
+    );
+    final repository = _CountingAppointmentRepository(
+        appointments: [appointment, previousCompletedAppointment],
+        liveUpdates: true);
+    final base = AppDependencies.memory();
+    final dependencies = AppDependencies(
+      auth: _EmployeeAuthRepository(customer),
+      catalog: _CountingCatalogRepository(),
+      appointments: repository,
+      ownerApplications: base.ownerApplications,
+      invitations: base.invitations,
+      shops: _CountingShopRepository(),
+    );
+
+    await tester.pumpWidget(GoBarberApp(
+        deps: dependencies, useGoogleFonts: false, demoEnabled: false));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('appointments')));
+    await tester.pumpAndSettle();
+    final l =
+        AppLocalizations.of(tester.element(find.byType(AppointmentsScreen)));
+    expect(find.text(l.rateShopPrompt), findsNothing);
+
+    repository.publishStatus(Status.completed);
+    await tester.pumpAndSettle();
+    expect(find.text(l.rateShopPrompt), findsOneWidget);
+    expect(find.text('Completed Barber • Cut'), findsOneWidget);
+
+    await tester.tap(find.text(l.cancel));
+    await tester.pumpAndSettle();
+    repository.publishStatus(Status.completed);
+    await tester.pumpAndSettle();
+    expect(find.text(l.rateShopPrompt), findsNothing);
+
+    final rateAction =
+        find.byKey(const ValueKey<String>('rate-shop-completed-appointment'));
+    await tester.ensureVisible(rateAction);
+    await tester.tap(rateAction);
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('shop-rating-star-4')));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text(l.submitRating));
+    await tester.pumpAndSettle();
+
+    expect(appointment.shopRating, 4);
+    expect(find.text(l.shopRatingSaved), findsOneWidget);
+    expect(find.text(l.rateShopPrompt), findsNothing);
+    await tester.tap(find.text(l.close));
+    await tester.pumpAndSettle();
+    await repository.close();
+  });
+
+  testWidgets('prompts for an unrated completion already present at startup',
+      (tester) async {
+    const customer = AppUser(
+      id: 'customer-1',
+      name: 'Customer',
+      email: 'customer@example.com',
+      role: Role.customer,
+    );
+    final completedAppointment = Appointment(
+      id: 'completed-while-away',
+      customerId: customer.id,
+      customerName: customer.name,
+      barberId: 'barber-1',
+      barberName: 'Completed Barber',
+      serviceId: 'service-1',
+      serviceName: 'Cut',
+      start: DateTime.now().subtract(const Duration(days: 1)),
+      minutes: 30,
+      priceMillimes: 10000,
+      status: Status.completed,
+      shopId: 'shop-1',
+    );
+    final base = AppDependencies.memory();
+    final dependencies = AppDependencies(
+      auth: _EmployeeAuthRepository(customer),
+      catalog: _CountingCatalogRepository(),
+      appointments:
+          _CountingAppointmentRepository(appointments: [completedAppointment]),
+      ownerApplications: base.ownerApplications,
+      invitations: base.invitations,
+      shops: _CountingShopRepository(),
+    );
+
+    await tester.pumpWidget(GoBarberApp(
+        deps: dependencies, useGoogleFonts: false, demoEnabled: false));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byKey(const ValueKey<String>('appointments')));
+    await tester.pumpAndSettle();
+
+    final l =
+        AppLocalizations.of(tester.element(find.byType(AppointmentsScreen)));
+    expect(find.text(l.rateShopPrompt), findsOneWidget);
   });
 
   testWidgets(
@@ -300,8 +520,16 @@ class _CountingCatalogRepository implements CatalogRepository {
 }
 
 class _CountingAppointmentRepository implements AppointmentRepository {
-  _CountingAppointmentRepository({this.fail = false});
+  _CountingAppointmentRepository(
+      {this.fail = false,
+      this.appointments = const [],
+      bool liveUpdates = false})
+      : _updates = liveUpdates
+            ? StreamController<List<Appointment>>.broadcast()
+            : null;
   final bool fail;
+  final List<Appointment> appointments;
+  final StreamController<List<Appointment>>? _updates;
   final users = <AppUser>[];
   final filters = <Map<String, Object>>[];
 
@@ -310,7 +538,18 @@ class _CountingAppointmentRepository implements AppointmentRepository {
     users.add(user);
     filters.add(appointmentQueryFiltersFor(user));
     if (fail) throw const AppException(ErrorCode.permissionDenied);
-    return const [];
+    return appointments;
+  }
+
+  @override
+  Stream<List<Appointment>> watchFor(AppUser user) {
+    final updates = _updates;
+    if (updates == null) return Stream.fromFuture(allFor(user));
+    return Stream.multi((output) {
+      allFor(user).then(output.add, onError: output.addError);
+      final subscription = updates.stream.listen(output.add);
+      output.onCancel = subscription.cancel;
+    });
   }
 
   @override
@@ -326,4 +565,18 @@ class _CountingAppointmentRepository implements AppointmentRepository {
 
   @override
   Future<void> setStatus(String id, Status status) async {}
+
+  @override
+  Future<void> rateShop(Appointment appointment, int rating) async {
+    final stored =
+        appointments.where((item) => item.id == appointment.id).firstOrNull;
+    if (stored != null) stored.shopRating = rating;
+  }
+
+  void publishStatus(Status status) {
+    if (appointments.isNotEmpty) appointments.first.status = status;
+    _updates?.add(List.of(appointments));
+  }
+
+  Future<void> close() async => _updates?.close();
 }

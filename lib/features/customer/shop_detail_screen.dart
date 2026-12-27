@@ -142,14 +142,8 @@ class _ShopDetailScreenState extends State<ShopDetailScreen> {
                     gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        stops: const [
-                  .35,
-                  1
-                ],
-                        colors: [
-                  s.surface.withValues(alpha: 0),
-                  s.surface
-                ]))),
+                        stops: const [.35, 1],
+                        colors: [s.surface.withValues(alpha: 0), s.surface]))),
             PositionedDirectional(
                 top: 16,
                 start: 20,
@@ -175,6 +169,12 @@ class _ShopDetailScreenState extends State<ShopDetailScreen> {
                               : shop.city,
                           style: theme.textTheme.bodySmall
                               ?.copyWith(color: s.onSurfaceVariant)),
+                      if (shop.reviews > 0)
+                        Text(
+                            l.rating(
+                                shop.rating.toStringAsFixed(1), shop.reviews),
+                            style: theme.textTheme.bodySmall
+                                ?.copyWith(color: s.onSurfaceVariant)),
                     ])),
           ]),
         ),

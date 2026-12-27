@@ -15,6 +15,7 @@ class FakeAuthBackend implements AuthBackend {
   AuthAccount? _current;
 
   int signInCalls = 0, signOutCalls = 0;
+  bool failSignOut = false;
   final verificationsSent = <String>[];
   final resetsSent = <String>[];
   String? language;
@@ -129,6 +130,9 @@ class FakeAuthBackend implements AuthBackend {
   @override
   Future<void> signOut() async {
     signOutCalls++;
+    if (failSignOut) {
+      throw const BackendAuthException('network-request-failed');
+    }
     _emit(null);
   }
 }

@@ -78,6 +78,7 @@ class MemoryDb {
   final barbers = <Barber>[];
   final services = <Service>[];
   final appointments = <Appointment>[];
+  final shopRatings = <String, List<int>>{};
 
   void _seed(Barber b, Service s, DateTime at) => appointments.add(Appointment(
       id: nextId(),
@@ -90,6 +91,7 @@ class MemoryDb {
       start: at,
       minutes: s.minutes,
       priceMillimes: s.priceMillimes,
+      shopId: b.shopId,
       employeeId: b.userId));
 }
 
@@ -197,10 +199,11 @@ class MemoryCatalogRepository implements CatalogRepository {
 }
 
 class MemoryShopRepository implements ShopRepository {
-  const MemoryShopRepository();
+  MemoryShopRepository([this._db]);
+  final MemoryDb? _db;
 
   @override
-  Future<List<Shop>> activeShops() async => const [
+  Future<List<Shop>> activeShops() async => [
         Shop(
             id: 'demo-downtown',
             name: 'Downtown Barber Co.',
@@ -216,7 +219,24 @@ class MemoryShopRepository implements ShopRepository {
             latitude: 34.7406,
             longitude: 10.7603,
             description: 'A modern barbershop in Sfax.'),
-      ];
+      ].map(_withRatings).toList(growable: false);
+
+  Shop _withRatings(Shop shop) {
+    final ratings = _db?.shopRatings[shop.id] ?? const <int>[];
+    if (ratings.isEmpty) return shop;
+    return Shop(
+      id: shop.id,
+      name: shop.name,
+      city: shop.city,
+      photoUrls: shop.photoUrls,
+      description: shop.description,
+      address: shop.address,
+      latitude: shop.latitude,
+      longitude: shop.longitude,
+      rating: ratings.reduce((sum, value) => sum + value) / ratings.length,
+      reviews: ratings.length,
+    );
+  }
 
   @override
   Future<Shop?> activeShop(String shopId) async =>
@@ -262,6 +282,10 @@ class MemoryAppointmentRepository implements AppointmentRepository {
           _db.appointments.where((a) => a.employeeId == user.id).toList(),
         Role.owner || Role.platformAdmin => List.of(_db.appointments),
       };
+
+  @override
+  Stream<List<Appointment>> watchFor(AppUser user) =>
+      Stream.fromFuture(allFor(user));
 
   @override
   Future<Appointment> book(Appointment draft) async {
@@ -311,5 +335,23 @@ class MemoryAppointmentRepository implements AppointmentRepository {
     for (final a in _db.appointments) {
       if (a.id == id) a.status = status;
     }
+  }
+
+  @override
+  Future<void> rateShop(Appointment appointment, int rating) async {
+    final current =
+        _db.appointments.where((a) => a.id == appointment.id).firstOrNull;
+    if (rating < 1 ||
+        rating > 5 ||
+        appointment.shopId.isEmpty ||
+        current == null ||
+        current.customerId != appointment.customerId ||
+        current.shopId != appointment.shopId ||
+        current.status != Status.completed ||
+        current.shopRating != null) {
+      throw const AppException(ErrorCode.permissionDenied);
+    }
+    current.shopRating = rating;
+    _db.shopRatings.putIfAbsent(current.shopId, () => []).add(rating);
   }
 }

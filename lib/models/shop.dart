@@ -8,7 +8,9 @@ class Shop {
       this.description,
       this.address,
       this.latitude,
-      this.longitude});
+      this.longitude,
+      this.rating = 0,
+      this.reviews = 0});
 
   final String id;
   final String name;
@@ -20,4 +22,6 @@ class Shop {
   final String? address;
   final double? latitude;
   final double? longitude;
+  final double rating;
+  final int reviews;
 }

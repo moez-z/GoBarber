@@ -419,6 +419,30 @@ class AppLocalizationsFr extends AppLocalizations {
   String get noHistory => 'Aucun historique pour le moment.';
 
   @override
+  String get noAppointmentsForFilter =>
+      'Aucun rendez-vous ne correspond à ce filtre.';
+
+  @override
+  String get rateShop => 'Noter le salon';
+
+  @override
+  String get rateShopPrompt => 'Comment s’est passée votre expérience ?';
+
+  @override
+  String get submitRating => 'Envoyer la note';
+
+  @override
+  String get close => 'Fermer';
+
+  @override
+  String get shopRatingSaved => 'Merci pour votre évaluation du salon.';
+
+  @override
+  String yourShopRating(int rating) {
+    return 'Votre note pour le salon : $rating/5';
+  }
+
+  @override
   String get confirmedSession => 'Rendez-vous confirmé';
 
   @override

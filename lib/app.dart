@@ -90,7 +90,7 @@ class AppDependencies {
         invitations: invitations ??
             MemoryInvitationRepository(
                 store is MemoryIdentityStore ? store : MemoryIdentityStore()),
-        shops: shops ?? const MemoryShopRepository());
+        shops: shops ?? MemoryShopRepository(db));
   }
 
   /// Selects memory repositories for mock mode and Firestore-backed repositories otherwise.

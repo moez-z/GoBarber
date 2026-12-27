@@ -5,6 +5,7 @@ import 'package:gobarber/core/l10n_ext.dart';
 import 'package:gobarber/core/validation/field_error_text.dart';
 import 'package:gobarber/core/validation/validators.dart';
 import 'package:gobarber/core/ui/ui.dart';
+import 'package:gobarber/features/auth/auth_style.dart';
 import 'package:gobarber/providers/auth_provider.dart';
 
 /// Shop-owner registration: creates an account + a PENDING application. It never grants rights
@@ -66,14 +67,19 @@ class _OwnerRegisterState extends State<OwnerRegisterScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      Theme(data: authTheme(Theme.of(context)), child: Builder(builder: _page));
+
+  Widget _page(BuildContext context) {
     final l = context.l10n;
     final busy = context.watch<AuthProvider>().busy;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     String? msg(FieldError? e) => e == null ? null : fieldErrorText(l, e);
-    return GbScaffold(
-      child: SingleChildScrollView(
+    return Scaffold(
+      backgroundColor: authCanvas,
+      body: SafeArea(
+        child: SingleChildScrollView(
         padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
         child: Center(
           child: ConstrainedBox(
@@ -83,35 +89,36 @@ class _OwnerRegisterState extends State<OwnerRegisterScreen> {
                 children: [
                   Row(children: [
                     GbIconButton(
+                        size: 40,
                         icon: Icons.arrow_back,
                         tooltip:
                             MaterialLocalizations.of(context).backButtonTooltip,
                         onPressed: () => Navigator.of(context).maybePop()),
                     const SizedBox(width: 12),
+                    Icon(Icons.content_cut, size: 34, color: scheme.primary),
+                    const SizedBox(width: 10),
                     Expanded(
                         child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                          Text(l.registrationOwnerEyebrow,
-                              style: theme.textTheme.labelSmall?.copyWith(
-                                  color: scheme.tertiary, letterSpacing: 1)),
+                          Text('GoBarber',
+                              style: theme.textTheme.headlineMedium?.copyWith(
+                                  color: authInk, fontWeight: FontWeight.w700)),
                           Text(l.ownerRegisterTitle,
-                              style: theme.textTheme.headlineSmall?.copyWith(
-                                  color: scheme.onSurface,
-                                  fontWeight: FontWeight.w700)),
+                              style: theme.textTheme.bodyMedium
+                                  ?.copyWith(color: scheme.onSurfaceVariant)),
                         ])),
-                    const SizedBox(width: 12),
-                    const GbBrandTile(size: 36),
                   ]),
                   const SizedBox(height: 20),
                   GbCard(
                     padding: const EdgeInsets.all(12),
-                    surfaceColor: scheme.secondaryContainer,
+                    surfaceColor: const Color(0xFFF3E3E1),
+                    borderColor: const Color(0xFFD9B4B6),
                     child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Icon(Icons.verified_user_outlined,
-                              color: scheme.tertiary, size: 18),
+                              color: scheme.primary, size: 22),
                           const SizedBox(width: 8),
                           Expanded(
                               child: Text(l.ownerRegisterIntro,
@@ -121,7 +128,8 @@ class _OwnerRegisterState extends State<OwnerRegisterScreen> {
                   ),
                   const SizedBox(height: 16),
                   GbCard(
-                    padding: const EdgeInsets.all(14),
+                    padding: const EdgeInsets.all(16),
+                    borderColor: scheme.outlineVariant,
                     child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -169,7 +177,7 @@ class _OwnerRegisterState extends State<OwnerRegisterScreen> {
                                       : Icons.error_outline,
                                   size: 14,
                                   color: pwErr == null
-                                      ? scheme.tertiary
+                                      ? scheme.onSurfaceVariant
                                       : scheme.error),
                               const SizedBox(width: 6),
                               Expanded(
@@ -188,7 +196,8 @@ class _OwnerRegisterState extends State<OwnerRegisterScreen> {
                   ),
                   const SizedBox(height: 12),
                   GbCard(
-                    padding: const EdgeInsets.all(14),
+                    padding: const EdgeInsets.all(16),
+                    borderColor: scheme.outlineVariant,
                     child: Column(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
@@ -238,6 +247,7 @@ class _OwnerRegisterState extends State<OwnerRegisterScreen> {
           ),
         ),
       ),
+      ),
     );
   }
 }
@@ -256,9 +266,17 @@ class _OwnerSectionHeading extends StatelessWidget {
           child: Text(title,
               style: theme.textTheme.titleMedium?.copyWith(
                   color: scheme.onSurface, fontWeight: FontWeight.w600))),
-      Text(step,
-          style: theme.textTheme.labelSmall
-              ?.copyWith(color: scheme.onSurfaceVariant)),
+      Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+        decoration: BoxDecoration(
+            color: const Color(0xFFF6E7D2),
+            border: Border.all(color: const Color(0xFFCDA777)),
+            borderRadius: BorderRadius.circular(20)),
+        child: Text(step,
+            textDirection: TextDirection.ltr,
+            style: theme.textTheme.labelSmall
+                ?.copyWith(color: const Color(0xFF7A5324))),
+      ),
     ]);
   }
 }

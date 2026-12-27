@@ -833,6 +833,48 @@ abstract class AppLocalizations {
   /// **'Aucun historique pour le moment.'**
   String get noHistory;
 
+  /// No description provided for @noAppointmentsForFilter.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun rendez-vous ne correspond à ce filtre.'**
+  String get noAppointmentsForFilter;
+
+  /// No description provided for @rateShop.
+  ///
+  /// In fr, this message translates to:
+  /// **'Noter le salon'**
+  String get rateShop;
+
+  /// No description provided for @rateShopPrompt.
+  ///
+  /// In fr, this message translates to:
+  /// **'Comment s’est passée votre expérience ?'**
+  String get rateShopPrompt;
+
+  /// No description provided for @submitRating.
+  ///
+  /// In fr, this message translates to:
+  /// **'Envoyer la note'**
+  String get submitRating;
+
+  /// No description provided for @close.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fermer'**
+  String get close;
+
+  /// No description provided for @shopRatingSaved.
+  ///
+  /// In fr, this message translates to:
+  /// **'Merci pour votre évaluation du salon.'**
+  String get shopRatingSaved;
+
+  /// No description provided for @yourShopRating.
+  ///
+  /// In fr, this message translates to:
+  /// **'Votre note pour le salon : {rating}/5'**
+  String yourShopRating(int rating);
+
   /// No description provided for @confirmedSession.
   ///
   /// In fr, this message translates to:

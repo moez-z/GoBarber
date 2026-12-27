@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/foundation.dart';
 import 'package:gobarber/core/domain/availability.dart';
 import 'package:gobarber/core/errors/app_exception.dart';
@@ -16,6 +18,7 @@ class AppointmentProvider extends ChangeNotifier {
   ErrorCode? _error;
   AppUser? _user;
   int _generation = 0;
+  StreamSubscription<List<Appointment>>? _subscription;
 
   List<Appointment> get all => _items;
   bool get loaded => _loaded;
@@ -23,28 +26,40 @@ class AppointmentProvider extends ChangeNotifier {
 
   Future<void> load(AppUser user) async {
     final generation = ++_generation;
+    await _subscription?.cancel();
+    if (generation != _generation) return;
     _user = user;
     _loaded = false;
     _error = null;
     _items = const [];
-    try {
-      final items = await _repo.allFor(user);
-      if (generation != _generation) return;
-      _items = items;
-      _error = null;
-      _loaded = true;
-    } on AppException catch (e) {
-      if (generation != _generation) return;
-      _error = e.code;
-    } catch (_) {
-      if (generation != _generation) return;
-      _error = ErrorCode.unknown;
-    }
-    notifyListeners();
+    final firstEvent = Completer<void>();
+    _subscription = _repo.watchFor(user).listen(
+      (items) {
+        if (generation != _generation) return;
+        _items = items;
+        _error = null;
+        _loaded = true;
+        notifyListeners();
+        if (!firstEvent.isCompleted) firstEvent.complete();
+      },
+      onError: (Object error) {
+        if (generation == _generation) {
+          _error = error is AppException ? error.code : ErrorCode.unknown;
+          notifyListeners();
+        }
+        if (!firstEvent.isCompleted) firstEvent.complete();
+      },
+      onDone: () {
+        if (!firstEvent.isCompleted) firstEvent.complete();
+      },
+    );
+    await firstEvent.future;
   }
 
   void clear() {
     _generation++;
+    unawaited(_subscription?.cancel());
+    _subscription = null;
     _user = null;
     _items = const [];
     _error = null;
@@ -179,5 +194,30 @@ class AppointmentProvider extends ChangeNotifier {
     }
     await _repo.setStatus(a.id, s);
     if (user != null) await load(user);
+  }
+
+  Future<void> rateShop(Appointment appointment, int rating) async {
+    final user = _user;
+    if (user == null ||
+        rating < 1 ||
+        rating > 5 ||
+        user.role != Role.customer ||
+        user.id != appointment.customerId ||
+        appointment.status != Status.completed ||
+        appointment.shopId.isEmpty ||
+        appointment.shopRating != null) {
+      throw const AppException(ErrorCode.permissionDenied);
+    }
+    await _repo.rateShop(appointment, rating);
+    for (final item in _items) {
+      if (item.id == appointment.id) item.shopRating = rating;
+    }
+    notifyListeners();
+  }
+
+  @override
+  void dispose() {
+    unawaited(_subscription?.cancel());
+    super.dispose();
   }
 }

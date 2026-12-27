@@ -6,6 +6,7 @@ import 'package:gobarber/core/theme/app_theme.dart';
 import 'package:gobarber/core/validation/field_error_text.dart';
 import 'package:gobarber/core/validation/validators.dart';
 import 'package:gobarber/core/ui/ui.dart';
+import 'package:gobarber/features/auth/auth_style.dart';
 import 'package:gobarber/features/auth/owner_register_screen.dart';
 import 'package:gobarber/providers/auth_provider.dart';
 
@@ -56,26 +57,35 @@ class _RegisterState extends State<RegisterScreen> {
   }
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context) =>
+      Theme(data: authTheme(Theme.of(context)), child: Builder(builder: _page));
+
+  Widget _page(BuildContext context) {
     final l = context.l10n;
     final busy = context.watch<AuthProvider>().busy;
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     final colors = theme.extension<GoBarberColors>() ?? GoBarberColors.light;
     String? msg(FieldError? e) => e == null ? null : fieldErrorText(l, e);
-    return GbScaffold(
-      child: Column(
-        children: [
-          Expanded(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
-              child: Center(
-                child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 448),
-                  child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        Row(children: [
+    final header = ClipRRect(
+      borderRadius: const BorderRadius.vertical(bottom: Radius.circular(36)),
+      child: DecoratedBox(
+        decoration: const BoxDecoration(
+            gradient: LinearGradient(
+                begin: AlignmentDirectional.centerStart,
+                end: AlignmentDirectional.centerEnd,
+                colors: [Color(0xFFF3ECE3), Color(0xFFBE9A9B)])),
+        child: Stack(children: [
+          PositionedDirectional(
+              end: 24,
+              bottom: 0,
+              child: Image.asset('assets/images/barber_tools.png',
+                  height: 104, excludeFromSemantics: true)),
+          SafeArea(
+            bottom: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 20, 20, 28),
+              child: Row(children: [
                           GbIconButton(
                               icon: Icons.arrow_back,
                               tooltip: MaterialLocalizations.of(context)
@@ -92,7 +102,7 @@ class _RegisterState extends State<RegisterScreen> {
                                         ? l.roleEmployee
                                         : l.registrationCustomerEyebrow,
                                     style: theme.textTheme.labelSmall?.copyWith(
-                                        color: colors.info, letterSpacing: 1)),
+                                        color: const Color(0xFF8C4A52), letterSpacing: 1)),
                                 Text(
                                     widget.barber
                                         ? l.employeeSignupTitle
@@ -102,11 +112,29 @@ class _RegisterState extends State<RegisterScreen> {
                                             color: scheme.onSurface,
                                             fontWeight: FontWeight.w700)),
                               ])),
-                          const SizedBox(width: 12),
-                          const GbBrandTile(size: 36),
+                          // Room for the artwork behind the header.
+                          const SizedBox(width: 150),
                         ]),
+            ),
+          ),
+        ]),
+      ),
+    );
+    return Scaffold(
+      backgroundColor: authCanvas,
+      body: Column(
+        children: [
+          header,
+          Expanded(
+            child: SingleChildScrollView(
+              padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 448),
+                  child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
                         if (!widget.barber) ...[
-                          const SizedBox(height: 32),
                           Text.rich(
                               TextSpan(children: [
                                 TextSpan(
@@ -114,7 +142,7 @@ class _RegisterState extends State<RegisterScreen> {
                                 TextSpan(
                                     text:
                                         '\n${l.registrationCustomerHeadlineEnd}',
-                                    style: TextStyle(color: scheme.tertiary)),
+                                    style: const TextStyle(color: authAccent)),
                               ]),
                               style: theme.textTheme.headlineLarge?.copyWith(
                                   color: scheme.onSurface,
@@ -131,8 +159,17 @@ class _RegisterState extends State<RegisterScreen> {
                                   ?.copyWith(color: scheme.onSurfaceVariant)),
                           const SizedBox(height: 20),
                         ],
-                        GbCard(
-                          padding: const EdgeInsets.all(14),
+                        Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                              color: scheme.surfaceContainerLowest,
+                              borderRadius: BorderRadius.circular(24),
+                              boxShadow: const [
+                                BoxShadow(
+                                    color: Color(0x1F3A0A14),
+                                    blurRadius: 24,
+                                    offset: Offset(0, 8)),
+                              ]),
                           child: Column(children: [
                             GbLabeledField(
                                 label: l.fullName,
@@ -223,13 +260,17 @@ class _RegisterState extends State<RegisterScreen> {
                                   ?.copyWith(color: scheme.onSurfaceVariant)),
                           TextButton(
                               onPressed: () => Navigator.of(context).maybePop(),
-                              child: Text(l.signIn)),
+                              child: Text(l.signIn,
+                                  style: const TextStyle(
+                                      decoration: TextDecoration.underline))),
                         ]),
                     TextButton(
                         onPressed: () => Navigator.of(context).push(
                             MaterialPageRoute<void>(
                                 builder: (_) => const OwnerRegisterScreen())),
-                        child: Text(l.ownerRegisterLink)),
+                        child: Text(l.ownerRegisterLink,
+                            style: const TextStyle(
+                                decoration: TextDecoration.underline))),
                   ]),
                 ),
               ),

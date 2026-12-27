@@ -37,5 +37,7 @@ flutter:
   uses-material-design: true
   generate: true # generates lib/l10n/app_localizations*.dart from the ARB files
   assets:
+    - assets/images/login_hero.jpg
     - assets/images/welcome_hero.png
     - assets/images/gobarber_logo.png
+    - assets/images/barber_tools.png

@@ -23,7 +23,10 @@ class AppointmentsScreen extends StatefulWidget {
 
 class _AppointmentsScreenState extends State<AppointmentsScreen> {
   int tab = 0;
+  Status? statusFilter;
   bool rebooking = false;
+  final _promptedRatingIds = <String>{};
+  Map<String, Status>? _knownAppointmentStatuses;
 
   Future<void> _rebook(Appointment appointment) async {
     if (rebooking) return;
@@ -76,6 +79,116 @@ class _AppointmentsScreenState extends State<AppointmentsScreen> {
     if (ok == true) await ap.setStatus(a, Status.cancelled);
   }
 
+  Future<void> _rateShop(
+      Appointment appointment, AppointmentProvider ap) async {
+    final l = context.l10n;
+    final rating = await showDialog<int>(
+      context: context,
+      builder: (dialog) {
+        var selected = 0;
+        return StatefulBuilder(
+          builder: (dialog, setDialogState) => AlertDialog(
+            title: Text(l.rateShop),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(l.rateShopPrompt),
+                const SizedBox(height: 8),
+                Text(
+                  '${appointment.barberName} • ${appointment.displayServiceName}',
+                  textAlign: TextAlign.center,
+                  style: Theme.of(dialog).textTheme.titleSmall,
+                ),
+                const SizedBox(height: 12),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    for (var value = 1; value <= 5; value++)
+                      IconButton(
+                        key: ValueKey('shop-rating-star-$value'),
+                        tooltip: '$value',
+                        onPressed: () => setDialogState(() => selected = value),
+                        icon: Icon(value <= selected
+                            ? Icons.star
+                            : Icons.star_outline),
+                        color: Theme.of(dialog).colorScheme.tertiary,
+                      ),
+                  ],
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                  onPressed: () => Navigator.pop(dialog),
+                  child: Text(l.cancel)),
+              TextButton(
+                  onPressed: selected == 0
+                      ? null
+                      : () => Navigator.pop(dialog, selected),
+                  child: Text(l.submitRating)),
+            ],
+          ),
+        );
+      },
+    );
+    if (!mounted || rating == null) return;
+    try {
+      await ap.rateShop(appointment, rating);
+      if (!mounted) return;
+      await showDialog<void>(
+        context: context,
+        builder: (dialog) => AlertDialog(
+          icon: Icon(Icons.check_circle_outline,
+              color: Theme.of(dialog).colorScheme.primary),
+          title: Text(l.shopRatingSaved),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.pop(dialog), child: Text(l.close)),
+          ],
+        ),
+      );
+    } on AppException catch (error) {
+      if (mounted) AppNotifier.error(errorText(l, error.code));
+    } catch (_) {
+      if (mounted) AppNotifier.error(errorText(l, ErrorCode.unknown));
+    }
+  }
+
+  void _promptForShopRating(
+      List<Appointment> appointments, AppointmentProvider provider) {
+    if (!provider.loaded) return;
+    final previousStatuses = _knownAppointmentStatuses;
+    _knownAppointmentStatuses = {
+      for (final appointment in appointments)
+        appointment.id: appointment.status,
+    };
+
+    final appointment = appointments
+        .where((a) =>
+            a.status == Status.completed &&
+            (previousStatuses == null ||
+                (previousStatuses[a.id] != null &&
+                    previousStatuses[a.id] != Status.completed)) &&
+            a.shopRating == null &&
+            a.shopId.isNotEmpty &&
+            !_promptedRatingIds.contains(a.id))
+        .toList()
+      ..sort((a, b) => b.start.compareTo(a.start));
+    if (appointment.isEmpty) return;
+    final target = appointment.first;
+    _promptedRatingIds.add(target.id);
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) return;
+      if (tab != 1 || statusFilter != null) {
+        setState(() {
+          tab = 1;
+          statusFilter = null;
+        });
+      }
+      _rateShop(target, provider);
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
@@ -85,6 +198,7 @@ class _AppointmentsScreenState extends State<AppointmentsScreen> {
     final me = context.watch<AuthProvider>().user!;
     final now = DateTime.now();
     final all = ap.forCustomer(me.id);
+    if (ap.loaded) _promptForShopRating(all, ap);
     final up = all
         .where((a) =>
             !a.status.releasesSlot &&
@@ -92,7 +206,17 @@ class _AppointmentsScreenState extends State<AppointmentsScreen> {
             a.end.isAfter(now))
         .toList();
     final past = all.where((a) => !up.contains(a)).toList().reversed.toList();
-    final items = tab == 0 ? up : past;
+    final baseItems = tab == 0 ? up : past;
+    final filters = <Status?>[
+      null,
+      Status.confirmed,
+      Status.pending,
+      Status.cancelled,
+      Status.rejected,
+    ];
+    final items = statusFilter == null
+        ? baseItems
+        : baseItems.where((a) => a.status == statusFilter).toList();
 
     String salonName(Appointment a) {
       final shop = shops?.shops.where((s) => s.id == a.shopId).firstOrNull;
@@ -127,6 +251,31 @@ class _AppointmentsScreenState extends State<AppointmentsScreen> {
                 labels: [l.tabUpcoming(up.length), l.tabPast(past.length)],
                 index: tab,
                 onChanged: (i) => setState(() => tab = i)),
+            const SizedBox(height: 12),
+            GbFilterChips(
+              items: [
+                GbFilterChipData(l.ownerFilterAll, count: baseItems.length),
+                GbFilterChipData(l.statusConfirmed,
+                    count: baseItems
+                        .where((a) => a.status == Status.confirmed)
+                        .length),
+                GbFilterChipData(l.statusPending,
+                    count: baseItems
+                        .where((a) => a.status == Status.pending)
+                        .length),
+                GbFilterChipData(l.statusCancelled,
+                    count: baseItems
+                        .where((a) => a.status == Status.cancelled)
+                        .length),
+                GbFilterChipData(l.statusRejected,
+                    count: baseItems
+                        .where((a) => a.status == Status.rejected)
+                        .length),
+              ],
+              selectedIndex: filters.indexOf(statusFilter),
+              onSelected: (index) =>
+                  setState(() => statusFilter = filters[index]),
+            ),
           ])),
       if (ap.error != null)
         Padding(
@@ -145,22 +294,30 @@ class _AppointmentsScreenState extends State<AppointmentsScreen> {
                   padding: const EdgeInsets.fromLTRB(20, 4, 20, 112),
                   children: [
                     if (items.isEmpty)
-                      Text(tab == 0 ? l.noUpcoming : l.noHistory,
+                      Text(
+                          baseItems.isEmpty
+                              ? (tab == 0 ? l.noUpcoming : l.noHistory)
+                              : l.noAppointmentsForFilter,
                           style: GbCustomerText.muted(context)),
                     for (final a in items)
                       GbAppointmentCard(
                         title: salonName(a),
                         subtitle: '${a.barberName} • ${a.displayServiceName}',
-                        avatarImage: cat.barberById(a.barberId)?.photoUrl == null
-                            ? null
-                            : NetworkImage(
-                                cat.barberById(a.barberId)!.photoUrl!),
+                        avatarImage:
+                            cat.barberById(a.barberId)?.photoUrl == null
+                                ? null
+                                : NetworkImage(
+                                    cat.barberById(a.barberId)!.photoUrl!),
                         status: _status(a.status),
                         statusLabel: statusLabel(l, a.status),
                         date: dateRange(a),
                         price: formatTnd(a.priceMillimes, l.localeName),
                         past: tab == 1,
-                        note: tab == 0 ? l.payOnSite : null,
+                        note: tab == 0
+                            ? l.payOnSite
+                            : a.shopRating == null
+                                ? null
+                                : l.yourShopRating(a.shopRating!),
                         tracking: tab == 0
                             ? AppointmentTrackingPanel(
                                 appointment: a, provider: ap)
@@ -169,12 +326,21 @@ class _AppointmentsScreenState extends State<AppointmentsScreen> {
                             ? GbCardAction(
                                 label: l.cancelAppointment,
                                 onPressed: () => _cancel(a, ap))
-                            : tab == 1 && a.barberId.isNotEmpty
+                            : tab == 1 &&
+                                    a.status == Status.completed &&
+                                    a.shopRating == null &&
+                                    a.shopId.isNotEmpty
                                 ? GbCardAction(
-                                    label: l.rebook,
+                                    key: ValueKey('rate-shop-${a.id}'),
+                                    label: l.rateShop,
                                     primary: true,
-                                    onPressed: () => _rebook(a))
-                                : null,
+                                    onPressed: () => _rateShop(a, ap))
+                                : tab == 1 && a.barberId.isNotEmpty
+                                    ? GbCardAction(
+                                        label: l.rebook,
+                                        primary: true,
+                                        onPressed: () => _rebook(a))
+                                    : null,
                       ),
                   ]))),
     ]);

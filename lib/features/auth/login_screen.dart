@@ -13,6 +13,12 @@ import 'package:gobarber/features/auth/register_screen.dart';
 import 'package:gobarber/models/user.dart';
 import 'package:gobarber/providers/auth_provider.dart';
 
+const _loginCanvas = Color(0xFFFAF5EF);
+const _loginAccent = Color(0xFFB86F45);
+const _loginInk = Color(0xFF3A0A14);
+const _loginField = Color(0xFFFDF9F4);
+const _loginBorder = Color(0xFFE2D6CC);
+
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
   @override
@@ -64,6 +70,14 @@ class _LoginState extends State<LoginScreen> {
     );
   }
 
+  Widget _fieldLabel(String text, ThemeData theme) => Text(
+        text,
+        style: theme.textTheme.labelMedium?.copyWith(
+          color: _loginInk,
+          fontWeight: FontWeight.w700,
+        ),
+      );
+
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
@@ -71,182 +85,233 @@ class _LoginState extends State<LoginScreen> {
     String? msg(FieldError? e) => e == null ? null : fieldErrorText(l, e);
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
-    final colors = theme.extension<GoBarberColors>() ?? GoBarberColors.light;
-    return GbScaffold(
-      child: Column(
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 448),
-                child: Row(children: [
-                  Text('GoBarber',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                          color: scheme.onSurface,
-                          fontWeight: FontWeight.w700)),
-                  const Spacer(),
-                  const LanguageMenu(chip: true),
+    final formDecoration = InputDecoration(
+      filled: true,
+      fillColor: _loginField,
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+      enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: _loginBorder)),
+      focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: const BorderSide(color: _loginAccent, width: 1.5)),
+      errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: scheme.error)),
+      focusedErrorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(14),
+          borderSide: BorderSide(color: scheme.error, width: 1.5)),
+    );
+    return Scaffold(
+      backgroundColor: _loginCanvas,
+      extendBodyBehindAppBar: true,
+      body: LayoutBuilder(builder: (context, viewport) {
+        final heroHeight = MediaQuery.sizeOf(context).width * 1.2;
+        return SingleChildScrollView(
+          padding: EdgeInsets.zero,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              SizedBox(
+                height: heroHeight + 24,
+                child: Stack(clipBehavior: Clip.none, children: [
+                  PositionedDirectional(
+                    top: 0,
+                    start: 0,
+                    end: 0,
+                    height: heroHeight,
+                    child: ClipPath(
+                      clipper: _HeroCurveClipper(),
+                      child: Image.asset('assets/images/login_hero.jpg',
+                          fit: BoxFit.cover,
+                          alignment: const Alignment(0, 0.15)),
+                    ),
+                  ),
+                  SafeArea(
+                    bottom: false,
+                    child: Padding(
+                      padding: const EdgeInsets.fromLTRB(24, 12, 20, 0),
+                      child: Row(children: [
+                        Text('GoBarber',
+                            style: theme.textTheme.titleMedium?.copyWith(
+                                color: _loginInk, fontWeight: FontWeight.w700)),
+                        const Spacer(),
+                        const LanguageMenu(chip: true),
+                      ]),
+                    ),
+                  ),
+                  PositionedDirectional(
+                    start: 0,
+                    end: 0,
+                    bottom: 0,
+                    child: Center(
+                      child: Container(
+                        padding: const EdgeInsets.all(2),
+                        decoration: BoxDecoration(
+                          color: _loginCanvas,
+                          border: Border.all(
+                              color: const Color(0xFFE8CDB0), width: 1.5),
+                          borderRadius: BorderRadius.circular(35),
+                        ),
+                        child: const GbLogo(size: 96),
+                      ),
+                    ),
+                  ),
                 ]),
               ),
-            ),
-          ),
-          Expanded(
-            child: LayoutBuilder(
-              builder: (context, constraints) => SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 20),
-                child: ConstrainedBox(
-                  constraints: BoxConstraints(minHeight: constraints.maxHeight),
-                  child: Center(
-                    child: ConstrainedBox(
-                      constraints: const BoxConstraints(maxWidth: 448),
-                      child: Column(
-                        mainAxisSize: MainAxisSize.min,
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          const SizedBox(height: 24),
-                          const Center(child: GbLogo(size: 112)),
-                          const SizedBox(height: 16),
-                          Text(
-                            l.loginEyebrow,
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 12, 24, 28),
+                child: Center(
+                  child: ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 448),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Text(l.loginEyebrow,
                             style: theme.textTheme.labelSmall?.copyWith(
-                                color: scheme.tertiary, letterSpacing: 1),
+                                color: _loginAccent, letterSpacing: 1.2)),
+                        const SizedBox(height: 6),
+                        Text.rich(
+                          TextSpan(children: [
+                            TextSpan(
+                                text: l.loginTitleStart,
+                                style: const TextStyle(color: _loginInk)),
+                            TextSpan(
+                                text: l.loginTitleGreen,
+                                style: const TextStyle(color: _loginAccent)),
+                            TextSpan(
+                                text: l.loginTitleWarm,
+                                style: const TextStyle(color: _loginAccent)),
+                          ]),
+                          style: theme.textTheme.displayMedium,
+                        ),
+                        Text(l.loginSubtitle,
+                            style: theme.textTheme.bodyMedium
+                                ?.copyWith(color: const Color(0xFF685A55))),
+                        const SizedBox(height: 20),
+                        _RegistrationRoleSelector(
+                          customerLabel: l.roleCustomer,
+                          ownerLabel: l.roleOwner,
+                          ownerSelected: registerAsOwner,
+                          onChanged: (owner) =>
+                              setState(() => registerAsOwner = owner),
+                        ),
+                        const SizedBox(height: 18),
+                        _fieldLabel(l.email, theme),
+                        const SizedBox(height: 6),
+                        TextField(
+                          controller: email,
+                          keyboardType: TextInputType.emailAddress,
+                          textDirection: TextDirection.ltr,
+                          style: theme.textTheme.bodyMedium,
+                          decoration:
+                              formDecoration.copyWith(errorText: msg(emailErr)),
+                        ),
+                        const SizedBox(height: 16),
+                        Row(children: [
+                          Expanded(child: _fieldLabel(l.password, theme)),
+                          TextButton(
+                              key: const ValueKey<String>(
+                                  'login-forgot-password'),
+                              onPressed: () => Navigator.push(
+                                  context,
+                                  MaterialPageRoute(
+                                      builder: (_) => ForgotPasswordScreen(
+                                          initialEmail: email.text))),
+                              style: TextButton.styleFrom(
+                                  foregroundColor: _loginInk,
+                                  padding: EdgeInsets.zero,
+                                  minimumSize: Size.zero,
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap),
+                              child: Text(l.loginForgotShort)),
+                        ]),
+                        const SizedBox(height: 6),
+                        TextField(
+                          controller: pw,
+                          obscureText: !passwordVisible,
+                          textDirection: TextDirection.ltr,
+                          style: theme.textTheme.bodyMedium,
+                          decoration: formDecoration.copyWith(
+                            errorText: msg(pwErr),
+                            suffixIcon: IconButton(
+                              onPressed: () => setState(
+                                  () => passwordVisible = !passwordVisible),
+                              icon: Icon(passwordVisible
+                                  ? Icons.visibility_off
+                                  : Icons.visibility),
+                            ),
                           ),
-                          const SizedBox(height: 6),
-                          Text.rich(
-                            TextSpan(children: [
-                              TextSpan(text: l.loginTitleStart),
-                              TextSpan(
-                                  text: l.loginTitleGreen,
-                                  style: TextStyle(color: scheme.tertiary)),
-                              TextSpan(
-                                  text: l.loginTitleWarm,
-                                  style: TextStyle(
-                                      color: colors.loginWarmOatCream)),
-                            ]),
-                            style: theme.textTheme.displayMedium,
-                          ),
-                          Text(l.loginSubtitle,
-                              style: GbCustomerText.muted(context)),
-                          const SizedBox(height: 20),
-                          _RegistrationRoleSelector(
-                            customerLabel: l.roleCustomer,
-                            ownerLabel: l.roleOwner,
-                            ownerSelected: registerAsOwner,
-                            onChanged: (owner) =>
-                                setState(() => registerAsOwner = owner),
-                          ),
-                          const SizedBox(height: 16),
-                          GbLabeledField(
-                              label: l.email,
-                              controller: email,
-                              keyboardType: TextInputType.emailAddress,
-                              textDirection: TextDirection.ltr,
-                              error: msg(emailErr)),
-                          const SizedBox(height: 12),
-                          GbLabeledField(
-                              label: l.password,
-                              controller: pw,
-                              obscure: !passwordVisible,
-                              textDirection: TextDirection.ltr,
-                              error: msg(pwErr),
-                              trailingLabel: TextButton(
-                                  key: const ValueKey<String>(
-                                      'login-forgot-password'),
-                                  onPressed: () => Navigator.push(
-                                      context,
-                                      MaterialPageRoute(
-                                          builder: (_) => ForgotPasswordScreen(
-                                              initialEmail: email.text))),
-                                  style: TextButton.styleFrom(
-                                      foregroundColor: colors.amberInk,
-                                      padding: EdgeInsets.zero,
-                                      minimumSize: Size.zero,
-                                      tapTargetSize:
-                                          MaterialTapTargetSize.shrinkWrap),
-                                  child: Text(l.loginForgotShort)),
-                              suffix: IconButton(
-                                  onPressed: () => setState(
-                                      () => passwordVisible = !passwordVisible),
-                                  icon: Icon(
-                                      passwordVisible
-                                          ? Icons.visibility_off
-                                          : Icons.visibility,
-                                      color: scheme.onSurfaceVariant))),
-                          if (err != null)
-                            Padding(
-                                padding: const EdgeInsets.only(top: 12),
-                                child: Text(errorText(l, err!),
-                                    style: theme.textTheme.bodySmall
-                                        ?.copyWith(color: scheme.error))),
-                          const SizedBox(height: 16),
-                          GbPillButton(
-                              onPressed: auth.busy ? null : submit,
-                              label: l.signIn),
-                          if (auth.demoEnabled) ...[
-                            const SizedBox(height: 16),
-                            Text(l.demoAccounts,
-                                textAlign: TextAlign.center,
-                                style: theme.textTheme.labelSmall?.copyWith(
-                                    color: scheme.onSurfaceVariant,
-                                    letterSpacing: 1)),
-                            const SizedBox(height: 8),
-                            Wrap(
-                                alignment: WrapAlignment.center,
-                                spacing: 8,
-                                children: [
-                                  for (final r in Role.values)
-                                    ActionChip(
-                                        key: ValueKey<String>(
-                                            'demo-role-${r.name}'),
-                                        label: Text(roleLabel(l, r)),
-                                        onPressed: () => demo(r)),
-                                ]),
-                          ],
-                          const SizedBox(height: 24),
+                        ),
+                        if (err != null) ...[
+                          const SizedBox(height: 10),
+                          Text(errorText(l, err!),
+                              style: theme.textTheme.bodySmall
+                                  ?.copyWith(color: scheme.error)),
                         ],
-                      ),
+                        const SizedBox(height: 18),
+                        GbPillButton(
+                            onPressed: auth.busy ? null : submit,
+                            label: l.signIn),
+                        if (auth.demoEnabled) ...[
+                          const SizedBox(height: 16),
+                          Text(l.demoAccounts,
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.labelSmall?.copyWith(
+                                  color: scheme.onSurfaceVariant,
+                                  letterSpacing: 1)),
+                          const SizedBox(height: 8),
+                          Wrap(
+                              alignment: WrapAlignment.center,
+                              spacing: 8,
+                              children: [
+                                for (final r in Role.values)
+                                  ActionChip(
+                                      key: ValueKey<String>(
+                                          'demo-role-${r.name}'),
+                                      label: Text(roleLabel(l, r)),
+                                      onPressed: () => demo(r)),
+                              ]),
+                        ],
+                        const SizedBox(height: 12),
+                        Center(
+                          child: Wrap(
+                            alignment: WrapAlignment.center,
+                            crossAxisAlignment: WrapCrossAlignment.center,
+                            children: [
+                              Text(l.loginFooterPrompt,
+                                  style: theme.textTheme.bodySmall?.copyWith(
+                                      color: const Color(0xFF685A55))),
+                              TextButton(
+                                key: const ValueKey<String>(
+                                    'login-create-account'),
+                                onPressed: openRegistration,
+                                style: TextButton.styleFrom(
+                                  foregroundColor: _loginAccent,
+                                  padding:
+                                      const EdgeInsets.symmetric(horizontal: 4),
+                                  minimumSize: Size.zero,
+                                  tapTargetSize:
+                                      MaterialTapTargetSize.shrinkWrap,
+                                ),
+                                child: Text(l.loginCreateAccount,
+                                    style: theme.textTheme.labelSmall?.copyWith(
+                                        color: _loginAccent,
+                                        fontWeight: FontWeight.w700,
+                                        decoration: TextDecoration.none)),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),
               ),
-            ),
+            ],
           ),
-          Padding(
-            padding: EdgeInsets.fromLTRB(
-                20, 12, 20, 12 + MediaQuery.paddingOf(context).bottom),
-            child: Center(
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 448),
-                child: Wrap(
-                  alignment: WrapAlignment.center,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Text(l.loginFooterPrompt,
-                        style: theme.textTheme.bodySmall
-                            ?.copyWith(color: scheme.onSurfaceVariant)),
-                    TextButton(
-                      key: const ValueKey<String>('login-create-account'),
-                      onPressed: openRegistration,
-                      style: TextButton.styleFrom(
-                        foregroundColor: scheme.tertiary,
-                        padding: const EdgeInsets.symmetric(horizontal: 4),
-                        minimumSize: Size.zero,
-                        tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                      ),
-                      child: Text(l.loginCreateAccount,
-                          style: theme.textTheme.labelSmall?.copyWith(
-                              color: scheme.tertiary,
-                              fontWeight: FontWeight.w700,
-                              decoration: TextDecoration.none)),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
+        );
+      }),
     );
   }
 }
@@ -329,4 +394,17 @@ class _RoleOption extends StatelessWidget {
       ),
     );
   }
+}
+
+class _HeroCurveClipper extends CustomClipper<Path> {
+  @override
+  Path getClip(Size size) => Path()
+    ..lineTo(0, size.height * .86)
+    ..quadraticBezierTo(
+        size.width * .5, size.height, size.width, size.height * .86)
+    ..lineTo(size.width, 0)
+    ..close();
+
+  @override
+  bool shouldReclip(covariant CustomClipper<Path> oldClipper) => false;
 }

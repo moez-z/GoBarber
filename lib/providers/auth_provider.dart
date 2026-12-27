@@ -145,17 +145,17 @@ class AuthProvider extends ChangeNotifier {
     return true;
   }
 
-  Future<void> signOut() async {
+  Future<bool> signOut() async {
     if (_demoUser != null) {
       _demoUser = null;
-    } else {
-      try {
-        await _repo.signOut();
-      } catch (_) {}
-      _remoteUser = null;
+      _error = null;
+      notifyListeners();
+      return true;
     }
-    _error = null;
-    notifyListeners();
+    return _run(() async {
+      await _repo.signOut();
+      _remoteUser = null;
+    });
   }
 
   @override

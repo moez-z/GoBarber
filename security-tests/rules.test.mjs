@@ -20,6 +20,7 @@ import {
   collection,
   collectionGroup,
   query,
+  runTransaction,
   where,
   orderBy,
   writeBatch,
@@ -1692,6 +1693,92 @@ describe("appointments: privacy and status changes", () => {
   it("lets a customer book an owner who is also a barber", async () => {
     await linkBarber(U.ownerA);
     await assertSucceeds(book(at(11), U.ownerA));
+  });
+});
+
+describe("shop ratings", () => {
+  const appointmentRef = (db, id) => doc(db, "appointments", id);
+  const ratingRef = (db, shopId, appointmentId) =>
+    doc(db, "shops", shopId, "ratings", appointmentId);
+
+  const submitRating = (db, shopId, appointmentId, rating) =>
+    runTransaction(db, async (transaction) => {
+      const appointment = appointmentRef(db, appointmentId);
+      const ratingRecord = ratingRef(db, shopId, appointmentId);
+      await transaction.get(appointment);
+      await transaction.get(ratingRecord);
+      transaction.update(appointment, { shopRating: rating });
+      transaction.set(ratingRecord, {
+        rating,
+        createdAt: serverTimestamp(),
+      });
+    });
+
+  const completedAppointment = (customerId = U.customer) => ({
+    customerId,
+    customerName: customerId,
+    shopId: "shopA",
+    employeeId: U.empA,
+    barberId: "barberA",
+    barberName: "Barber A",
+    serviceId: "serviceA",
+    serviceName: "Cut",
+    start: new Date(Date.now() - 86400000),
+    minutes: 30,
+    priceMillimes: 25000,
+    status: "completed",
+  });
+
+  it("allows one shop rating atomically for the customer's completed appointment", async () => {
+    await privileged((db) =>
+      setDoc(
+        appointmentRef(db, "apptRated"),
+        completedAppointment(),
+      ),
+    );
+    const customerDb = as(U.customer);
+    await assertSucceeds(
+      submitRating(customerDb, "shopA", "apptRated", 5),
+    );
+    await assertFails(
+      submitRating(customerDb, "shopA", "apptRated", 4),
+    );
+    await assertSucceeds(getDoc(ratingRef(customerDb, "shopA", "apptRated")));
+    await assertFails(getDoc(ratingRef(as(U.stranger), "shopA", "apptRated")));
+  });
+
+  it("rejects ratings for another customer, unfinished appointments, or invalid stars", async () => {
+    await privileged(async (db) => {
+      await Promise.all([
+        setDoc(
+          appointmentRef(db, "apptRated"),
+          completedAppointment(),
+        ),
+        setDoc(
+          appointmentRef(db, "apptRatedOther"),
+          completedAppointment(U.stranger),
+        ),
+      ]);
+    });
+    const customerDb = as(U.customer);
+    await assertFails(
+      submitRating(customerDb, "shopA", "apptCust", 5),
+    );
+    await assertFails(
+      submitRating(customerDb, "shopA", "apptRatedOther", 5),
+    );
+    await assertFails(
+      submitRating(customerDb, "shopA", "apptRated", 6),
+    );
+    await assertFails(
+      updateDoc(appointmentRef(customerDb, "apptRated"), { shopRating: 4 }),
+    );
+    await assertFails(
+      updateDoc(doc(customerDb, "shops", "shopA"), {
+        rating: 5,
+        reviews: 999,
+      }),
+    );
   });
 });
 

@@ -552,6 +552,28 @@ service cloud.firestore {
 
       allow delete: if false;
 
+      // Ratings are tied to the shop and can only be created alongside the owning
+      // customer's one-time rating update on a completed appointment.
+      match /ratings/{appointmentId} {
+        allow create: if signedIn()
+          && request.resource.data.keys().hasOnly(['rating', 'createdAt'])
+          && request.resource.data.keys().hasAll(['rating', 'createdAt'])
+          && request.resource.data.rating is int
+          && request.resource.data.rating >= 1
+          && request.resource.data.rating <= 5
+          && request.resource.data.createdAt == request.time
+          && exists(/databases/$(database)/documents/appointments/$(appointmentId))
+          && get(/databases/$(database)/documents/appointments/$(appointmentId)).data.customerId == request.auth.uid
+          && get(/databases/$(database)/documents/appointments/$(appointmentId)).data.shopId == shopId
+          && get(/databases/$(database)/documents/appointments/$(appointmentId)).data.status == 'completed'
+          && getAfter(/databases/$(database)/documents/appointments/$(appointmentId)).data.shopRating == request.resource.data.rating;
+        allow get: if signedIn()
+          && exists(/databases/$(database)/documents/appointments/$(appointmentId))
+          && get(/databases/$(database)/documents/appointments/$(appointmentId)).data.customerId == request.auth.uid
+          && get(/databases/$(database)/documents/appointments/$(appointmentId)).data.shopId == shopId;
+        allow list, update, delete: if false;
+      }
+
       // PRIVATE profile: owner identity and contact. Readable by the shop's verified owner
       // and by administrators only. Never writable by clients after creation.
       match /private/profile {
@@ -821,6 +843,21 @@ service cloud.firestore {
         )
         && (!(request.resource.data.status in ['cancelled', 'rejected'])
           || bookingLocksReleased(resource.data));
+
+      // A completed customer appointment may receive one shop rating, atomically paired
+      // with the private rating record under that shop.
+      allow update: if signedIn()
+        && resource.data.customerId == request.auth.uid
+        && resource.data.status == 'completed'
+        && !resource.data.keys().hasAny(['shopRating'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['shopRating'])
+        && request.resource.data.shopRating is int
+        && request.resource.data.shopRating >= 1
+        && request.resource.data.shopRating <= 5
+        && getAfter(/databases/$(database)/documents/shops/$(resource.data.shopId)/ratings/$(appointmentId)).data.rating
+          == request.resource.data.shopRating
+        && getAfter(/databases/$(database)/documents/shops/$(resource.data.shopId)/ratings/$(appointmentId)).data.createdAt
+          == request.time;
 
       allow delete: if false;
     }

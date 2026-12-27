@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:gobarber/core/errors/app_exception.dart';
 import 'package:gobarber/core/l10n_ext.dart';
+import 'package:gobarber/core/notifications/app_notifier.dart';
 import 'package:gobarber/core/theme/app_theme.dart';
 import 'package:gobarber/core/ui/gb_client_components.dart';
 import 'package:gobarber/models/appointment.dart';
@@ -118,6 +120,7 @@ class LanguageMenu extends StatelessWidget {
 /// Asks before signing out. Dismissing the dialog keeps the session.
 Future<void> confirmSignOut(BuildContext context) async {
   final auth = context.read<AuthProvider>();
+  final l = context.l10n;
   final ok = await showDialog<bool>(
     context: context,
     builder: (d) => AlertDialog(
@@ -133,7 +136,9 @@ Future<void> confirmSignOut(BuildContext context) async {
       ],
     ),
   );
-  if (ok == true) await auth.signOut();
+  if (ok == true && !await auth.signOut()) {
+    AppNotifier.error(errorText(l, auth.error ?? ErrorCode.unknown));
+  }
 }
 
 AppBar bar(BuildContext c, String title, {List<Widget> actions = const []}) =>

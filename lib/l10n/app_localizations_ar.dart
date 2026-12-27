@@ -414,6 +414,29 @@ class AppLocalizationsAr extends AppLocalizations {
   String get noHistory => 'ما عندك حتى موعد قبل.';
 
   @override
+  String get noAppointmentsForFilter => 'ما فما حتى موعد يوافق التصفية هاذي.';
+
+  @override
+  String get rateShop => 'قيّم الصالون';
+
+  @override
+  String get rateShopPrompt => 'كيفاش كانت تجربتك؟';
+
+  @override
+  String get submitRating => 'ابعث التقييم';
+
+  @override
+  String get close => 'إغلاق';
+
+  @override
+  String get shopRatingSaved => 'شكراً على تقييمك للصالون.';
+
+  @override
+  String yourShopRating(int rating) {
+    return 'تقييمك للصالون: $rating/5';
+  }
+
+  @override
   String get confirmedSession => 'موعد مؤكّد';
 
   @override

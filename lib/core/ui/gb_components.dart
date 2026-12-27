@@ -557,6 +557,7 @@ class GbFilterChips extends StatelessWidget {
                       : Border.all(color: s.outlineVariant),
                 ),
                 child: InkWell(
+                  key: ValueKey('gb-filter-chip-$i'),
                   onTap: () => onSelected(i),
                   borderRadius: BorderRadius.circular(9999),
                   child: Padding(

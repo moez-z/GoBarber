@@ -2,7 +2,10 @@ const { initializeApp } = require("firebase-admin/app");
 const { getFirestore, Timestamp } = require("firebase-admin/firestore");
 const { getMessaging } = require("firebase-admin/messaging");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
-const { onDocumentWritten } = require("firebase-functions/v2/firestore");
+const {
+  onDocumentCreated,
+  onDocumentWritten,
+} = require("firebase-functions/v2/firestore");
 
 initializeApp();
 
@@ -75,6 +78,50 @@ exports.syncCheckedInQueue = onDocumentWritten(
         .doc(appointmentId)
         .delete();
     }
+  },
+);
+
+function nextShopRating(current, rating) {
+  if (!Number.isInteger(rating) || rating < 1 || rating > 5) {
+    throw new Error("Shop rating must be an integer from 1 to 5.");
+  }
+  const count = Number.isInteger(current?.reviews) && current.reviews >= 0
+    ? current.reviews
+    : 0;
+  const average = count > 0 && typeof current?.rating === "number"
+    ? current.rating
+    : 0;
+  return {
+    rating: (average * count + rating) / (count + 1),
+    reviews: count + 1,
+  };
+}
+
+exports.aggregateShopRating = onDocumentCreated(
+  {
+    document: "shops/{shopId}/ratings/{appointmentId}",
+    region: "europe-west1",
+  },
+  async (event) => {
+    const ratingRef = event.data.ref;
+    const shopRef = db.collection("shops").doc(event.params.shopId);
+    await db.runTransaction(async (transaction) => {
+      const [ratingSnapshot, shopSnapshot] = await Promise.all([
+        transaction.get(ratingRef),
+        transaction.get(shopRef),
+      ]);
+      if (!ratingSnapshot.exists || ratingSnapshot.data().processedAt) return;
+      if (!shopSnapshot.exists) {
+        throw new Error(`Rated shop does not exist: ${event.params.shopId}`);
+      }
+
+      const aggregate = nextShopRating(
+        shopSnapshot.data(),
+        ratingSnapshot.data().rating,
+      );
+      transaction.update(shopRef, aggregate);
+      transaction.update(ratingRef, { processedAt: Timestamp.now() });
+    });
   },
 );
 
@@ -168,3 +215,4 @@ exports.sendAppointmentReminders = onSchedule(
 
 exports.reminderMessage = reminderMessage;
 exports.queueProjection = queueProjection;
+exports.nextShopRating = nextShopRating;

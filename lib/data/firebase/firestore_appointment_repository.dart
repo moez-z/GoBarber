@@ -19,6 +19,46 @@ class FirestoreAppointmentRepository implements AppointmentRepository {
   final FirebaseFirestore _db;
   final FirebaseAuth _auth;
 
+  Future<Query<Map<String, dynamic>>> _queryFor(AppUser user) async {
+    final account = _auth.currentUser;
+    if (account == null || account.uid != user.id) {
+      throw const AppException(ErrorCode.permissionDenied);
+    }
+    final filters = appointmentQueryFiltersFor(user);
+    Query<Map<String, dynamic>> query = _db.collection('appointments');
+    if (user.role == Role.employee) {
+      final shopId = user.shopId!;
+      final membership = await _db
+          .collection('shops')
+          .doc(shopId)
+          .collection('employees')
+          .doc(user.id)
+          .get()
+          .timeout(const Duration(seconds: 15));
+      final membershipStatus = membership.data()?['status'];
+      if (membershipStatus == null) {
+        throw const AppException(ErrorCode.employeeMembershipMissing);
+      }
+      if (membershipStatus != 'active') {
+        throw const AppException(ErrorCode.employeeMembershipInactive);
+      }
+    }
+    if (user.role == Role.platformAdmin && !await _isPlatformAdmin(user.id)) {
+      throw const AppException(ErrorCode.permissionDenied);
+    }
+    for (final filter in filters.entries) {
+      query = query.where(filter.key, isEqualTo: filter.value);
+    }
+    return query.orderBy('start');
+  }
+
+  List<Appointment> _appointments(
+          Iterable<QueryDocumentSnapshot<Map<String, dynamic>>> docs) =>
+      [
+        for (final doc in docs)
+          if (_isAppointment(doc.data())) _from(doc.id, doc.data()),
+      ];
+
   Future<T> _guard<T>(Future<T> Function() action) async {
     try {
       return await action();
@@ -31,45 +71,22 @@ class FirestoreAppointmentRepository implements AppointmentRepository {
 
   @override
   Future<List<Appointment>> allFor(AppUser user) => _guard(() async {
-        final account = _auth.currentUser;
-        if (account == null || account.uid != user.id) {
-          throw const AppException(ErrorCode.permissionDenied);
-        }
-        final filters = appointmentQueryFiltersFor(user);
-        Query<Map<String, dynamic>> query = _db.collection('appointments');
-        if (user.role == Role.employee) {
-          final shopId = user.shopId!;
-          final membership = await _db
-              .collection('shops')
-              .doc(shopId)
-              .collection('employees')
-              .doc(user.id)
-              .get()
-              .timeout(const Duration(seconds: 15));
-          final membershipStatus = membership.data()?['status'];
-          if (membershipStatus == null) {
-            throw const AppException(ErrorCode.employeeMembershipMissing);
-          }
-          if (membershipStatus != 'active') {
-            throw const AppException(ErrorCode.employeeMembershipInactive);
-          }
-        }
-        if (user.role == Role.platformAdmin &&
-            !await _isPlatformAdmin(user.id)) {
-          throw const AppException(ErrorCode.permissionDenied);
-        }
-        for (final filter in filters.entries) {
-          query = query.where(filter.key, isEqualTo: filter.value);
-        }
-        final snapshot = await query
-            .orderBy('start')
+        final snapshot = await (await _queryFor(user))
             .get()
             .timeout(const Duration(seconds: 15));
-        return [
-          for (final doc in snapshot.docs)
-            if (_isAppointment(doc.data())) _from(doc.id, doc.data()),
-        ];
+        return _appointments(snapshot.docs);
       });
+
+  @override
+  Stream<List<Appointment>> watchFor(AppUser user) async* {
+    try {
+      await for (final snapshot in (await _queryFor(user)).snapshots()) {
+        yield _appointments(snapshot.docs);
+      }
+    } on FirebaseException catch (e) {
+      throw AppException(FirestoreIdentityStore.mapCode(e.code));
+    }
+  }
 
   Future<bool> _isPlatformAdmin(String uid) async => (await _db
           .collection('platformAdmins')
@@ -106,6 +123,7 @@ class FirestoreAppointmentRepository implements AppointmentRepository {
       status: status,
       shopId: d['shopId'] as String,
       employeeId: d['employeeId'] is String ? d['employeeId'] as String : '',
+      shopRating: d['shopRating'] is int ? d['shopRating'] as int : null,
       serviceIds: d['serviceIds'] is List
           ? (d['serviceIds'] as List).whereType<String>().toList()
           : null,
@@ -247,5 +265,44 @@ class FirestoreAppointmentRepository implements AppointmentRepository {
           }
         }
         await batch.commit();
+      });
+
+  @override
+  Future<void> rateShop(Appointment appointment, int rating) =>
+      _guard(() async {
+        final account = _auth.currentUser;
+        if (account == null || account.uid != appointment.customerId) {
+          throw const AppException(ErrorCode.permissionDenied);
+        }
+        if (rating < 1 || rating > 5 || appointment.shopId.isEmpty) {
+          throw const AppException(ErrorCode.invalidInput);
+        }
+
+        final appointmentRef =
+            _db.collection('appointments').doc(appointment.id);
+        final ratingRef = _db
+            .collection('shops')
+            .doc(appointment.shopId)
+            .collection('ratings')
+            .doc(appointment.id);
+        await _db.runTransaction((transaction) async {
+          final current = await transaction.get(appointmentRef);
+          final existingRating = await transaction.get(ratingRef);
+          final data = current.data();
+          if (!current.exists ||
+              data == null ||
+              data['customerId'] != account.uid ||
+              data['shopId'] != appointment.shopId ||
+              data['status'] != Status.completed.name ||
+              data['shopRating'] != null ||
+              existingRating.exists) {
+            throw const AppException(ErrorCode.permissionDenied);
+          }
+          transaction.update(appointmentRef, {'shopRating': rating});
+          transaction.set(ratingRef, {
+            'rating': rating,
+            'createdAt': FieldValue.serverTimestamp(),
+          });
+        }).timeout(const Duration(seconds: 15));
       });
 }

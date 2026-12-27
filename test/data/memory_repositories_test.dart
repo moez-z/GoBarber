@@ -76,6 +76,33 @@ void main() {
     });
   });
 
+  test('completed appointments add ratings to the shop aggregate', () async {
+    final appointment = Appointment(
+      id: 'completed-1',
+      customerId: 'u4',
+      customerName: 'Alex',
+      barberId: 'b1',
+      barberName: 'Marcus Vance',
+      serviceId: 's1',
+      serviceName: 'Cut',
+      start: DateTime.now().subtract(const Duration(days: 1)),
+      minutes: 40,
+      priceMillimes: 35000,
+      status: Status.completed,
+      shopId: 'demo-downtown',
+    );
+    db.appointments.add(appointment);
+
+    await appts.rateShop(appointment, 4);
+    final shop = await MemoryShopRepository(db).activeShop('demo-downtown');
+
+    expect(appointment.shopRating, 4);
+    expect(shop?.rating, 4);
+    expect(shop?.reviews, 1);
+    await expectCode(
+        () => appts.rateShop(appointment, 5), ErrorCode.permissionDenied);
+  });
+
   group('catalog', () {
     test('removing a barber keeps history and cancels upcoming appointments',
         () async {

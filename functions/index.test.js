@@ -1,6 +1,7 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const { queueProjection, reminderMessage } = require("./index");
+const { nextShopRating, queueProjection, reminderMessage } =
+  require("./index");
 
 test("reminder copy follows the customer's language", () => {
   assert.match(reminderMessage("fr").body, /30 minutes/);
@@ -22,4 +23,13 @@ test("the public queue projection exists only while a booking is checked in", ()
     start: appointment.start,
   });
   assert.equal(queueProjection({ ...appointment, status: "completed" }), null);
+});
+
+test("shop ratings update the aggregate average and review count", () => {
+  assert.deepEqual(nextShopRating(undefined, 4), { rating: 4, reviews: 1 });
+  assert.deepEqual(nextShopRating({ rating: 4, reviews: 2 }, 5), {
+    rating: 13 / 3,
+    reviews: 3,
+  });
+  assert.throws(() => nextShopRating({ rating: 4, reviews: 2 }, 0));
 });

@@ -9,7 +9,7 @@ class GbLogo extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => ClipRRect(
-        borderRadius: BorderRadius.circular(size * 0.2),
+        borderRadius: BorderRadius.circular(size * 0.35),
         child: Image.asset(
           'assets/images/gobarber_logo.png',
           width: size,
