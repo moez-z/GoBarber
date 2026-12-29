@@ -53,6 +53,17 @@ abstract class CatalogRepository {
     required String shop,
     String? shopId,
   });
+  Future<void> updateBarber({
+    required String id,
+    required String name,
+    required String specialty,
+    required String shopId,
+  });
+  Future<void> updateBarberDayOff({
+    required String id,
+    required int dayOff,
+    required String shopId,
+  });
   Future<void> removeBarber(String id, {String? shopId});
 
   /// Creates the missing barber cards for accepted barbers. A barber who already has a
@@ -67,6 +78,13 @@ abstract class CatalogRepository {
       required int minutes,
       required int priceMillimes,
       String? shopId});
+  Future<void> updateService({
+    required String id,
+    required String name,
+    required int minutes,
+    required int priceMillimes,
+    required String shopId,
+  });
   Future<void> removeService(String id, {String? shopId});
 }
 
@@ -102,6 +120,15 @@ abstract class ShopRepository {
     required double latitude,
     required double longitude,
   });
+
+  Future<void> updateSchedule({
+    required String shopId,
+    required int openMinutes,
+    required int closeMinutes,
+    required int dayOff,
+    required DayOffPolicy dayOffPolicy,
+  }) =>
+      Future.error(const AppException(ErrorCode.unavailable));
 }
 
 abstract class AppointmentRepository {

@@ -53,8 +53,13 @@ void main() {
     await tester.ensureVisible(date);
     await tester.tap(date);
     await tester.pumpAndSettle();
-    final time =
-        DateTime(tomorrow.year, tomorrow.month, tomorrow.day, barber.open);
+    final time = DateTime(
+      tomorrow.year,
+      tomorrow.month,
+      tomorrow.day,
+      barber.shopOpenMinutes ~/ 60,
+      barber.shopOpenMinutes % 60,
+    );
     final slot = find.byKey(ValueKey('time-${time.toIso8601String()}'));
     await tester.ensureVisible(slot);
     await tester.tap(slot);

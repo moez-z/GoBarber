@@ -2,10 +2,18 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
 import 'package:geolocator/geolocator.dart';
+import 'package:gobarber/core/errors/app_exception.dart';
 import 'package:gobarber/core/l10n_ext.dart';
+import 'package:gobarber/core/notifications/app_notifier.dart';
 import 'package:gobarber/core/ui/ui.dart';
+import 'package:gobarber/data/repositories.dart';
+import 'package:gobarber/features/customer/barber_profile_screen.dart';
+import 'package:gobarber/features/customer/shop_detail_screen.dart';
+import 'package:gobarber/models/barber.dart';
 import 'package:gobarber/models/shop.dart';
 import 'package:latlong2/latlong.dart';
+import 'package:provider/provider.dart';
+import 'package:gobarber/providers/catalog_provider.dart';
 
 /// Web Mercator cannot display the poles. Incomplete locations stay in the list.
 LatLng? shopMapPoint(Shop shop) {
@@ -194,9 +202,17 @@ class _SalonMapViewState extends State<SalonMapView>
           child: ClipRRect(
             borderRadius: BorderRadius.circular(24),
             child:
-                SizedBox(height: 420, child: _map(context, located, selected)),
+                SizedBox(height: 360, child: _map(context, located, selected)),
           ),
         ),
+      if (!widget.nearby && selected != null) ...[
+        const SizedBox(height: 12),
+        // Keyed by shop so that each salon loads its own barbers.
+        _MapSalonCard(
+            key: ValueKey(selected.id),
+            shop: selected,
+            subtitle: _subtitle(selected)),
+      ],
     ]);
   }
 
@@ -283,5 +299,123 @@ class _SalonMapViewState extends State<SalonMapView>
         ),
       ),
     ]);
+  }
+}
+
+/// The salon picked on the map, with its barbers so the customer can book directly.
+class _MapSalonCard extends StatefulWidget {
+  const _MapSalonCard({super.key, required this.shop, required this.subtitle});
+  final Shop shop;
+  final String subtitle;
+
+  @override
+  State<_MapSalonCard> createState() => _MapSalonCardState();
+}
+
+class _MapSalonCardState extends State<_MapSalonCard> {
+  late Future<List<Barber>> _barbers = _load();
+  bool _opening = false;
+
+  Future<List<Barber>> _load() async {
+    final all = await context
+        .read<CatalogRepository>()
+        .barbers(shopId: widget.shop.id);
+    return all
+        .where((b) => b.shopId == widget.shop.id && b.active)
+        .toList(growable: false);
+  }
+
+  Future<void> _book(Barber barber) async {
+    if (_opening) return;
+    setState(() => _opening = true);
+    // The booking screen reads this salon's services from the catalog.
+    final catalog = context.read<CatalogProvider>();
+    await catalog.load(shopId: widget.shop.id);
+    if (!mounted) return;
+    setState(() => _opening = false);
+    final error = catalog.error;
+    if (error != null) {
+      AppNotifier.error(errorText(context.l10n, error));
+      return;
+    }
+    openBarberProfile(context, barber);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final theme = Theme.of(context);
+    return GbCard(
+      salon: true,
+      padding: const EdgeInsets.all(16),
+      child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+        Text(widget.shop.name, style: GbCustomerText.name(context)),
+        const SizedBox(height: 4),
+        Text(widget.subtitle,
+            style: GbCustomerText.muted(context, body: true)),
+        const SizedBox(height: 16),
+        Text(l.barbers, style: theme.textTheme.titleMedium),
+        const SizedBox(height: 8),
+        FutureBuilder<List<Barber>>(
+          future: _barbers,
+          builder: (context, snapshot) {
+            if (snapshot.connectionState != ConnectionState.done || _opening) {
+              return const LinearProgressIndicator();
+            }
+            if (snapshot.hasError) {
+              return TextButton(
+                  onPressed: () => setState(() {
+                        _barbers = _load();
+                      }),
+                  child: Text(l.retry));
+            }
+            final barbers = snapshot.data!;
+            if (barbers.isEmpty) {
+              return Text(l.noActiveBarbers,
+                  style: GbCustomerText.muted(context, body: true));
+            }
+            return SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(children: [
+                for (final barber in barbers)
+                  Padding(
+                    padding: const EdgeInsetsDirectional.only(end: 12),
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(16),
+                      onTap: () => _book(barber),
+                      child: SizedBox(
+                        width: 80,
+                        child: Column(children: [
+                          GbAvatar(
+                              initials: barber.name.isEmpty
+                                  ? '?'
+                                  : barber.name[0].toUpperCase(),
+                              image: barber.photoUrl == null
+                                  ? null
+                                  : NetworkImage(barber.photoUrl!),
+                              size: 56),
+                          const SizedBox(height: 6),
+                          Text(barber.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: theme.textTheme.bodySmall),
+                        ]),
+                      ),
+                    ),
+                  ),
+              ]),
+            );
+          },
+        ),
+        const SizedBox(height: 16),
+        GbPillButton(
+            label: l.shopMapOpenShop,
+            onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute<void>(
+                    builder: (_) =>
+                        ShopDetailScreen(shopId: widget.shop.id)))),
+      ]),
+    );
   }
 }

@@ -203,8 +203,7 @@ async function seed() {
         active: true,
         rating: 4.8,
         reviews: 20,
-        open: 9,
-        close: 19,
+        dayOff: 0,
         createdAt: new Date(),
       }),
       setDoc(doc(db, "shops", "shopB", "barbers", "barberB"), {
@@ -213,8 +212,7 @@ async function seed() {
         active: true,
         rating: 4.9,
         reviews: 30,
-        open: 9,
-        close: 19,
+        dayOff: 0,
         createdAt: new Date(),
       }),
       setDoc(doc(db, "shops", "shopA", "barbers", "barberInactive"), {
@@ -388,6 +386,10 @@ function approvalBatch(db, o = {}) {
       name: o.shopName ?? APP.shopName,
       city: o.city ?? APP.city,
       status: "active",
+      openMinutes: 9 * 60,
+      closeMinutes: 19 * 60,
+      dayOff: 0,
+      dayOffPolicy: "shop",
       createdAt: serverTimestamp(),
       ...(o.shopExtra ?? {}),
     });
@@ -1139,8 +1141,7 @@ describe("shop-scoped public catalog", () => {
         active: true,
         rating: 5,
         reviews: 0,
-        open: 9,
-        close: 19,
+        dayOff: 0,
         createdAt: serverTimestamp(),
         employeeId: U.ownerA,
       }),
@@ -1152,8 +1153,7 @@ describe("shop-scoped public catalog", () => {
         active: true,
         rating: 5,
         reviews: 0,
-        open: 9,
-        close: 19,
+        dayOff: 0,
         createdAt: serverTimestamp(),
       }),
     );
@@ -1187,10 +1187,32 @@ describe("shop-scoped public catalog", () => {
         createdAt: serverTimestamp(),
       }),
     );
-    await assertFails(
+    await assertSucceeds(
       updateDoc(doc(as(U.ownerA), "shops", "shopA", "services", "serviceA"), {
         priceMillimes: 1,
       }),
+    );
+    const shopRef = doc(as(U.ownerA), "shops", "shopA");
+    await assertSucceeds(
+      updateDoc(shopRef, {
+        openMinutes: 8 * 60 + 30,
+        closeMinutes: 17 * 60 + 45,
+        dayOff: 1,
+        dayOffPolicy: "shop",
+      }),
+    );
+    await assertFails(updateDoc(shopRef, { closeMinutes: 8 * 60 }));
+    const barberRef = doc(as(U.ownerA), "shops", "shopA", "barbers", "barberA");
+    await assertFails(updateDoc(barberRef, { dayOff: 2 }));
+    await assertSucceeds(
+      updateDoc(shopRef, { dayOff: 0, dayOffPolicy: "barber" }),
+    );
+    await assertSucceeds(updateDoc(barberRef, { dayOff: 2 }));
+    await assertFails(
+      updateDoc(
+        doc(as(U.customer), "shops", "shopA"),
+        { dayOff: 2, dayOffPolicy: "shop" },
+      ),
     );
     await assertSucceeds(
       updateDoc(doc(as(U.ownerA), "shops", "shopA", "services", "serviceA"), {
@@ -1493,6 +1515,43 @@ describe("appointments: privacy and status changes", () => {
     await assertSucceeds(book(at(18, 30)));
     await assertFails(book(at(8, 30)));
     await assertFails(book(at(19)));
+  });
+
+  it("enforces minute-precision hours and weekly day off", async () => {
+    await linkBarber(U.empA);
+    await privileged(async (db) => {
+      await updateDoc(doc(db, "shops", "shopA"), {
+        openMinutes: 9 * 60 + 15,
+        closeMinutes: 11 * 60 + 15,
+        dayOff: 0,
+        dayOffPolicy: "shop",
+      });
+    });
+    await assertFails(book(at(9)));
+    await assertSucceeds(book(at(9, 30)));
+    await assertFails(book(at(11)));
+
+    const dayOffStart = at(10);
+    const dayOff = ((dayOffStart.getUTCDay() + 6) % 7) + 1;
+    await privileged(async (db) => {
+      await updateDoc(doc(db, "shops", "shopA"), {
+        dayOff,
+        dayOffPolicy: "shop",
+      });
+    });
+    await assertFails(book(dayOffStart));
+
+    await privileged(async (db) => {
+      await updateDoc(doc(db, "shops", "shopA"), {
+        dayOff: 0,
+        dayOffPolicy: "barber",
+      });
+      await updateDoc(
+        doc(db, "shops", "shopA", "barbers", "barberA"),
+        { dayOff },
+      );
+    });
+    await assertFails(book(dayOffStart, U.empA, "barber-day-off"));
   });
 
   it("rejects a slot that is already taken", async () => {

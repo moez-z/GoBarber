@@ -1409,6 +1409,78 @@ abstract class AppLocalizations {
   /// **'Nouveau service'**
   String get newService;
 
+  /// No description provided for @editEmployee.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier l’employé'**
+  String get editEmployee;
+
+  /// No description provided for @editService.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier le service'**
+  String get editService;
+
+  /// No description provided for @editShopSchedule.
+  ///
+  /// In fr, this message translates to:
+  /// **'Horaires du salon'**
+  String get editShopSchedule;
+
+  /// No description provided for @editDayOff.
+  ///
+  /// In fr, this message translates to:
+  /// **'Modifier le jour de repos'**
+  String get editDayOff;
+
+  /// No description provided for @dayOffPolicy.
+  ///
+  /// In fr, this message translates to:
+  /// **'Jour de repos'**
+  String get dayOffPolicy;
+
+  /// No description provided for @dayOffAllShop.
+  ///
+  /// In fr, this message translates to:
+  /// **'Le même jour pour tout le salon'**
+  String get dayOffAllShop;
+
+  /// No description provided for @dayOffPerBarber.
+  ///
+  /// In fr, this message translates to:
+  /// **'Un jour par barbier'**
+  String get dayOffPerBarber;
+
+  /// No description provided for @fieldOpenTime.
+  ///
+  /// In fr, this message translates to:
+  /// **'Heure d’ouverture'**
+  String get fieldOpenTime;
+
+  /// No description provided for @fieldCloseTime.
+  ///
+  /// In fr, this message translates to:
+  /// **'Heure de fermeture'**
+  String get fieldCloseTime;
+
+  /// No description provided for @fieldDayOff.
+  ///
+  /// In fr, this message translates to:
+  /// **'Jour de repos hebdomadaire'**
+  String get fieldDayOff;
+
+  /// No description provided for @noDayOff.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun'**
+  String get noDayOff;
+
+  /// No description provided for @invalidSchedule.
+  ///
+  /// In fr, this message translates to:
+  /// **'L’heure de fermeture doit être après l’ouverture.'**
+  String get invalidSchedule;
+
   /// No description provided for @fieldName.
   ///
   /// In fr, this message translates to:

@@ -32,6 +32,62 @@ void main() {
     expect(s.contains(DateTime(2030, 1, 1, 18, 30)), isFalse);
   });
 
+  test('minute-precision hours apply and weekly day off has no slots', () {
+    const scheduled = Barber(
+      id: 'b1',
+      userId: 'u',
+      name: 'B',
+      specialty: '',
+      shop: '',
+      shopOpenMinutes: 9 * 60 + 15,
+      shopCloseMinutes: 11 * 60 + 15,
+      dayOff: DateTime.tuesday,
+      shopWideDayOff: false,
+    );
+    final slots = freeSlots(
+      barber: scheduled,
+      day: DateTime(2030, 1, 2),
+      minutes: 30,
+      existing: [],
+      now: DateTime(2030, 1, 2, 8),
+    );
+    expect(slots.first, DateTime(2030, 1, 2, 9, 30));
+    expect(slots.last, DateTime(2030, 1, 2, 10, 30));
+    expect(slots.contains(DateTime(2030, 1, 2, 9, 15)), isFalse);
+    expect(
+      freeSlots(
+        barber: scheduled,
+        day: DateTime(2030, 1, 1),
+        minutes: 30,
+        existing: [],
+        now: DateTime(2030, 1, 1, 8),
+      ),
+      isEmpty,
+    );
+  });
+
+  test('shop-wide day off overrides individual barber schedules', () {
+    const shopClosed = Barber(
+      id: 'b1',
+      userId: 'u',
+      name: 'B',
+      specialty: '',
+      shop: '',
+      shopDayOff: DateTime.tuesday,
+      shopWideDayOff: true,
+    );
+    expect(
+      freeSlots(
+        barber: shopClosed,
+        day: DateTime(2030, 1, 1),
+        minutes: 30,
+        existing: [],
+        now: DateTime(2030, 1, 1, 8),
+      ),
+      isEmpty,
+    );
+  });
+
   test('overlapping appointments block slots (no double booking)', () {
     final s = freeSlots(
         barber: barber,

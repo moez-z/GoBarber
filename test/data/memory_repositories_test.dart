@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:gobarber/core/errors/app_exception.dart';
 import 'package:gobarber/data/memory/memory_repositories.dart';
 import 'package:gobarber/models/appointment.dart';
+import 'package:gobarber/models/shop.dart';
 import 'package:gobarber/models/user.dart';
 
 void main() {
@@ -120,6 +121,88 @@ void main() {
           ErrorCode.invalidInput);
       await catalog.addService(name: 'Soin', minutes: 30, priceMillimes: 12500);
       expect((await catalog.services()).last.priceMillimes, 12500);
+    });
+    test('owner can update a barber and service', () async {
+      await catalog.updateBarber(
+        id: 'b1',
+        name: 'Marcus Updated',
+        specialty: 'Modern Fade',
+        shopId: 'demo-downtown',
+      );
+      await catalog.updateService(
+        id: 's1',
+        name: 'Coupe premium',
+        minutes: 45,
+        priceMillimes: 40000,
+        shopId: 'demo-downtown',
+      );
+
+      final barber = (await catalog.barbers(shopId: 'demo-downtown'))
+          .singleWhere((b) => b.id == 'b1');
+      final service = (await catalog.services(shopId: 'demo-downtown'))
+          .singleWhere((s) => s.id == 's1');
+      expect(barber.name, 'Marcus Updated');
+      expect(barber.specialty, 'Modern Fade');
+      expect(service.name, 'Coupe premium');
+      expect(service.minutes, 45);
+      expect(service.priceMillimes, 40000);
+    });
+
+    test('owner can configure shop hours and choose a shared day off',
+        () async {
+      final shops = MemoryShopRepository(db);
+      await shops.updateSchedule(
+        shopId: 'demo-downtown',
+        openMinutes: 8 * 60 + 30,
+        closeMinutes: 17 * 60 + 45,
+        dayOff: DateTime.monday,
+        dayOffPolicy: DayOffPolicy.shopWide,
+      );
+      final shop = await shops.activeShop('demo-downtown');
+      final barber =
+          (await catalog.barbers(shopId: 'demo-downtown')).singleWhere(
+        (b) => b.id == 'b1',
+      );
+      expect(shop?.openMinutes, 8 * 60 + 30);
+      expect(shop?.closeMinutes, 17 * 60 + 45);
+      expect(shop?.dayOffPolicy, DayOffPolicy.shopWide);
+      expect(barber.shopOpenMinutes, 8 * 60 + 30);
+      expect(barber.shopCloseMinutes, 17 * 60 + 45);
+      expect(barber.shopWideDayOff, isTrue);
+      expect(barber.shopDayOff, DateTime.monday);
+
+      await shops.updateSchedule(
+        shopId: 'demo-downtown',
+        openMinutes: 8 * 60 + 30,
+        closeMinutes: 17 * 60 + 45,
+        dayOff: 0,
+        dayOffPolicy: DayOffPolicy.perBarber,
+      );
+      await catalog.updateBarberDayOff(
+        id: 'b1',
+        dayOff: DateTime.wednesday,
+        shopId: 'demo-downtown',
+      );
+      final individualDayOff = (await catalog.barbers(shopId: 'demo-downtown'))
+          .singleWhere((b) => b.id == 'b1');
+      expect(individualDayOff.shopWideDayOff, isFalse);
+      expect(individualDayOff.dayOff, DateTime.wednesday);
+    });
+
+    test('memory bookings reject a shop-wide day off', () async {
+      final start = future();
+      await MemoryShopRepository(db).updateSchedule(
+        shopId: 'demo-downtown',
+        openMinutes: 9 * 60,
+        closeMinutes: 19 * 60,
+        dayOff: start.weekday,
+        dayOffPolicy: DayOffPolicy.shopWide,
+      );
+
+      await expectCode(
+        () => appts.book(draft(start)),
+        ErrorCode.permissionDenied,
+      );
     });
   });
 }

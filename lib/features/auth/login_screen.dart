@@ -249,7 +249,7 @@ class _LoginState extends State<LoginScreen> {
                               style: theme.textTheme.bodySmall
                                   ?.copyWith(color: scheme.error)),
                         ],
-                        const SizedBox(height: 18),
+                        const SizedBox(height: 10),
                         GbPillButton(
                             onPressed: auth.busy ? null : submit,
                             label: l.signIn),
@@ -273,7 +273,7 @@ class _LoginState extends State<LoginScreen> {
                                       onPressed: () => demo(r)),
                               ]),
                         ],
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 8),
                         Center(
                           child: Wrap(
                             alignment: WrapAlignment.center,
@@ -296,7 +296,7 @@ class _LoginState extends State<LoginScreen> {
                                 ),
                                 child: Text(l.loginCreateAccount,
                                     style: theme.textTheme.labelSmall?.copyWith(
-                                        color: _loginAccent,
+                                        color: const Color.fromRGBO(0, 0, 0, 1),
                                         fontWeight: FontWeight.w700,
                                         decoration: TextDecoration.none)),
                               ),

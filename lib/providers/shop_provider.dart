@@ -77,6 +77,10 @@ class ShopProvider extends ChangeNotifier {
               longitude: shop.longitude,
               rating: shop.rating,
               reviews: shop.reviews,
+              openMinutes: shop.openMinutes,
+              closeMinutes: shop.closeMinutes,
+              dayOff: shop.dayOff,
+              dayOffPolicy: shop.dayOffPolicy,
             )
           else
             shop,
@@ -121,6 +125,10 @@ class ShopProvider extends ChangeNotifier {
               longitude: shop.longitude,
               rating: shop.rating,
               reviews: shop.reviews,
+              openMinutes: shop.openMinutes,
+              closeMinutes: shop.closeMinutes,
+              dayOff: shop.dayOff,
+              dayOffPolicy: shop.dayOffPolicy,
             )
           else
             shop,
@@ -152,6 +160,55 @@ class ShopProvider extends ChangeNotifier {
       latitude: latitude,
       longitude: longitude,
     );
+  }
+
+  Future<void> updateSchedule({
+    required String shopId,
+    required int openMinutes,
+    required int closeMinutes,
+    required int dayOff,
+    required DayOffPolicy dayOffPolicy,
+  }) async {
+    if (openMinutes < 0 ||
+        openMinutes >= 24 * 60 ||
+        closeMinutes <= 0 ||
+        closeMinutes > 24 * 60 ||
+        openMinutes >= closeMinutes ||
+        dayOff < 0 ||
+        dayOff > 7 ||
+        (dayOffPolicy == DayOffPolicy.perBarber && dayOff != 0)) {
+      throw const AppException(ErrorCode.invalidInput);
+    }
+    await _repository.updateSchedule(
+      shopId: shopId,
+      openMinutes: openMinutes,
+      closeMinutes: closeMinutes,
+      dayOff: dayOff,
+      dayOffPolicy: dayOffPolicy,
+    );
+    _shops = [
+      for (final shop in _shops)
+        if (shop.id == shopId)
+          Shop(
+            id: shop.id,
+            name: shop.name,
+            city: shop.city,
+            photoUrls: shop.photoUrls,
+            description: shop.description,
+            address: shop.address,
+            latitude: shop.latitude,
+            longitude: shop.longitude,
+            rating: shop.rating,
+            reviews: shop.reviews,
+            openMinutes: openMinutes,
+            closeMinutes: closeMinutes,
+            dayOff: dayOff,
+            dayOffPolicy: dayOffPolicy,
+          )
+        else
+          shop,
+    ];
+    notifyListeners();
   }
 
   void clear() {

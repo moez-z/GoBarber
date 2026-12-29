@@ -1,3 +1,5 @@
+enum DayOffPolicy { shopWide, perBarber }
+
 /// Public, discoverable shop information. Private owner details live elsewhere in Firestore.
 class Shop {
   const Shop(
@@ -10,7 +12,11 @@ class Shop {
       this.latitude,
       this.longitude,
       this.rating = 0,
-      this.reviews = 0});
+      this.reviews = 0,
+      this.openMinutes = 9 * 60,
+      this.closeMinutes = 19 * 60,
+      this.dayOff = 0,
+      this.dayOffPolicy = DayOffPolicy.shopWide});
 
   final String id;
   final String name;
@@ -24,4 +30,8 @@ class Shop {
   final double? longitude;
   final double rating;
   final int reviews;
+  final int openMinutes;
+  final int closeMinutes;
+  final int dayOff;
+  final DayOffPolicy dayOffPolicy;
 }

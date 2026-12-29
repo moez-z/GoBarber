@@ -66,6 +66,21 @@ class UnavailableCatalogRepository implements CatalogRepository {
   Future<void> removeBarber(String id, {String? shopId}) async =>
       _unavailable();
   @override
+  Future<void> updateBarber({
+    required String id,
+    required String name,
+    required String specialty,
+    required String shopId,
+  }) async =>
+      _unavailable();
+  @override
+  Future<void> updateBarberDayOff({
+    required String id,
+    required int dayOff,
+    required String shopId,
+  }) async =>
+      _unavailable();
+  @override
   Future<Service> addService(
           {required String name,
           required int minutes,
@@ -74,6 +89,15 @@ class UnavailableCatalogRepository implements CatalogRepository {
       _unavailable();
   @override
   Future<void> removeService(String id, {String? shopId}) async =>
+      _unavailable();
+  @override
+  Future<void> updateService({
+    required String id,
+    required String name,
+    required int minutes,
+    required int priceMillimes,
+    required String shopId,
+  }) async =>
       _unavailable();
 
   @override
@@ -111,6 +135,15 @@ class UnavailableShopRepository implements ShopRepository {
     required String address,
     required double latitude,
     required double longitude,
+  }) async =>
+      _unavailable();
+  @override
+  Future<void> updateSchedule({
+    required String shopId,
+    required int openMinutes,
+    required int closeMinutes,
+    required int dayOff,
+    required DayOffPolicy dayOffPolicy,
   }) async =>
       _unavailable();
 }

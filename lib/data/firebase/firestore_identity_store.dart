@@ -8,7 +8,7 @@ import 'package:gobarber/models/user.dart';
 ///   platformAdmins/{uid}      administrator record, console-only (the sole admin authority)
 ///   users/{uid}               profile + role/shopId hints (changed only by the approval batch)
 ///   ownerApplications/{uid}   one application per account; approved/rejected are terminal
-///   shops/{shopId}            PUBLIC data: name, city, photos, address/map, status
+///   shops/{shopId}            PUBLIC data: identity, schedule, photos, address/map, status
 ///   shops/{shopId}/private/profile   ownerId, applicationUid, phone (owner + admin only)
 /// Authorization lives in firestore.rules; this class only reads/writes and maps errors.
 class FirestoreIdentityStore implements IdentityStore {
@@ -259,6 +259,10 @@ class FirestoreIdentityStore implements IdentityStore {
             'name': a['shopName'],
             'city': a['city'],
             'status': 'active',
+            'openMinutes': 9 * 60,
+            'closeMinutes': 19 * 60,
+            'dayOff': 0,
+            'dayOffPolicy': 'shop',
             'createdAt': FieldValue.serverTimestamp(),
           })
           ..set(shop.collection('private').doc('profile'), {

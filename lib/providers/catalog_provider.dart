@@ -97,6 +97,32 @@ class CatalogProvider extends ChangeNotifier {
     await load(shopId: _shopIdScope);
   }
 
+  Future<void> updateBarber({
+    required Barber barber,
+    required String name,
+    required String specialty,
+  }) async {
+    await _repo.updateBarber(
+      id: barber.id,
+      name: name,
+      specialty: specialty,
+      shopId: barber.shopId,
+    );
+    await load(shopId: _shopIdScope);
+  }
+
+  Future<void> updateBarberDayOff({
+    required Barber barber,
+    required int dayOff,
+  }) async {
+    await _repo.updateBarberDayOff(
+      id: barber.id,
+      dayOff: dayOff,
+      shopId: barber.shopId,
+    );
+    await load(shopId: _shopIdScope);
+  }
+
   Future<void> addService(
       {required String name,
       required int minutes,
@@ -112,6 +138,22 @@ class CatalogProvider extends ChangeNotifier {
 
   Future<void> removeService(Service s) async {
     await _repo.removeService(s.id, shopId: s.shopId.isEmpty ? null : s.shopId);
+    await load(shopId: _shopIdScope);
+  }
+
+  Future<void> updateService({
+    required Service service,
+    required String name,
+    required int minutes,
+    required int priceMillimes,
+  }) async {
+    await _repo.updateService(
+      id: service.id,
+      name: name,
+      minutes: minutes,
+      priceMillimes: priceMillimes,
+      shopId: service.shopId,
+    );
     await load(shopId: _shopIdScope);
   }
 

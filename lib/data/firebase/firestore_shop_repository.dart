@@ -123,6 +123,37 @@ class FirestoreShopRepository implements ShopRepository {
     }
   }
 
+  @override
+  Future<void> updateSchedule({
+    required String shopId,
+    required int openMinutes,
+    required int closeMinutes,
+    required int dayOff,
+    required DayOffPolicy dayOffPolicy,
+  }) async {
+    if (openMinutes < 0 ||
+        openMinutes >= 24 * 60 ||
+        closeMinutes <= 0 ||
+        closeMinutes > 24 * 60 ||
+        openMinutes >= closeMinutes ||
+        dayOff < 0 ||
+        dayOff > 7 ||
+        (dayOffPolicy == DayOffPolicy.perBarber && dayOff != 0)) {
+      throw const AppException(ErrorCode.invalidInput);
+    }
+    try {
+      await _db.collection('shops').doc(shopId).update({
+        'openMinutes': openMinutes,
+        'closeMinutes': closeMinutes,
+        'dayOff': dayOff,
+        'dayOffPolicy':
+            dayOffPolicy == DayOffPolicy.shopWide ? 'shop' : 'barber',
+      });
+    } on FirebaseException catch (e) {
+      throw AppException(FirestoreIdentityStore.mapCode(e.code));
+    }
+  }
+
   Shop _shop(String id, Map<String, dynamic> data) => Shop(
         id: id,
         name: data['name'] as String,
@@ -147,5 +178,13 @@ class FirestoreShopRepository implements ShopRepository {
             : null,
         rating: data['rating'] is num ? (data['rating'] as num).toDouble() : 0,
         reviews: data['reviews'] is int ? data['reviews'] as int : 0,
+        openMinutes:
+            data['openMinutes'] is int ? data['openMinutes'] as int : 9 * 60,
+        closeMinutes:
+            data['closeMinutes'] is int ? data['closeMinutes'] as int : 19 * 60,
+        dayOff: data['dayOff'] is int ? data['dayOff'] as int : 0,
+        dayOffPolicy: data['dayOffPolicy'] == 'barber'
+            ? DayOffPolicy.perBarber
+            : DayOffPolicy.shopWide,
       );
 }

@@ -13,7 +13,9 @@ import 'package:gobarber/core/ui/ui.dart' as gb;
 import 'package:gobarber/features/owner/employee_invitations_screen.dart';
 import 'package:gobarber/features/profile/profile_screen.dart';
 import 'package:gobarber/models/appointment.dart';
+import 'package:gobarber/models/barber.dart';
 import 'package:gobarber/models/employee_invitation.dart';
+import 'package:gobarber/models/service.dart';
 import 'package:gobarber/models/shop.dart';
 import 'package:gobarber/models/user.dart';
 import 'package:gobarber/providers/appointment_provider.dart';
@@ -23,8 +25,18 @@ import 'package:gobarber/providers/invitation_provider.dart';
 import 'package:gobarber/providers/shop_provider.dart';
 
 /// Returns the entered values (trimmed) when the user taps "Add", otherwise null.
-Future<List<String>?> ask(BuildContext c, String title, List<String> labels) {
-  final ctl = labels.map((_) => TextEditingController()).toList();
+Future<List<String>?> ask(
+  BuildContext c,
+  String title,
+  List<String> labels, {
+  List<String>? initialValues,
+}) {
+  final ctl = labels.asMap().entries.map((entry) {
+    final initial = initialValues != null && entry.key < initialValues.length
+        ? initialValues[entry.key]
+        : '';
+    return TextEditingController(text: initial);
+  }).toList();
   final l = c.l10n;
   return showDialog<List<String>>(
     context: c,
@@ -46,10 +58,20 @@ Future<List<String>?> ask(BuildContext c, String title, List<String> labels) {
         TextButton(
             onPressed: () =>
                 Navigator.pop(ctx, ctl.map((e) => e.text.trim()).toList()),
-            child: Text(l.add)),
+            child: Text(initialValues == null ? l.add : l.saveChanges)),
       ],
     ),
   );
+}
+
+class _ShopSchedule {
+  const _ShopSchedule(
+      this.openMinutes, this.closeMinutes, this.dayOff, this.dayOffPolicy);
+
+  final int openMinutes;
+  final int closeMinutes;
+  final int dayOff;
+  final DayOffPolicy dayOffPolicy;
 }
 
 /// Shop owner (the former "admin" screens). Single-shop for now; multi-shop arrives in Phase 4.
@@ -125,6 +147,260 @@ class _OwnerState extends State<OwnerShell> {
     }
     await run(() => cat.addService(
         name: v[0], minutes: minutes, priceMillimes: price, shopId: shopId));
+  }
+
+  Future<void> editService(Service service) async {
+    final l = context.l10n;
+    final cat = context.read<CatalogProvider>();
+    final whole = service.priceMillimes ~/ 1000;
+    final fraction = (service.priceMillimes % 1000).toString().padLeft(3, '0');
+    final priceText = fraction == '000' ? whole.toString() : '$whole.$fraction';
+    final v = await ask(
+      context,
+      l.editService,
+      [l.fieldName, l.fieldMinutes, l.fieldPrice],
+      initialValues: [service.name, service.minutes.toString(), priceText],
+    );
+    if (v == null) return;
+    final minutes = int.tryParse(latinDigits(v[1]));
+    final price = parseTndToMillimes(v[2]);
+    if (minutes == null || price == null) {
+      await run(() async => throw const AppException(ErrorCode.invalidInput));
+      return;
+    }
+    await run(() => cat.updateService(
+          service: service,
+          name: v[0],
+          minutes: minutes,
+          priceMillimes: price,
+        ));
+  }
+
+  Future<void> editBarber(Barber barber) async {
+    final l = context.l10n;
+    final cat = context.read<CatalogProvider>();
+    final v = await ask(
+      context,
+      l.editEmployee,
+      [l.fieldName, l.fieldSpecialty],
+      initialValues: [barber.name, barber.specialty],
+    );
+    if (v == null) return;
+    await run(() => cat.updateBarber(
+          barber: barber,
+          name: v[0],
+          specialty: v[1],
+        ));
+  }
+
+  Future<void> editBarberDayOff(Barber barber) async {
+    final l = context.l10n;
+    final dayOff = await showDialog<int>(
+      context: context,
+      builder: (dialogContext) {
+        var dayOff = barber.dayOff;
+        return StatefulBuilder(
+          builder: (context, setDialogState) => AlertDialog(
+            title: Text(l.editDayOff),
+            content: DropdownButtonFormField<int>(
+              initialValue: dayOff,
+              decoration: InputDecoration(labelText: l.fieldDayOff),
+              items: [
+                DropdownMenuItem(value: 0, child: Text(l.noDayOff)),
+                for (var weekday = 1; weekday <= 7; weekday++)
+                  DropdownMenuItem(
+                    value: weekday,
+                    child: Text(fmtDate(
+                        'EEEE', DateTime(2024, 1, weekday), l.localeName)),
+                  ),
+              ],
+              onChanged: (value) {
+                if (value != null) setDialogState(() => dayOff = value);
+              },
+            ),
+            actions: [
+              TextButton(
+                  onPressed: () => Navigator.pop(dialogContext),
+                  child: Text(l.cancel)),
+              TextButton(
+                onPressed: () => Navigator.pop(dialogContext, dayOff),
+                child: Text(l.saveChanges),
+              ),
+            ],
+          ),
+        );
+      },
+    );
+    if (dayOff == null || !mounted) return;
+    await run(() => context.read<CatalogProvider>().updateBarberDayOff(
+          barber: barber,
+          dayOff: dayOff,
+        ));
+  }
+
+  Future<void> editShopSchedule() async {
+    final l = context.l10n;
+    final shopId = context.read<AuthProvider>().user?.shopId;
+    Shop? shop;
+    await run(() async => shop = await _ownerShop);
+    final scheduleShop = shop;
+    if (shopId == null || scheduleShop == null || !mounted) return;
+    final schedule = await showDialog<_ShopSchedule>(
+      context: context,
+      builder: (dialogContext) {
+        var openMinutes = scheduleShop.openMinutes;
+        var closeMinutes = scheduleShop.closeMinutes;
+        var dayOff = scheduleShop.dayOff;
+        var dayOffPolicy = scheduleShop.dayOffPolicy;
+        var invalid = false;
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            Future<void> pickTime({required bool opening}) async {
+              final current = opening ? openMinutes : closeMinutes;
+              final picked = await showTimePicker(
+                context: dialogContext,
+                initialTime: TimeOfDay(
+                    hour: current ~/ 60 > 23 ? 23 : current ~/ 60,
+                    minute: current == 1440 ? 59 : current % 60),
+                builder: (context, child) => MediaQuery(
+                  data: MediaQuery.of(context)
+                      .copyWith(alwaysUse24HourFormat: true),
+                  child: child!,
+                ),
+              );
+              if (picked == null) return;
+              setDialogState(() {
+                final value = picked.hour * 60 + picked.minute;
+                if (opening) {
+                  openMinutes = value;
+                } else {
+                  closeMinutes = value;
+                }
+                invalid = false;
+              });
+            }
+
+            String timeText(int minutes) => minutes == 1440
+                ? '24:00'
+                : hm(DateTime(
+                    2000,
+                    1,
+                    1,
+                    minutes ~/ 60,
+                    minutes % 60,
+                  ));
+
+            return AlertDialog(
+              title: Text(l.editShopSchedule),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(l.fieldOpenTime),
+                    trailing: TextButton(
+                      onPressed: () => pickTime(opening: true),
+                      child: Text(timeText(openMinutes)),
+                    ),
+                  ),
+                  ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: Text(l.fieldCloseTime),
+                    trailing: TextButton(
+                      onPressed: () => pickTime(opening: false),
+                      child: Text(timeText(closeMinutes)),
+                    ),
+                  ),
+                  DropdownButtonFormField<DayOffPolicy>(
+                    initialValue: dayOffPolicy,
+                    decoration: InputDecoration(labelText: l.dayOffPolicy),
+                    items: [
+                      DropdownMenuItem(
+                          value: DayOffPolicy.shopWide,
+                          child: Text(l.dayOffAllShop)),
+                      DropdownMenuItem(
+                          value: DayOffPolicy.perBarber,
+                          child: Text(l.dayOffPerBarber)),
+                    ],
+                    onChanged: (value) {
+                      if (value == null) return;
+                      setDialogState(() {
+                        dayOffPolicy = value;
+                        if (value == DayOffPolicy.perBarber) dayOff = 0;
+                      });
+                    },
+                  ),
+                  if (dayOffPolicy == DayOffPolicy.shopWide)
+                    DropdownButtonFormField<int>(
+                      initialValue: dayOff,
+                      decoration: InputDecoration(labelText: l.fieldDayOff),
+                      items: [
+                        DropdownMenuItem(value: 0, child: Text(l.noDayOff)),
+                        for (var weekday = 1; weekday <= 7; weekday++)
+                          DropdownMenuItem(
+                            value: weekday,
+                            child: Text(fmtDate('EEEE',
+                                DateTime(2024, 1, weekday), l.localeName)),
+                          ),
+                      ],
+                      onChanged: (value) {
+                        if (value != null) setDialogState(() => dayOff = value);
+                      },
+                    ),
+                  if (invalid)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 8),
+                      child: Text(
+                        l.invalidSchedule,
+                        style: TextStyle(
+                            color: Theme.of(context).colorScheme.error),
+                      ),
+                    ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                    onPressed: () => Navigator.pop(dialogContext),
+                    child: Text(l.cancel)),
+                TextButton(
+                  onPressed: () {
+                    if (openMinutes >= closeMinutes) {
+                      setDialogState(() => invalid = true);
+                      return;
+                    }
+                    Navigator.pop(
+                      dialogContext,
+                      _ShopSchedule(
+                          openMinutes, closeMinutes, dayOff, dayOffPolicy),
+                    );
+                  },
+                  child: Text(l.saveChanges),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+    if (schedule == null) return;
+    var saved = false;
+    await run(() async {
+      await context.read<ShopProvider>().updateSchedule(
+            shopId: shopId,
+            openMinutes: schedule.openMinutes,
+            closeMinutes: schedule.closeMinutes,
+            dayOff: schedule.dayOff,
+            dayOffPolicy: schedule.dayOffPolicy,
+          );
+      saved = true;
+    });
+    if (!saved) return;
+    if (!mounted) return;
+    await context.read<CatalogProvider>().load(shopId: shopId);
+    if (!mounted) return;
+    setState(() {
+      _ownerShop = context.read<ShopProvider>().ownerShop(shopId);
+    });
   }
 
   void inviteEmployee() {
@@ -208,6 +484,20 @@ class _OwnerState extends State<OwnerShell> {
           ? words.first.substring(0, 1).toUpperCase()
           : '${words.first.substring(0, 1)}${words.last.substring(0, 1)}'
               .toUpperCase();
+    }
+
+    String barberScheduleSummary(Barber barber) {
+      String time(int value) => value == 1440
+          ? '24:00'
+          : hm(DateTime(2000, 1, 1, value ~/ 60, value % 60));
+      final timeRange =
+          '${time(barber.shopOpenMinutes)}–${time(barber.shopCloseMinutes)}';
+      final selectedDayOff =
+          barber.shopWideDayOff ? barber.shopDayOff : barber.dayOff;
+      final dayOff = selectedDayOff == 0
+          ? l.noDayOff
+          : fmtDate('EEEE', DateTime(2024, 1, selectedDayOff), l.localeName);
+      return '$timeRange • $dayOff';
     }
 
     Widget barberAvailabilityBadge(bool busy, DateTime? nextStart) {
@@ -351,6 +641,10 @@ class _OwnerState extends State<OwnerShell> {
                       onPressed: currentUser == null || currentUser.isDemo
                           ? null
                           : inviteEmployee),
+                  gb.GbIconButton(
+                      icon: Icons.access_time,
+                      tooltip: l.editShopSchedule,
+                      onPressed: shop == null ? null : editShopSchedule),
                   gb.GbIconButton(
                       icon: Icons.person_outline,
                       tooltip: l.profileTitle,
@@ -757,12 +1051,25 @@ class _OwnerState extends State<OwnerShell> {
                                                 ?.copyWith(
                                                     color: scheme
                                                         .onSurfaceVariant)),
+                                        Text(barberScheduleSummary(barber),
+                                            style: Theme.of(context)
+                                                .textTheme
+                                                .bodySmall
+                                                ?.copyWith(
+                                                    color: scheme
+                                                        .onSurfaceVariant)),
                                       ])),
                                   barberAvailabilityBadge(
                                       busy, nextAppointment?.start),
                                   PopupMenuButton<String>(
                                       icon: const Icon(Icons.more_vert),
                                       onSelected: (action) {
+                                        if (action == 'edit') {
+                                          editBarber(barber);
+                                        }
+                                        if (action == 'dayOff') {
+                                          editBarberDayOff(barber);
+                                        }
                                         if (action == 'delete') {
                                           run(() async {
                                             await cat.removeBarber(barber);
@@ -773,6 +1080,13 @@ class _OwnerState extends State<OwnerShell> {
                                         }
                                       },
                                       itemBuilder: (_) => [
+                                            PopupMenuItem(
+                                                value: 'edit',
+                                                child: Text(l.editEmployee)),
+                                            if (!barber.shopWideDayOff)
+                                              PopupMenuItem(
+                                                  value: 'dayOff',
+                                                  child: Text(l.editDayOff)),
                                             PopupMenuItem(
                                                 value: 'delete',
                                                 child: Text(l.cancel))
@@ -795,6 +1109,12 @@ class _OwnerState extends State<OwnerShell> {
                                         style: Theme.of(context)
                                             .textTheme
                                             .bodySmall),
+                                  Text(barberScheduleSummary(barber),
+                                      maxLines: 1,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: Theme.of(context)
+                                          .textTheme
+                                          .bodySmall),
                                   Text(l.ownerReservationsCount(
                                       appointments.length)),
                                   barberAvailabilityBadge(
@@ -802,6 +1122,12 @@ class _OwnerState extends State<OwnerShell> {
                                   PopupMenuButton<String>(
                                       icon: const Icon(Icons.more_vert),
                                       onSelected: (action) {
+                                        if (action == 'edit') {
+                                          editBarber(barber);
+                                        }
+                                        if (action == 'dayOff') {
+                                          editBarberDayOff(barber);
+                                        }
                                         if (action == 'delete') {
                                           run(() async {
                                             await cat.removeBarber(barber);
@@ -812,6 +1138,13 @@ class _OwnerState extends State<OwnerShell> {
                                         }
                                       },
                                       itemBuilder: (_) => [
+                                            PopupMenuItem(
+                                                value: 'edit',
+                                                child: Text(l.editEmployee)),
+                                            if (!barber.shopWideDayOff)
+                                              PopupMenuItem(
+                                                  value: 'dayOff',
+                                                  child: Text(l.editDayOff)),
                                             PopupMenuItem(
                                                 value: 'delete',
                                                 child: Text(l.cancel))
@@ -905,11 +1238,16 @@ class _OwnerState extends State<OwnerShell> {
                       PopupMenuButton<String>(
                           icon: const Icon(Icons.more_vert),
                           onSelected: (action) {
+                            if (action == 'edit') {
+                              editService(cat.services[index]);
+                            }
                             if (action == 'delete') {
                               run(() => cat.removeService(cat.services[index]));
                             }
                           },
                           itemBuilder: (_) => [
+                                PopupMenuItem(
+                                    value: 'edit', child: Text(l.editService)),
                                 PopupMenuItem(
                                     value: 'delete', child: Text(l.cancel))
                               ]),

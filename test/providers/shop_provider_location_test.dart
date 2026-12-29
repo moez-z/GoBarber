@@ -44,6 +44,27 @@ void main() {
       throwsA(isA<AppException>()),
     );
   });
+
+  test('owner updates shop hours and day-off policy', () async {
+    final repository = _ShopRepository()
+      ..seededShop = const Shop(id: 'shop-1', name: 'Salon', city: 'Tunis');
+    final provider = ShopProvider(repository);
+    await provider.load();
+
+    await provider.updateSchedule(
+      shopId: 'shop-1',
+      openMinutes: 8 * 60 + 30,
+      closeMinutes: 18 * 60,
+      dayOff: 0,
+      dayOffPolicy: DayOffPolicy.perBarber,
+    );
+
+    expect(repository.openMinutes, 8 * 60 + 30);
+    expect(repository.closeMinutes, 18 * 60);
+    expect(repository.dayOffPolicy, DayOffPolicy.perBarber);
+    expect(provider.shops.single.openMinutes, 8 * 60 + 30);
+    expect(provider.shops.single.dayOffPolicy, DayOffPolicy.perBarber);
+  });
 }
 
 class _ShopRepository implements ShopRepository {
@@ -51,9 +72,15 @@ class _ShopRepository implements ShopRepository {
   String? address;
   double? latitude;
   double? longitude;
+  int? openMinutes;
+  int? closeMinutes;
+  int? dayOff;
+  DayOffPolicy? dayOffPolicy;
+  Shop? seededShop;
 
   @override
-  Future<List<Shop>> activeShops() async => const [];
+  Future<List<Shop>> activeShops() async =>
+      seededShop == null ? const [] : [seededShop!];
 
   @override
   Future<Shop?> activeShop(String shopId) async => null;
@@ -85,5 +112,19 @@ class _ShopRepository implements ShopRepository {
     this.address = address;
     this.latitude = latitude;
     this.longitude = longitude;
+  }
+
+  @override
+  Future<void> updateSchedule({
+    required String shopId,
+    required int openMinutes,
+    required int closeMinutes,
+    required int dayOff,
+    required DayOffPolicy dayOffPolicy,
+  }) async {
+    this.openMinutes = openMinutes;
+    this.closeMinutes = closeMinutes;
+    this.dayOff = dayOff;
+    this.dayOffPolicy = dayOffPolicy;
   }
 }

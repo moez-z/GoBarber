@@ -89,31 +89,33 @@ void main() {
     );
   });
 
-  testWidgets('map view contains no salon detail card', (tester) async {
+  testWidgets('map view shows the selected salon below the map', (tester) async {
     await tester.pumpWidget(MaterialApp(
       locale: const Locale('fr'),
       supportedLocales: AppLocalizations.supportedLocales,
       localizationsDelegates: goBarberLocalizationsDelegates,
       home: Scaffold(
-        body: SalonMapView(
-          shops: const [
-            Shop(
-              id: 'a',
-              name: 'Salon',
-              city: 'Tunis',
-              latitude: 36.8065,
-              longitude: 10.1815,
-            ),
-          ],
-          nearby: false,
-          cardBuilder: (_, __) => const SizedBox.shrink(),
-          onMapTouch: (_) {},
+        body: SingleChildScrollView(
+          child: SalonMapView(
+            shops: const [
+              Shop(
+                id: 'a',
+                name: 'Salon',
+                city: 'Tunis',
+                latitude: 36.8065,
+                longitude: 10.1815,
+              ),
+            ],
+            nearby: false,
+            cardBuilder: (_, __) => const SizedBox.shrink(),
+            onMapTouch: (_) {},
+          ),
         ),
       ),
     ));
     await tester.pump();
 
     expect(find.byType(FlutterMap), findsOneWidget);
-    expect(find.text('Voir le salon'), findsNothing);
+    expect(find.text('Voir le salon'), findsOneWidget);
   });
 }

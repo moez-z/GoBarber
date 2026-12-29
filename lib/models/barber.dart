@@ -11,8 +11,11 @@ class Barber {
     this.active = true,
     this.rating = 5.0,
     this.reviews = 0,
-    this.open = 9,
-    this.close = 19,
+    this.shopOpenMinutes = 9 * 60,
+    this.shopCloseMinutes = 19 * 60,
+    this.dayOff = 0,
+    this.shopDayOff = 0,
+    this.shopWideDayOff = true,
   });
   final String id, userId, name, specialty, shop;
   final String? photoUrl;
@@ -26,6 +29,12 @@ class Barber {
   final double rating;
   final int reviews;
 
-  /// Opening and closing hour (24h).
-  final int open, close;
+  final int shopOpenMinutes, shopCloseMinutes;
+
+  /// Recurring day off: DateTime weekday (Monday = 1), or 0 for none.
+  final int dayOff;
+
+  /// Shop-wide schedule copied from the owning shop when the catalog is loaded.
+  final int shopDayOff;
+  final bool shopWideDayOff;
 }

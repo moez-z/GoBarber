@@ -29,6 +29,7 @@ dependencies:
   latlong2: ^0.10.1
   geolocator: ^14.2.0
   material_ui: ^1.14.0
+  video_player: ^2.14.1
 
 dev_dependencies:
   flutter_test:
@@ -43,3 +44,4 @@ flutter:
     - assets/images/welcome_hero.png
     - assets/images/gobarber_logo.png
     - assets/images/barber_tools.png
+    - assets/videos/login_intro.mp4

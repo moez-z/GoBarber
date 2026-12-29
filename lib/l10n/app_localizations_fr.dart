@@ -745,6 +745,43 @@ class AppLocalizationsFr extends AppLocalizations {
   String get newService => 'Nouveau service';
 
   @override
+  String get editEmployee => 'Modifier l’employé';
+
+  @override
+  String get editService => 'Modifier le service';
+
+  @override
+  String get editShopSchedule => 'Horaires du salon';
+
+  @override
+  String get editDayOff => 'Modifier le jour de repos';
+
+  @override
+  String get dayOffPolicy => 'Jour de repos';
+
+  @override
+  String get dayOffAllShop => 'Le même jour pour tout le salon';
+
+  @override
+  String get dayOffPerBarber => 'Un jour par barbier';
+
+  @override
+  String get fieldOpenTime => 'Heure d’ouverture';
+
+  @override
+  String get fieldCloseTime => 'Heure de fermeture';
+
+  @override
+  String get fieldDayOff => 'Jour de repos hebdomadaire';
+
+  @override
+  String get noDayOff => 'Aucun';
+
+  @override
+  String get invalidSchedule =>
+      'L’heure de fermeture doit être après l’ouverture.';
+
+  @override
   String get fieldName => 'Nom';
 
   @override

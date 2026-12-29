@@ -70,26 +70,30 @@ class FirestoreCatalogRepository implements CatalogRepository {
         return result;
       });
 
-  Barber _barber(Shop shop, String id, Map<String, dynamic> data) => Barber(
-        id: id,
-        userId: data['employeeId'] is String
-            ? data['employeeId'] as String
-            : data['userId'] is String
-                ? data['userId'] as String
-                : '',
-        email: '',
-        photoUrl: data['photoUrl'] is String ? data['photoUrl'] as String : null,
-        name: data['name'] is String ? data['name'] as String : 'Barber',
-        specialty:
-            data['specialty'] is String ? data['specialty'] as String : '',
-        shop: shop.name,
-        shopId: shop.id,
-        active: data['active'] == true,
-        rating: data['rating'] is num ? (data['rating'] as num).toDouble() : 5,
-        reviews: data['reviews'] is int ? data['reviews'] as int : 0,
-        open: data['open'] is int ? data['open'] as int : 9,
-        close: data['close'] is int ? data['close'] as int : 19,
-      );
+  Barber _barber(Shop shop, String id, Map<String, dynamic> data) {
+    return Barber(
+      id: id,
+      userId: data['employeeId'] is String
+          ? data['employeeId'] as String
+          : data['userId'] is String
+              ? data['userId'] as String
+              : '',
+      email: '',
+      photoUrl: data['photoUrl'] is String ? data['photoUrl'] as String : null,
+      name: data['name'] is String ? data['name'] as String : 'Barber',
+      specialty: data['specialty'] is String ? data['specialty'] as String : '',
+      shop: shop.name,
+      shopId: shop.id,
+      active: data['active'] == true,
+      rating: data['rating'] is num ? (data['rating'] as num).toDouble() : 5,
+      reviews: data['reviews'] is int ? data['reviews'] as int : 0,
+      shopOpenMinutes: shop.openMinutes,
+      shopCloseMinutes: shop.closeMinutes,
+      dayOff: data['dayOff'] is int ? data['dayOff'] as int : 0,
+      shopDayOff: shop.dayOff,
+      shopWideDayOff: shop.dayOffPolicy == DayOffPolicy.shopWide,
+    );
+  }
 
   Service _service(String shopId, String id, Map<String, dynamic> data) =>
       Service(
@@ -129,8 +133,7 @@ class FirestoreCatalogRepository implements CatalogRepository {
           'active': true,
           'rating': 5.0,
           'reviews': 0,
-          'open': 9,
-          'close': 19,
+          'dayOff': 0,
           'createdAt': FieldValue.serverTimestamp(),
           'employeeId': employeeId,
         };
@@ -186,8 +189,7 @@ class FirestoreCatalogRepository implements CatalogRepository {
               'active': true,
               'rating': 5.0,
               'reviews': 0,
-              'open': 9,
-              'close': 19,
+              'dayOff': 0,
               'createdAt': FieldValue.serverTimestamp(),
               'employeeId': uid,
             })
@@ -248,6 +250,49 @@ class FirestoreCatalogRepository implements CatalogRepository {
       });
 
   @override
+  Future<void> updateBarber({
+    required String id,
+    required String name,
+    required String specialty,
+    required String shopId,
+  }) =>
+      _guard(() async {
+        if (name.trim().isEmpty ||
+            name.trim().length > 80 ||
+            specialty.trim().isEmpty ||
+            specialty.trim().length > 80) {
+          throw const AppException(ErrorCode.invalidInput);
+        }
+        await _db
+            .collection('shops')
+            .doc(_requiredShopId(shopId))
+            .collection('barbers')
+            .doc(id)
+            .update({
+          'name': name.trim(),
+          'specialty': specialty.trim(),
+        });
+      });
+
+  @override
+  Future<void> updateBarberDayOff({
+    required String id,
+    required int dayOff,
+    required String shopId,
+  }) =>
+      _guard(() async {
+        if (dayOff < 0 || dayOff > 7) {
+          throw const AppException(ErrorCode.invalidInput);
+        }
+        await _db
+            .collection('shops')
+            .doc(_requiredShopId(shopId))
+            .collection('barbers')
+            .doc(id)
+            .update({'dayOff': dayOff});
+      });
+
+  @override
   Future<Service> addService({
     required String name,
     required int minutes,
@@ -286,9 +331,38 @@ class FirestoreCatalogRepository implements CatalogRepository {
             .update({'active': false});
       });
 
+  @override
+  Future<void> updateService({
+    required String id,
+    required String name,
+    required int minutes,
+    required int priceMillimes,
+    required String shopId,
+  }) =>
+      _guard(() async {
+        if (name.trim().isEmpty ||
+            name.trim().length > 80 ||
+            minutes <= 0 ||
+            minutes > 60 ||
+            priceMillimes < 0) {
+          throw const AppException(ErrorCode.invalidInput);
+        }
+        await _db
+            .collection('shops')
+            .doc(_requiredShopId(shopId))
+            .collection('services')
+            .doc(id)
+            .update({
+          'name': name.trim(),
+          'minutes': minutes,
+          'priceMillimes': priceMillimes,
+        });
+      });
+
   String _requiredShopId(String? shopId) {
-    if (shopId == null || shopId.isEmpty)
+    if (shopId == null || shopId.isEmpty) {
       throw const AppException(ErrorCode.permissionDenied);
+    }
     return shopId;
   }
 }

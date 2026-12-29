@@ -167,12 +167,31 @@ service cloud.firestore {
         || (!a.keys().hasAny(['serviceIds', 'serviceNames']) && validLegacyService(a));
     }
 
+    function withinShopHours(shop, a) {
+      let startMinute = ((a.start.hours() + 1) % 24) * 60 + a.start.minutes();
+      let openMinute = shop.get('openMinutes', 9 * 60);
+      let closeMinute = shop.get('closeMinutes', 19 * 60);
+      return startMinute >= openMinute
+        && startMinute + a.minutes <= closeMinute;
+    }
+
+    function isDayOff(shop, barber, a) {
+      let shopDayOff = shop.get('dayOff', 0);
+      let dayOffPolicy = shop.get('dayOffPolicy', 'shop');
+      let dayOff = dayOffPolicy == 'shop'
+        ? shopDayOff
+        : barber.get('dayOff', 0);
+      let weekday = a.start.dayOfWeek();
+      let localWeekday = a.start.hours() == 23
+        ? (weekday == 7 ? 1 : weekday + 1)
+        : weekday;
+      return dayOff != 0 && dayOff == localWeekday;
+    }
+
     function validCustomerBooking(appointmentId, a) {
       let shop = get(/databases/$(database)/documents/shops/$(a.shopId)).data;
       let barber = get(/databases/$(database)/documents/shops/$(a.shopId)/barbers/$(a.barberId)).data;
       let customer = get(/databases/$(database)/documents/users/$(request.auth.uid)).data;
-      // Rules read timestamps in UTC; shop hours are Tunisian time (UTC+1, no DST).
-      let startMinute = ((a.start.hours() + 1) % 24) * 60 + a.start.minutes();
       let ownerId = get(/databases/$(database)/documents/shops/$(a.shopId)/private/profile).data.ownerId;
       return signedIn()
         && customer.role == 'customer'
@@ -192,8 +211,8 @@ service cloud.firestore {
         && a.start.nanos() == 0
         && a.minutes > 0
         && a.priceMillimes >= 0
-        && startMinute >= barber.open * 60
-        && startMinute + a.minutes <= barber.close * 60
+        && withinShopHours(shop, a)
+        && !isDayOff(shop, barber, a)
         && a.createdAt == request.time
         && bookingLocksExist(appointmentId, a);
     }
@@ -510,9 +529,23 @@ service cloud.firestore {
 
       // Created by an administrator inside the approval batch of a pending application.
       allow create: if isPlatformAdmin()
-        && request.resource.data.keys().hasOnly(['name', 'city', 'status', 'createdAt'])
-        && request.resource.data.keys().hasAll(['name', 'city', 'status', 'createdAt'])
+        && request.resource.data.keys().hasOnly(
+             ['name', 'city', 'status', 'openMinutes', 'closeMinutes', 'dayOff', 'dayOffPolicy', 'createdAt'])
+        && request.resource.data.keys().hasAll(
+             ['name', 'city', 'status', 'openMinutes', 'closeMinutes', 'dayOff', 'dayOffPolicy', 'createdAt'])
         && request.resource.data.status == 'active'
+        && request.resource.data.openMinutes is int
+        && request.resource.data.openMinutes >= 0
+        && request.resource.data.openMinutes < 1440
+        && request.resource.data.closeMinutes is int
+        && request.resource.data.closeMinutes > request.resource.data.openMinutes
+        && request.resource.data.closeMinutes <= 1440
+        && request.resource.data.dayOff is int
+        && request.resource.data.dayOff >= 0
+        && request.resource.data.dayOff <= 7
+        && request.resource.data.dayOffPolicy in ['shop', 'barber']
+        && (request.resource.data.dayOffPolicy == 'shop'
+          || request.resource.data.dayOff == 0)
         && request.resource.data.createdAt == request.time
         && validText(request.resource.data.name, 2, 80)
         && validText(request.resource.data.city, 2, 60)
@@ -549,6 +582,23 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
         && request.resource.data.status in ['active', 'suspended']
         && resource.data.status in ['active', 'suspended'];
+
+      allow update: if isOwnerOf(shopId)
+        && get(/databases/$(database)/documents/shops/$(shopId)).data.status == 'active'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+             ['openMinutes', 'closeMinutes', 'dayOff', 'dayOffPolicy'])
+        && request.resource.data.openMinutes is int
+        && request.resource.data.openMinutes >= 0
+        && request.resource.data.openMinutes < 1440
+        && request.resource.data.closeMinutes is int
+        && request.resource.data.closeMinutes > request.resource.data.openMinutes
+        && request.resource.data.closeMinutes <= 1440
+        && request.resource.data.dayOff is int
+        && request.resource.data.dayOff >= 0
+        && request.resource.data.dayOff <= 7
+        && request.resource.data.dayOffPolicy in ['shop', 'barber']
+        && (request.resource.data.dayOffPolicy == 'shop'
+          || request.resource.data.dayOff == 0);
 
       allow delete: if false;
 
@@ -598,18 +648,16 @@ service cloud.firestore {
         allow create: if isOwnerOf(shopId)
           && get(/databases/$(database)/documents/shops/$(shopId)).data.status == 'active'
           && request.resource.data.keys().hasOnly(
-               ['name', 'specialty', 'active', 'rating', 'reviews', 'open', 'close', 'createdAt', 'employeeId', 'photoUrl'])
+               ['name', 'specialty', 'active', 'rating', 'reviews', 'dayOff', 'createdAt', 'employeeId', 'photoUrl'])
           && request.resource.data.keys().hasAll(
-               ['name', 'specialty', 'active', 'rating', 'reviews', 'open', 'close', 'createdAt'])
+               ['name', 'specialty', 'active', 'rating', 'reviews', 'dayOff', 'createdAt'])
           && validText(request.resource.data.name, 2, 80)
           && validText(request.resource.data.specialty, 1, 80)
           && request.resource.data.active == true
           && request.resource.data.rating is number
           && request.resource.data.reviews is int
-          && request.resource.data.open is int
-          && request.resource.data.close is int
-          && request.resource.data.open >= 0 && request.resource.data.close <= 24
-          && request.resource.data.open < request.resource.data.close
+          && request.resource.data.dayOff is int
+          && request.resource.data.dayOff >= 0 && request.resource.data.dayOff <= 7
           // A barber card must be linked: the owner themselves or an accepted barber.
           && request.resource.data.keys().hasAny(['employeeId'])
           && (request.resource.data.employeeId == request.auth.uid
@@ -620,8 +668,25 @@ service cloud.firestore {
 
         allow update: if isOwnerOf(shopId)
           && get(/databases/$(database)/documents/shops/$(shopId)).data.status == 'active'
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['active'])
-          && resource.data.active == true && request.resource.data.active == false;
+          && (
+            (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['active'])
+              && resource.data.active == true && request.resource.data.active == false)
+            ||
+            (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'specialty'])
+              && validText(request.resource.data.name, 2, 80)
+              && validText(request.resource.data.specialty, 1, 80)
+              && request.resource.data.active == resource.data.active
+              && request.resource.data.employeeId == resource.data.employeeId
+              && request.resource.data.rating == resource.data.rating
+              && request.resource.data.reviews == resource.data.reviews)
+            ||
+            (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['dayOff'])
+              && get(/databases/$(database)/documents/shops/$(shopId)).data
+                .get('dayOffPolicy', 'shop') == 'barber'
+              && request.resource.data.dayOff is int
+              && request.resource.data.dayOff >= 0
+              && request.resource.data.dayOff <= 7)
+          );
 
         // A linked barber can publish only their own profile photo on an active shop card.
         allow update: if (isOwnerOf(shopId) || isActiveEmployeeOf(shopId))
@@ -679,8 +744,20 @@ service cloud.firestore {
 
         allow update: if isOwnerOf(shopId)
           && get(/databases/$(database)/documents/shops/$(shopId)).data.status == 'active'
-          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['active'])
-          && resource.data.active == true && request.resource.data.active == false;
+          && (
+            (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['active'])
+              && resource.data.active == true && request.resource.data.active == false)
+            ||
+            (request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name', 'minutes', 'priceMillimes'])
+              && validText(request.resource.data.name, 2, 80)
+              && request.resource.data.minutes is int
+              && request.resource.data.minutes > 0
+              && request.resource.data.minutes <= 60
+              && request.resource.data.priceMillimes is int
+              && request.resource.data.priceMillimes >= 0
+              && request.resource.data.desc == resource.data.desc
+              && request.resource.data.active == resource.data.active)
+          );
         allow delete: if false;
       }
 

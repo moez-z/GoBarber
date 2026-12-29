@@ -457,6 +457,15 @@ class _CountingShopRepository implements ShopRepository {
     required double latitude,
     required double longitude,
   }) async {}
+
+  @override
+  Future<void> updateSchedule({
+    required String shopId,
+    required int openMinutes,
+    required int closeMinutes,
+    required int dayOff,
+    required DayOffPolicy dayOffPolicy,
+  }) async {}
 }
 
 class _EmployeeAuthRepository implements AuthRepository {
@@ -500,6 +509,21 @@ class _CountingCatalogRepository implements CatalogRepository {
       throw UnimplementedError();
 
   @override
+  Future<void> updateBarber({
+    required String id,
+    required String name,
+    required String specialty,
+    required String shopId,
+  }) async {}
+
+  @override
+  Future<void> updateBarberDayOff({
+    required String id,
+    required int dayOff,
+    required String shopId,
+  }) async {}
+
+  @override
   Future<Service> addService(
           {required String name,
           required int minutes,
@@ -510,6 +534,15 @@ class _CountingCatalogRepository implements CatalogRepository {
   @override
   Future<void> removeService(String id, {String? shopId}) =>
       throw UnimplementedError();
+
+  @override
+  Future<void> updateService({
+    required String id,
+    required String name,
+    required int minutes,
+    required int priceMillimes,
+    required String shopId,
+  }) async {}
 
   @override
   Future<bool> syncAcceptedBarbers(

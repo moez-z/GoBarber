@@ -183,4 +183,13 @@ class _ShopRepository implements ShopRepository {
     required double latitude,
     required double longitude,
   }) async {}
+
+  @override
+  Future<void> updateSchedule({
+    required String shopId,
+    required int openMinutes,
+    required int closeMinutes,
+    required int dayOff,
+    required DayOffPolicy dayOffPolicy,
+  }) async {}
 }

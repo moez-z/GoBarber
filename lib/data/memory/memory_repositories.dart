@@ -79,6 +79,7 @@ class MemoryDb {
   final services = <Service>[];
   final appointments = <Appointment>[];
   final shopRatings = <String, List<int>>{};
+  final shopSettings = <String, Shop>{};
 
   void _seed(Barber b, Service s, DateTime at) => appointments.add(Appointment(
       id: nextId(),
@@ -100,10 +101,37 @@ class MemoryCatalogRepository implements CatalogRepository {
   final MemoryDb _db;
 
   @override
-  Future<List<Barber>> barbers({String? shopId}) async => [
-        for (final b in _db.barbers)
-          if (shopId == null || b.shopId.isEmpty || b.shopId == shopId) b,
-      ];
+  Future<List<Barber>> barbers({String? shopId}) async {
+    final shops = {
+      for (final shop in await MemoryShopRepository(_db).activeShops())
+        shop.id: shop,
+    };
+    return [
+      for (final barber in _db.barbers)
+        if (shopId == null || barber.shopId.isEmpty || barber.shopId == shopId)
+          _withShopSchedule(barber, shops[barber.shopId]),
+    ];
+  }
+
+  Barber _withShopSchedule(Barber barber, Shop? shop) => Barber(
+        id: barber.id,
+        userId: barber.userId,
+        name: barber.name,
+        specialty: barber.specialty,
+        shop: barber.shop,
+        shopId: barber.shopId,
+        email: barber.email,
+        photoUrl: barber.photoUrl,
+        active: barber.active,
+        rating: barber.rating,
+        reviews: barber.reviews,
+        shopOpenMinutes: shop?.openMinutes ?? barber.shopOpenMinutes,
+        shopCloseMinutes: shop?.closeMinutes ?? barber.shopCloseMinutes,
+        dayOff: barber.dayOff,
+        shopDayOff: shop?.dayOff ?? 0,
+        shopWideDayOff:
+            shop == null || shop.dayOffPolicy == DayOffPolicy.shopWide,
+      );
 
   @override
   Future<List<Service>> services({String? shopId}) async => [
@@ -163,6 +191,78 @@ class MemoryCatalogRepository implements CatalogRepository {
   }
 
   @override
+  Future<void> updateBarber({
+    required String id,
+    required String name,
+    required String specialty,
+    required String shopId,
+  }) async {
+    if (name.trim().isEmpty ||
+        name.trim().length > 80 ||
+        specialty.trim().isEmpty ||
+        specialty.trim().length > 80) {
+      throw const AppException(ErrorCode.invalidInput);
+    }
+    final index = _db.barbers.indexWhere(
+      (b) => b.id == id && (b.shopId.isEmpty || b.shopId == shopId),
+    );
+    if (index < 0) return;
+    final barber = _db.barbers[index];
+    _db.barbers[index] = Barber(
+      id: barber.id,
+      userId: barber.userId,
+      name: name.trim(),
+      specialty: specialty.trim(),
+      shop: barber.shop,
+      shopId: barber.shopId,
+      email: barber.email,
+      photoUrl: barber.photoUrl,
+      active: barber.active,
+      rating: barber.rating,
+      reviews: barber.reviews,
+      shopOpenMinutes: barber.shopOpenMinutes,
+      shopCloseMinutes: barber.shopCloseMinutes,
+      dayOff: barber.dayOff,
+    );
+  }
+
+  @override
+  Future<void> updateBarberDayOff({
+    required String id,
+    required int dayOff,
+    required String shopId,
+  }) async {
+    if (dayOff < 0 || dayOff > 7) {
+      throw const AppException(ErrorCode.invalidInput);
+    }
+    final shop = await MemoryShopRepository(_db).activeShop(shopId);
+    if (shop?.dayOffPolicy != DayOffPolicy.perBarber) {
+      throw const AppException(ErrorCode.permissionDenied);
+    }
+    final index = _db.barbers.indexWhere(
+      (b) => b.id == id && (b.shopId.isEmpty || b.shopId == shopId),
+    );
+    if (index < 0) return;
+    final barber = _db.barbers[index];
+    _db.barbers[index] = Barber(
+      id: barber.id,
+      userId: barber.userId,
+      name: barber.name,
+      specialty: barber.specialty,
+      shop: barber.shop,
+      shopId: barber.shopId,
+      email: barber.email,
+      photoUrl: barber.photoUrl,
+      active: barber.active,
+      rating: barber.rating,
+      reviews: barber.reviews,
+      shopOpenMinutes: barber.shopOpenMinutes,
+      shopCloseMinutes: barber.shopCloseMinutes,
+      dayOff: dayOff,
+    );
+  }
+
+  @override
   Future<Service> addService(
       {required String name,
       required int minutes,
@@ -189,6 +289,36 @@ class MemoryCatalogRepository implements CatalogRepository {
       _db.services.removeWhere((s) =>
           s.id == id &&
           (shopId == null || s.shopId.isEmpty || s.shopId == shopId));
+
+  @override
+  Future<void> updateService({
+    required String id,
+    required String name,
+    required int minutes,
+    required int priceMillimes,
+    required String shopId,
+  }) async {
+    if (name.trim().isEmpty ||
+        minutes <= 0 ||
+        minutes > 60 ||
+        priceMillimes < 0) {
+      throw const AppException(ErrorCode.invalidInput);
+    }
+    final index = _db.services.indexWhere(
+      (s) => s.id == id && (s.shopId.isEmpty || s.shopId == shopId),
+    );
+    if (index < 0) return;
+    final service = _db.services[index];
+    _db.services[index] = Service(
+      id: service.id,
+      name: name.trim(),
+      minutes: minutes,
+      priceMillimes: priceMillimes,
+      desc: service.desc,
+      shopId: service.shopId,
+      active: service.active,
+    );
+  }
 
   @override
   Future<bool> syncAcceptedBarbers(
@@ -222,8 +352,8 @@ class MemoryShopRepository implements ShopRepository {
       ].map(_withRatings).toList(growable: false);
 
   Shop _withRatings(Shop shop) {
+    final settings = _db?.shopSettings[shop.id];
     final ratings = _db?.shopRatings[shop.id] ?? const <int>[];
-    if (ratings.isEmpty) return shop;
     return Shop(
       id: shop.id,
       name: shop.name,
@@ -233,8 +363,14 @@ class MemoryShopRepository implements ShopRepository {
       address: shop.address,
       latitude: shop.latitude,
       longitude: shop.longitude,
-      rating: ratings.reduce((sum, value) => sum + value) / ratings.length,
-      reviews: ratings.length,
+      rating: ratings.isEmpty
+          ? shop.rating
+          : ratings.reduce((sum, value) => sum + value) / ratings.length,
+      reviews: ratings.isEmpty ? shop.reviews : ratings.length,
+      openMinutes: settings?.openMinutes ?? shop.openMinutes,
+      closeMinutes: settings?.closeMinutes ?? shop.closeMinutes,
+      dayOff: settings?.dayOff ?? shop.dayOff,
+      dayOffPolicy: settings?.dayOffPolicy ?? shop.dayOffPolicy,
     );
   }
 
@@ -268,6 +404,49 @@ class MemoryShopRepository implements ShopRepository {
     required double longitude,
   }) =>
       Future.error(const AppException(ErrorCode.permissionDenied));
+
+  @override
+  Future<void> updateSchedule({
+    required String shopId,
+    required int openMinutes,
+    required int closeMinutes,
+    required int dayOff,
+    required DayOffPolicy dayOffPolicy,
+  }) async {
+    if (_db == null) {
+      throw const AppException(ErrorCode.permissionDenied);
+    }
+    if (openMinutes < 0 ||
+        openMinutes >= 24 * 60 ||
+        closeMinutes <= 0 ||
+        closeMinutes > 24 * 60 ||
+        openMinutes >= closeMinutes ||
+        dayOff < 0 ||
+        dayOff > 7 ||
+        (dayOffPolicy == DayOffPolicy.perBarber && dayOff != 0)) {
+      throw const AppException(ErrorCode.invalidInput);
+    }
+    final shop = await activeShop(shopId);
+    if (shop == null) {
+      throw const AppException(ErrorCode.permissionDenied);
+    }
+    _db!.shopSettings[shopId] = Shop(
+      id: shop.id,
+      name: shop.name,
+      city: shop.city,
+      photoUrls: shop.photoUrls,
+      description: shop.description,
+      address: shop.address,
+      latitude: shop.latitude,
+      longitude: shop.longitude,
+      rating: shop.rating,
+      reviews: shop.reviews,
+      openMinutes: openMinutes,
+      closeMinutes: closeMinutes,
+      dayOff: dayOff,
+      dayOffPolicy: dayOffPolicy,
+    );
+  }
 }
 
 class MemoryAppointmentRepository implements AppointmentRepository {
@@ -291,6 +470,19 @@ class MemoryAppointmentRepository implements AppointmentRepository {
   Future<Appointment> book(Appointment draft) async {
     if (!isFree(_db.appointments, draft.barberId, draft.start, draft.minutes)) {
       throw const AppException(ErrorCode.slotTaken);
+    }
+    final barber = (await MemoryCatalogRepository(_db).barbers())
+        .where((candidate) => candidate.id == draft.barberId)
+        .firstOrNull;
+    if (barber != null &&
+        !freeSlots(
+          barber: barber,
+          day: draft.start,
+          minutes: draft.minutes,
+          existing: const [],
+          now: draft.start.subtract(const Duration(minutes: 1)),
+        ).contains(draft.start)) {
+      throw const AppException(ErrorCode.permissionDenied);
     }
     final a = draft.copyWithId(_db.nextId());
     _db.appointments.add(a);

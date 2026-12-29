@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'package:gobarber/core/settings/welcome_settings.dart';
+import 'package:gobarber/features/auth/login_intro_screen.dart';
 import 'package:gobarber/features/auth/welcome_screen.dart';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -163,6 +164,7 @@ class GoBarberApp extends StatelessWidget {
               create: (_) => InvitationProvider(deps.invitations)),
           Provider<UserProfileRepository>.value(value: deps.profiles),
           Provider<PortfolioRepository>.value(value: deps.portfolio),
+          Provider<CatalogRepository>.value(value: deps.catalog),
         ],
         child: _PushTokenRegistration(
             child: _AppView(
@@ -331,6 +333,9 @@ class _GateState extends State<_Gate> {
   late bool _showWelcome = widget.showWelcome;
   String? _dataLoadedFor;
   String? _dataReadyFor;
+  // The intro video plays after a sign-in, not when a saved session is restored.
+  bool _sawSignedOut = false;
+  bool _playIntro = false;
 
   String _ensureRoleData(AppUser user, CatalogProvider catalog,
       ShopProvider shops, AppointmentProvider appointments) {
@@ -399,6 +404,8 @@ class _GateState extends State<_Gate> {
       });
     }
     if (user == null) {
+      _sawSignedOut = true;
+      _playIntro = false;
       if (_showWelcome) {
         return WelcomeScreen(onContinue: () async {
           await (widget.onWelcomeSeen ?? markWelcomeSeen)();
@@ -407,6 +414,10 @@ class _GateState extends State<_Gate> {
       }
       return const LoginScreen();
     }
+    if (_sawSignedOut) {
+      _sawSignedOut = false;
+      _playIntro = true;
+    }
     final pendingOwnerApplication = user.role == Role.customer &&
         user.ownerApplication != null &&
         user.ownerApplication != ApplicationStatus.approved;
@@ -414,6 +425,12 @@ class _GateState extends State<_Gate> {
       return const OwnerStatusScreen();
     }
     final dataKey = _ensureRoleData(user, cat, shops, ap);
+
+    // Role data keeps loading while the video plays.
+    if (_playIntro) {
+      return LoginIntroScreen(
+          onDone: () => setState(() => _playIntro = false));
+    }
 
     // Repository providers catch and retain their own errors. Once the role-scoped load
     // attempts finish, route to the role shell so an optional data failure cannot lock the app.

@@ -736,6 +736,42 @@ class AppLocalizationsAr extends AppLocalizations {
   String get newService => 'خدمة جديدة';
 
   @override
+  String get editEmployee => 'تعديل الموظف';
+
+  @override
+  String get editService => 'تعديل الخدمة';
+
+  @override
+  String get editShopSchedule => 'توقيت الصالون';
+
+  @override
+  String get editDayOff => 'تعديل يوم الراحة';
+
+  @override
+  String get dayOffPolicy => 'نظام يوم الراحة';
+
+  @override
+  String get dayOffAllShop => 'نفس النهار للصالون الكل';
+
+  @override
+  String get dayOffPerBarber => 'نهار راحة لكل حلاق';
+
+  @override
+  String get fieldOpenTime => 'وقت الفتح';
+
+  @override
+  String get fieldCloseTime => 'وقت الإغلاق';
+
+  @override
+  String get fieldDayOff => 'يوم الراحة الأسبوعي';
+
+  @override
+  String get noDayOff => 'بدون';
+
+  @override
+  String get invalidSchedule => 'وقت الإغلاق لازم يكون بعد وقت الفتح.';
+
+  @override
   String get fieldName => 'الاسم';
 
   @override

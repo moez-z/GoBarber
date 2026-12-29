@@ -22,10 +22,14 @@ List<DateTime> freeSlots({
   required Iterable<Appointment> existing,
   required DateTime now,
 }) {
+  final dayOff = barber.shopWideDayOff ? barber.shopDayOff : barber.dayOff;
+  if (dayOff == day.weekday) return const [];
   final d = DateTime(day.year, day.month, day.day);
-  final close = d.add(Duration(hours: barber.close));
+  final open = d.add(Duration(minutes: barber.shopOpenMinutes));
+  final close = d.add(Duration(minutes: barber.shopCloseMinutes));
   final out = <DateTime>[];
-  for (var s = d.add(Duration(hours: barber.open));
+  final offsetToSlot = (30 - open.minute % 30) % 30;
+  for (var s = open.add(Duration(minutes: offsetToSlot));
       !s.add(Duration(minutes: minutes)).isAfter(close);
       s = s.add(const Duration(minutes: 30))) {
     if (s.isAfter(now) && isFree(existing, barber.id, s, minutes)) out.add(s);
