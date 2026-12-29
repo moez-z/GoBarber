@@ -288,7 +288,7 @@ class _AppView extends StatelessWidget {
       theme: appTheme(lang, googleFonts: useGoogleFonts),
       locale: locale,
       supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: goBarberLocalizationsDelegates,
       localeResolutionCallback: (locale, supported) {
         for (final s in supported) {
           if (s.languageCode == locale?.languageCode) return s;

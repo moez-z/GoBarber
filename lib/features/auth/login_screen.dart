@@ -106,7 +106,7 @@ class _LoginState extends State<LoginScreen> {
       backgroundColor: _loginCanvas,
       extendBodyBehindAppBar: true,
       body: LayoutBuilder(builder: (context, viewport) {
-        final heroHeight = MediaQuery.sizeOf(context).width * 1.2;
+        final heroHeight = viewport.maxHeight * 0.45;
         return SingleChildScrollView(
           padding: EdgeInsets.zero,
           child: Column(

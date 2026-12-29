@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:gobarber/core/l10n_ext.dart';
 import 'package:gobarber/core/theme/app_theme.dart';
 import 'package:gobarber/data/auth/disabled_auth_repository.dart';
 import 'package:gobarber/data/memory/memory_repositories.dart';
 import 'package:gobarber/features/customer/barber_profile_screen.dart';
-import 'package:gobarber/l10n/app_localizations.dart';
 import 'package:gobarber/models/user.dart';
 import 'package:gobarber/providers/appointment_provider.dart';
 import 'package:gobarber/providers/auth_provider.dart';
@@ -36,7 +36,7 @@ void main() {
         child: MaterialApp(
           theme: appTheme('fr', googleFonts: false),
           locale: const Locale('fr'),
-          localizationsDelegates: AppLocalizations.localizationsDelegates,
+          localizationsDelegates: goBarberLocalizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
           home: BarberProfileScreen(barber: barber, canBook: true),
         )));

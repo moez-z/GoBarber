@@ -9,7 +9,7 @@ Widget host(String lang) => MaterialApp(
       theme: appTheme(lang, googleFonts: false),
       locale: Locale(lang),
       supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: goBarberLocalizationsDelegates,
       home: const Scaffold(),
     );
 

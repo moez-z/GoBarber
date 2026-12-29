@@ -1,5 +1,7 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_map/flutter_map.dart';
+import 'package:geolocator/geolocator.dart';
 import 'package:gobarber/core/l10n_ext.dart';
 import 'package:gobarber/core/ui/ui.dart';
 import 'package:gobarber/models/shop.dart';
@@ -19,91 +21,65 @@ LatLng? shopMapPoint(Shop shop) {
   return LatLng(lat, lon);
 }
 
-class CustomerShopMap extends StatefulWidget {
-  const CustomerShopMap({super.key, required this.shops, required this.onOpen});
+/// Bounds around the customer and every located shop.
+/// Null when all those points are the same, since there is no area to fit.
+LatLngBounds? shopMapBounds(LatLng customer, List<Shop> shops) {
+  final points = [
+    customer,
+    for (final shop in shops)
+      if (shopMapPoint(shop) case final point?) point,
+  ];
+  if (points.toSet().length < 2) return null;
+  return LatLngBounds.fromPoints(points);
+}
+
+const _tunis = LatLng(36.8065, 10.1815);
+
+/// Salons shown inside the explore screen, either on a map or nearest first.
+class SalonMapView extends StatefulWidget {
+  const SalonMapView({
+    super.key,
+    required this.shops,
+    required this.nearby,
+    required this.cardBuilder,
+    required this.onMapTouch,
+  });
   final List<Shop> shops;
-  final ValueChanged<Shop> onOpen;
+  final bool nearby;
+  final Widget Function(Shop shop, String subtitle) cardBuilder;
+
+  /// True while a finger is on the map, so the page can stop scrolling.
+  final ValueChanged<bool> onMapTouch;
 
   @override
-  State<CustomerShopMap> createState() => _CustomerShopMapState();
+  State<SalonMapView> createState() => _SalonMapViewState();
 }
 
-class _CustomerShopMapState extends State<CustomerShopMap> {
-  String? selectedId;
-
+class _SalonMapViewState extends State<SalonMapView>
+    with AutomaticKeepAliveClientMixin {
   @override
-  Widget build(BuildContext context) {
-    final l = context.l10n;
-    final located = widget.shops.where((s) => shopMapPoint(s) != null).toList();
-    final unlocated =
-        widget.shops.where((s) => shopMapPoint(s) == null).toList();
-    final selected = located.where((s) => s.id == selectedId).firstOrNull ??
-        (located.isEmpty ? null : located.first);
-    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-      if (selected != null) ...[
-        _ShopMapCanvas(
-          key: ValueKey(located
-              .map((s) => '${s.id}:${s.latitude}:${s.longitude}')
-              .join('|')),
-          shops: located,
-          selectedId: selected.id,
-          onSelected: (id) => setState(() => selectedId = id),
-        ),
-        const SizedBox(height: 12),
-        GbCard(
-          salon: true,
-          padding: const EdgeInsets.all(20),
-          child:
-              Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-            Text(selected.name, style: GbCustomerText.name(context)),
-            const SizedBox(height: 4),
-            Text(
-                selected.address?.isNotEmpty == true
-                    ? selected.address!
-                    : selected.city,
-                style: GbCustomerText.muted(context, body: true)),
-            const SizedBox(height: 16),
-            GbPillButton(
-                label: l.shopMapOpenShop,
-                onPressed: () => widget.onOpen(selected)),
-          ]),
-        ),
-      ],
-      if (unlocated.isNotEmpty) ...[
-        Text(located.isEmpty ? l.shopMapNoLocations : l.shopMapUnlocated,
-            style: GbCustomerText.muted(context, body: true)),
-        const SizedBox(height: 12),
-        for (final shop in unlocated)
-          GbSalonCard(
-              name: shop.name,
-              subtitle: shop.city,
-              action: l.view,
-              image: shop.photoUrls.isEmpty
-                  ? null
-                  : NetworkImage(shop.photoUrls.first),
-              onTap: () => widget.onOpen(shop)),
-      ],
-    ]);
-  }
-}
+  bool get wantKeepAlive => true;
 
-class _ShopMapCanvas extends StatefulWidget {
-  const _ShopMapCanvas(
-      {super.key,
-      required this.shops,
-      required this.selectedId,
-      required this.onSelected});
-  final List<Shop> shops;
-  final String selectedId;
-  final ValueChanged<String> onSelected;
-
-  @override
-  State<_ShopMapCanvas> createState() => _ShopMapCanvasState();
-}
-
-class _ShopMapCanvasState extends State<_ShopMapCanvas> {
   final _controller = MapController();
   bool _ready = false;
+  bool _locating = true;
+  bool _serviceOff = false;
+  bool _denied = false;
+  LatLng? _me;
+  String? _selectedId;
+
+  @override
+  void initState() {
+    super.initState();
+    _locate();
+  }
+
+  @override
+  void didUpdateWidget(SalonMapView old) {
+    super.didUpdateWidget(old);
+    // The map is rebuilt after a switch, so wait for it to be ready again.
+    if (old.nearby != widget.nearby) _ready = false;
+  }
 
   @override
   void dispose() {
@@ -111,83 +87,201 @@ class _ShopMapCanvasState extends State<_ShopMapCanvas> {
     super.dispose();
   }
 
+  Future<void> _locate() async {
+    setState(() {
+      _locating = true;
+      _serviceOff = false;
+      _denied = false;
+    });
+    LatLng? point;
+    var serviceOff = false;
+    var denied = false;
+    try {
+      if (!await Geolocator.isLocationServiceEnabled()) {
+        serviceOff = true;
+      } else {
+        var permission = await Geolocator.checkPermission();
+        if (permission == LocationPermission.denied) {
+          permission = await Geolocator.requestPermission();
+        }
+        if (permission == LocationPermission.denied ||
+            permission == LocationPermission.deniedForever) {
+          denied = true;
+        } else {
+          Position? position;
+          try {
+            position = await Geolocator.getCurrentPosition(
+                locationSettings: const LocationSettings(
+                    accuracy: LocationAccuracy.medium,
+                    timeLimit: Duration(seconds: 10)));
+          } catch (_) {
+            position = await Geolocator.getLastKnownPosition();
+          }
+          if (position != null) {
+            point = LatLng(position.latitude, position.longitude);
+          }
+        }
+      }
+    } catch (_) {
+      // The map stays usable without a position.
+    }
+    if (!mounted) return;
+    setState(() {
+      _locating = false;
+      _serviceOff = serviceOff;
+      _denied = denied;
+      _me = point ?? _me;
+      _selectedId = null;
+    });
+    if (point != null && _ready) _controller.move(point, 13);
+  }
+
+  Future<void> _openSettings() => _serviceOff
+      ? Geolocator.openLocationSettings()
+      : Geolocator.openAppSettings();
+
+  double? _distance(Shop shop) {
+    final me = _me, point = shopMapPoint(shop);
+    if (me == null || point == null) return null;
+    return const Distance().as(LengthUnit.Meter, me, point) / 1000;
+  }
+
+  String _subtitle(Shop shop) {
+    final distance = _distance(shop);
+    return [
+      shop.address?.isNotEmpty == true ? shop.address! : shop.city,
+      if (distance != null) '${distance.toStringAsFixed(1)} km',
+    ].join(' • ');
+  }
+
   @override
   Widget build(BuildContext context) {
+    super.build(context);
+    final l = context.l10n;
+    // Nearest first; shops without a map position go last.
+    final shops = [...widget.shops]..sort((a, b) =>
+        (_distance(a) ?? double.infinity)
+            .compareTo(_distance(b) ?? double.infinity));
+    final located = shops.where((s) => shopMapPoint(s) != null).toList();
+    final selected = located.where((s) => s.id == _selectedId).firstOrNull ??
+        located.firstOrNull;
+
+    return Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+      if (_serviceOff || _denied) ...[
+        Text(l.mapLocationOff,
+            style: GbCustomerText.muted(context, body: true)),
+        Wrap(children: [
+          // Browsers can't open the system or app settings.
+          if (!kIsWeb)
+            TextButton(onPressed: _openSettings, child: Text(l.mapSettings)),
+          TextButton(onPressed: _locate, child: Text(l.retry)),
+        ]),
+      ],
+      if (_locating && !widget.nearby) ...[
+        const LinearProgressIndicator(),
+        const SizedBox(height: 8),
+      ],
+      if (widget.nearby)
+        for (final shop in shops) ...[
+          widget.cardBuilder(shop, _subtitle(shop)),
+          const SizedBox(height: 12),
+        ]
+      else
+        Listener(
+          onPointerDown: (_) => widget.onMapTouch(true),
+          onPointerUp: (_) => widget.onMapTouch(false),
+          onPointerCancel: (_) => widget.onMapTouch(false),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(24),
+            child:
+                SizedBox(height: 420, child: _map(context, located, selected)),
+          ),
+        ),
+    ]);
+  }
+
+  Widget _map(BuildContext context, List<Shop> located, Shop? selected) {
+    final l = context.l10n;
     final scheme = Theme.of(context).colorScheme;
-    final points = widget.shops.map((s) => shopMapPoint(s)!).toList();
-    final distinct = points.toSet().length > 1;
-    final fit = distinct
-        ? CameraFit.bounds(
-            bounds: LatLngBounds.fromPoints(points),
-            padding: const EdgeInsets.all(48),
-            maxZoom: 15,
-          )
-        : null;
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(24),
-      child: SizedBox(
-        height: 320,
-        child: Stack(fit: StackFit.expand, children: [
-          FlutterMap(
-            mapController: _controller,
-            options: MapOptions(
-              initialCenter: points.first,
-              initialZoom: 14,
-              initialCameraFit: fit,
-              onMapReady: () => _ready = true,
-            ),
-            children: [
-              TileLayer(
-                urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-                userAgentPackageName: 'tn.gobarber.app',
+    return Stack(fit: StackFit.expand, children: [
+      FlutterMap(
+        mapController: _controller,
+        options: MapOptions(
+          initialCenter:
+              _me ?? (selected == null ? _tunis : shopMapPoint(selected)!),
+          initialZoom: 13,
+          onMapReady: () => _ready = true,
+        ),
+        children: [
+          TileLayer(
+            urlTemplate: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+            userAgentPackageName: 'tn.gobarber.app',
+          ),
+          MarkerLayer(markers: [
+            for (final shop in located)
+              Marker(
+                point: shopMapPoint(shop)!,
+                width: 44,
+                height: 44,
+                child: Semantics(
+                  label: shop.name,
+                  button: true,
+                  selected: shop.id == selected?.id,
+                  child: GestureDetector(
+                    onTap: () => setState(() => _selectedId = shop.id),
+                    child: CircleAvatar(
+                        backgroundColor: shop.id == selected?.id
+                            ? scheme.primary
+                            : scheme.onSurface,
+                        child: Icon(Icons.content_cut,
+                            size: 20, color: scheme.surface)),
+                  ),
+                ),
               ),
-              MarkerLayer(markers: [
-                for (final shop in widget.shops)
-                  Marker(
-                    point: shopMapPoint(shop)!,
-                    width: 44,
-                    height: 44,
-                    child: Semantics(
-                      label: shop.name,
-                      button: true,
-                      selected: shop.id == widget.selectedId,
-                      child: GestureDetector(
-                        onTap: () => widget.onSelected(shop.id),
-                        child: Icon(Icons.location_on,
-                            size: 42,
-                            color: shop.id == widget.selectedId
-                                ? scheme.primary
-                                : scheme.onSurfaceVariant),
+            if (_me != null)
+              Marker(
+                point: _me!,
+                width: 52,
+                height: 52,
+                child: const DecoratedBox(
+                  decoration: BoxDecoration(
+                      shape: BoxShape.circle, color: Color(0x40F59E0B)),
+                  child: Center(
+                    child: SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: DecoratedBox(
+                        decoration: BoxDecoration(
+                            shape: BoxShape.circle,
+                            color: Color(0xFFF59E0B),
+                            border: Border.fromBorderSide(
+                                BorderSide(color: Colors.white, width: 3))),
                       ),
                     ),
                   ),
-              ]),
-              ExpandableAttributionLayer(
-                initialExpansionDuration: null,
-                forceInitialExpansionDurationElapse: false,
-                expandedBuilder: (_) =>
-                    const Text('© OpenStreetMap contributors'),
+                ),
               ),
-            ],
+          ]),
+          ExpandableAttributionLayer(
+            alignment: Alignment.bottomLeft,
+            initialExpansionDuration: null,
+            forceInitialExpansionDurationElapse: false,
+            expandedBuilder: (_) => const Text('© OpenStreetMap contributors'),
           ),
-          PositionedDirectional(
-            top: 12,
-            end: 12,
-            child: GbIconButton(
-              icon: Icons.center_focus_strong,
-              tooltip: context.l10n.shopMapFitAll,
-              onPressed: () {
-                if (!_ready) return;
-                if (fit != null) {
-                  _controller.fitCamera(fit);
-                } else {
-                  _controller.move(points.first, 14);
-                }
-              },
-            ),
-          ),
-        ]),
+        ],
       ),
-    );
+      PositionedDirectional(
+        top: 12,
+        end: 12,
+        child: GbIconButton(
+          icon: Icons.my_location,
+          tooltip: l.mapMyPosition,
+          onPressed: () {
+            if (_locating) return;
+            _locate();
+          },
+        ),
+      ),
+    ]);
   }
 }

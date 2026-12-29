@@ -40,6 +40,24 @@ class AppLocalizationsAr extends AppLocalizations {
   String get shopMapOpenShop => 'شوف الصالون';
 
   @override
+  String get mapChooseSalon => 'اختار صالون';
+
+  @override
+  String get mapOnMap => 'على الخريطة';
+
+  @override
+  String get mapNearby => 'القراب منك';
+
+  @override
+  String get mapLocationOff => 'حل الـ GPS باش تشوف الصالونات القراب منك.';
+
+  @override
+  String get mapSettings => 'الإعدادات';
+
+  @override
+  String get mapMyPosition => 'البلاصة متاعي';
+
+  @override
   String get nearbyShops => 'صالونات قريبة';
 
   @override

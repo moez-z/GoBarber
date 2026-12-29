@@ -1,8 +1,5 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
-import 'package:gobarber/providers/auth_provider.dart';
 import 'package:gobarber/core/l10n_ext.dart';
-import 'package:gobarber/core/widgets/ui.dart';
 import 'package:gobarber/core/ui/ui.dart' as gb;
 import 'package:gobarber/features/customer/appointments_screen.dart';
 import 'package:gobarber/features/customer/explore_screen.dart';
@@ -19,7 +16,6 @@ class _CShellState extends State<CustomerShell> {
   @override
   Widget build(BuildContext context) {
     final l = context.l10n;
-    final user = context.watch<AuthProvider>().user;
     return gb.GbScaffold(
       appBar: null,
       bottomNavigationBar: gb.GbFloatingNav(

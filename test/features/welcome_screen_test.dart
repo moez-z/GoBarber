@@ -1,10 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:gobarber/app.dart';
+import 'package:gobarber/core/l10n_ext.dart';
 import 'package:gobarber/core/theme/app_theme.dart';
 import 'package:gobarber/features/auth/login_screen.dart';
 import 'package:gobarber/features/auth/welcome_screen.dart';
-import 'package:gobarber/l10n/app_localizations.dart';
 
 void main() {
   testWidgets('first launch records welcome and opens login', (tester) async {
@@ -31,7 +31,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(
       theme: appTheme('fr', googleFonts: false),
       locale: const Locale('fr'),
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: goBarberLocalizationsDelegates,
       supportedLocales: AppLocalizations.supportedLocales,
       home: WelcomeScreen(onContinue: () => continued = true),
     ));

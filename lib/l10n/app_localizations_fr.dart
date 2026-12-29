@@ -41,6 +41,25 @@ class AppLocalizationsFr extends AppLocalizations {
   String get shopMapOpenShop => 'Voir le salon';
 
   @override
+  String get mapChooseSalon => 'Choisir un salon';
+
+  @override
+  String get mapOnMap => 'Sur la carte';
+
+  @override
+  String get mapNearby => 'À proximité';
+
+  @override
+  String get mapLocationOff =>
+      'Activez la localisation pour voir les salons autour de vous.';
+
+  @override
+  String get mapSettings => 'Paramètres';
+
+  @override
+  String get mapMyPosition => 'Ma position';
+
+  @override
   String get nearbyShops => 'Salons à proximité';
 
   @override

@@ -49,5 +49,7 @@
 	<true/>
 	<key>NSPhotoLibraryUsageDescription</key>
 <string>We need access to your photos to upload images.</string>
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>GoBarber utilise votre position pour afficher les salons autour de vous.</string>
 </dict>
 </plist>

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:gobarber/core/l10n_ext.dart';
 import 'package:gobarber/features/employee/accepted_invitation_card.dart';
-import 'package:gobarber/l10n/app_localizations.dart';
 import 'package:gobarber/models/employee_invitation.dart';
 
 void main() {
@@ -22,7 +22,7 @@ void main() {
     await tester.pumpWidget(MaterialApp(
       locale: const Locale('fr'),
       supportedLocales: AppLocalizations.supportedLocales,
-      localizationsDelegates: AppLocalizations.localizationsDelegates,
+      localizationsDelegates: goBarberLocalizationsDelegates,
       home: Scaffold(body: AcceptedInvitationCard(invitation: invitation)),
     ));
 

@@ -2,7 +2,7 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
-import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:material_ui/material_ui.dart' show GlobalMaterialLocalizations;
 import 'package:intl/intl.dart' as intl;
 
 import 'app_localizations_ar.dart';
@@ -154,6 +154,42 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Voir le salon'**
   String get shopMapOpenShop;
+
+  /// No description provided for @mapChooseSalon.
+  ///
+  /// In fr, this message translates to:
+  /// **'Choisir un salon'**
+  String get mapChooseSalon;
+
+  /// No description provided for @mapOnMap.
+  ///
+  /// In fr, this message translates to:
+  /// **'Sur la carte'**
+  String get mapOnMap;
+
+  /// No description provided for @mapNearby.
+  ///
+  /// In fr, this message translates to:
+  /// **'À proximité'**
+  String get mapNearby;
+
+  /// No description provided for @mapLocationOff.
+  ///
+  /// In fr, this message translates to:
+  /// **'Activez la localisation pour voir les salons autour de vous.'**
+  String get mapLocationOff;
+
+  /// No description provided for @mapSettings.
+  ///
+  /// In fr, this message translates to:
+  /// **'Paramètres'**
+  String get mapSettings;
+
+  /// No description provided for @mapMyPosition.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ma position'**
+  String get mapMyPosition;
 
   /// No description provided for @nearbyShops.
   ///

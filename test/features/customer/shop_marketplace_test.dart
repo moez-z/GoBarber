@@ -3,12 +3,12 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:provider/provider.dart';
+import 'package:gobarber/core/l10n_ext.dart';
 import 'package:gobarber/core/errors/app_exception.dart';
 import 'package:gobarber/data/auth/disabled_auth_repository.dart';
 import 'package:gobarber/data/memory/memory_repositories.dart';
 import 'package:gobarber/data/repositories.dart';
 import 'package:gobarber/features/customer/explore_screen.dart';
-import 'package:gobarber/l10n/app_localizations.dart';
 import 'package:gobarber/models/shop.dart';
 import 'package:gobarber/providers/auth_provider.dart';
 import 'package:gobarber/providers/appointment_provider.dart';
@@ -68,14 +68,15 @@ void main() {
         ChangeNotifierProvider(
             create: (_) => CatalogProvider(MemoryCatalogRepository(db))),
         ChangeNotifierProvider(
-            create: (_) => AppointmentProvider(MemoryAppointmentRepository(db))),
+            create: (_) =>
+                AppointmentProvider(MemoryAppointmentRepository(db))),
         ChangeNotifierProvider(
             create: (_) => AuthProvider(const DisabledAuthRepository(),
                 demoEnabled: false)),
       ],
       child: MaterialApp(
         locale: const Locale('fr'),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: goBarberLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: const Scaffold(body: ExploreScreen()),
       ),
@@ -118,14 +119,15 @@ void main() {
         ChangeNotifierProvider(
             create: (_) => CatalogProvider(MemoryCatalogRepository(db))),
         ChangeNotifierProvider(
-            create: (_) => AppointmentProvider(MemoryAppointmentRepository(db))),
+            create: (_) =>
+                AppointmentProvider(MemoryAppointmentRepository(db))),
         ChangeNotifierProvider(
             create: (_) => AuthProvider(const DisabledAuthRepository(),
                 demoEnabled: false)),
       ],
       child: MaterialApp(
         locale: const Locale('fr'),
-        localizationsDelegates: AppLocalizations.localizationsDelegates,
+        localizationsDelegates: goBarberLocalizationsDelegates,
         supportedLocales: AppLocalizations.supportedLocales,
         home: const Scaffold(body: ExploreScreen()),
       ),

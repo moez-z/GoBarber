@@ -25,7 +25,8 @@ class ExploreScreen extends StatefulWidget {
 
 class _ExploreState extends State<ExploreScreen> {
   String query = '';
-  bool mapView = false;
+  bool _showMap = false;
+  bool _touchingMap = false;
   final Map<String, Future<String?>> _photoUrls = {};
 
   Future<String?> _photoUrl(String userId) {
@@ -71,6 +72,9 @@ class _ExploreState extends State<ExploreScreen> {
     final barber =
         pastBooking == null ? null : catalog.barberById(pastBooking.barberId);
     return ListView(
+        physics: _showMap && _touchingMap
+            ? const NeverScrollableScrollPhysics()
+            : null,
         padding: const EdgeInsets.fromLTRB(20, 8, 20, 112),
         children: [
           Padding(
@@ -111,9 +115,7 @@ class _ExploreState extends State<ExploreScreen> {
             Text(l.quickRebook, style: Theme.of(context).textTheme.titleMedium),
             const SizedBox(height: 8),
             GbCard(
-              onTap: barber == null
-                  ? null
-                  : () => openBarberProfile(context, barber),
+              onTap: () => openBarberProfile(context, barber),
               padding: const EdgeInsets.all(12),
               child: Row(children: [
                 GbAvatar(
@@ -154,13 +156,23 @@ class _ExploreState extends State<ExploreScreen> {
             Text('${shops.length}',
                 style: GoBarberTypography.monoSm().copyWith(
                     color: Theme.of(context).colorScheme.onSurfaceVariant)),
-            const SizedBox(width: 8),
-            IconButton(
-              tooltip: mapView ? l.shopListTab : l.shopMapTab,
-              visualDensity: VisualDensity.compact,
-              onPressed: () => setState(() => mapView = !mapView),
-              icon: Icon(mapView ? Icons.view_list : Icons.map_outlined),
-            ),
+          ]),
+          const SizedBox(height: 8),
+          Wrap(spacing: 8, children: [
+            for (final map in [true, false])
+              ChoiceChip(
+                  showCheckmark: false,
+                  selected: _showMap == map,
+                  selectedColor: Theme.of(context).colorScheme.primary,
+                  labelStyle: TextStyle(
+                      color: _showMap == map
+                          ? Theme.of(context).colorScheme.onPrimary
+                          : Theme.of(context).colorScheme.onSurface),
+                  label: Text(map ? l.mapOnMap : l.mapNearby),
+                  onSelected: (_) => setState(() {
+                        _showMap = map;
+                        _touchingMap = false;
+                      })),
           ]),
           const SizedBox(height: 8),
           if (marketplace.loading && !marketplace.loaded)
@@ -176,19 +188,21 @@ class _ExploreState extends State<ExploreScreen> {
             Padding(
                 padding: const EdgeInsets.all(24),
                 child: Center(child: Text(l.noShops, style: muted)))
-          else if (mapView)
-            CustomerShopMap(shops: shops, onOpen: _openShop)
           else
-            for (var i = 0; i < shops.length; i++) ...[
-              _shopCard(context, shops[i]),
-              if (i < shops.length - 1) const SizedBox(height: 12),
-            ],
+            SalonMapView(
+                shops: shops,
+                nearby: !_showMap,
+                cardBuilder: (shop, subtitle) =>
+                    _shopCard(context, shop, subtitle),
+                onMapTouch: (touching) =>
+                    setState(() => _touchingMap = touching)),
         ]);
   }
 
-  Widget _shopCard(BuildContext context, Shop shop) => GbSalonCard(
+  Widget _shopCard(BuildContext context, Shop shop, String subtitle) =>
+      GbSalonCard(
         name: shop.name,
-        subtitle: shop.city,
+        subtitle: subtitle,
         action: context.l10n.view,
         image:
             shop.photoUrls.isEmpty ? null : NetworkImage(shop.photoUrls.first),
