@@ -598,15 +598,13 @@ class GbBarberHero extends StatelessWidget {
                     size: 72,
                     color: s.onSurfaceVariant.withValues(alpha: .20))),
           ],
-          DecoratedBox(
+          const DecoratedBox(
               decoration: BoxDecoration(
                   gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
-                      colors: [
-                c.containerLow.withValues(alpha: .02),
-                s.surface.withValues(alpha: .94)
-              ]))),
+                      stops: [.5, 1],
+                      colors: [Colors.transparent, Color(0x99000000)]))),
           PositionedDirectional(
               top: 16,
               start: 20,
@@ -629,9 +627,11 @@ class GbBarberHero extends StatelessWidget {
                               .copyWith(color: c.warmOatCream)),
                     Text(name,
                         style: GbCustomerText.name(context)
-                            .copyWith(color: s.onSurface)),
+                            .copyWith(color: c.warmOatCream)),
                     const SizedBox(height: 4),
-                    Text(role, style: GbCustomerText.muted(context)),
+                    Text(role,
+                        style: GbCustomerText.muted(context)
+                            .copyWith(color: c.warmOatCream)),
                     if (rating != null) const SizedBox(height: 4),
                     if (rating != null)
                       Wrap(

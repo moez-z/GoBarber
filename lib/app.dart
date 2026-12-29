@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:gobarber/core/settings/welcome_settings.dart';
-import 'package:gobarber/features/auth/login_intro_screen.dart';
 import 'package:gobarber/features/auth/welcome_screen.dart';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -139,11 +138,15 @@ class GoBarberApp extends StatelessWidget {
       this.useGoogleFonts = true,
       this.showWelcome = false,
       this.onWelcomeSeen,
+      this.onReady,
       this.demoEnabled});
   final AppDependencies deps;
   final bool useGoogleFonts;
   final bool showWelcome;
   final Future<void> Function()? onWelcomeSeen;
+
+  /// Called once the first real screen can be shown; true if it is the login screen.
+  final ValueChanged<bool>? onReady;
 
   /// Overrides AppConfig.demoEnabled (tests only). Null = use the build configuration.
   final bool? demoEnabled;
@@ -170,7 +173,8 @@ class GoBarberApp extends StatelessWidget {
             child: _AppView(
                 useGoogleFonts: useGoogleFonts,
                 showWelcome: showWelcome,
-                onWelcomeSeen: onWelcomeSeen)),
+                onWelcomeSeen: onWelcomeSeen,
+                onReady: onReady)),
       );
 }
 
@@ -269,10 +273,12 @@ class _AppView extends StatelessWidget {
   const _AppView(
       {required this.useGoogleFonts,
       required this.showWelcome,
-      this.onWelcomeSeen});
+      this.onWelcomeSeen,
+      this.onReady});
   final bool useGoogleFonts;
   final bool showWelcome;
   final Future<void> Function()? onWelcomeSeen;
+  final ValueChanged<bool>? onReady;
 
   @override
   Widget build(BuildContext context) {
@@ -313,7 +319,10 @@ class _AppView extends StatelessWidget {
           ]),
         );
       },
-      home: _Gate(showWelcome: showWelcome, onWelcomeSeen: onWelcomeSeen),
+      home: _Gate(
+          showWelcome: showWelcome,
+          onWelcomeSeen: onWelcomeSeen,
+          onReady: onReady),
     );
   }
 }
@@ -321,7 +330,8 @@ class _AppView extends StatelessWidget {
 /// Waits for auth, loads only the role's repositories, then routes to that role's shell.
 /// Hiding screens is not security: real authorization is enforced by Firestore rules.
 class _Gate extends StatefulWidget {
-  const _Gate({required this.showWelcome, this.onWelcomeSeen});
+  const _Gate({required this.showWelcome, this.onWelcomeSeen, this.onReady});
+  final ValueChanged<bool>? onReady;
   final bool showWelcome;
   final Future<void> Function()? onWelcomeSeen;
 
@@ -333,9 +343,13 @@ class _GateState extends State<_Gate> {
   late bool _showWelcome = widget.showWelcome;
   String? _dataLoadedFor;
   String? _dataReadyFor;
-  // The intro video plays after a sign-in, not when a saved session is restored.
-  bool _sawSignedOut = false;
-  bool _playIntro = false;
+  bool _reportedReady = false;
+
+  void _reportReady({bool login = false}) {
+    if (_reportedReady || widget.onReady == null) return;
+    _reportedReady = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) => widget.onReady!(login));
+  }
 
   String _ensureRoleData(AppUser user, CatalogProvider catalog,
       ShopProvider shops, AppointmentProvider appointments) {
@@ -404,8 +418,7 @@ class _GateState extends State<_Gate> {
       });
     }
     if (user == null) {
-      _sawSignedOut = true;
-      _playIntro = false;
+      _reportReady(login: !_showWelcome);
       if (_showWelcome) {
         return WelcomeScreen(onContinue: () async {
           await (widget.onWelcomeSeen ?? markWelcomeSeen)();
@@ -414,23 +427,14 @@ class _GateState extends State<_Gate> {
       }
       return const LoginScreen();
     }
-    if (_sawSignedOut) {
-      _sawSignedOut = false;
-      _playIntro = true;
-    }
     final pendingOwnerApplication = user.role == Role.customer &&
         user.ownerApplication != null &&
         user.ownerApplication != ApplicationStatus.approved;
     if (pendingOwnerApplication) {
+      _reportReady();
       return const OwnerStatusScreen();
     }
     final dataKey = _ensureRoleData(user, cat, shops, ap);
-
-    // Role data keeps loading while the video plays.
-    if (_playIntro) {
-      return LoginIntroScreen(
-          onDone: () => setState(() => _playIntro = false));
-    }
 
     // Repository providers catch and retain their own errors. Once the role-scoped load
     // attempts finish, route to the role shell so an optional data failure cannot lock the app.
@@ -438,6 +442,7 @@ class _GateState extends State<_Gate> {
     if (_dataReadyFor != dataKey) {
       return const Scaffold(body: Center(child: GbLogoTraceLoader(size: 96)));
     }
+    _reportReady();
     return switch (user.role) {
       Role.customer => const CustomerShell(),
       Role.employee => const EmployeeShell(),

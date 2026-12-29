@@ -181,7 +181,8 @@ class _LoginState extends State<LoginScreen> {
                                 style: const TextStyle(color: _loginAccent)),
                             TextSpan(
                                 text: l.loginTitleWarm,
-                                style: const TextStyle(color: _loginAccent)),
+                                style: const TextStyle(
+                                    color: Color.fromRGBO(184, 111, 69, 1))),
                           ]),
                           style: theme.textTheme.displayMedium,
                         ),
@@ -273,7 +274,7 @@ class _LoginState extends State<LoginScreen> {
                                       onPressed: () => demo(r)),
                               ]),
                         ],
-                        const SizedBox(height: 8),
+                        const SizedBox(height: 20),
                         Center(
                           child: Wrap(
                             alignment: WrapAlignment.center,
@@ -281,7 +282,8 @@ class _LoginState extends State<LoginScreen> {
                             children: [
                               Text(l.loginFooterPrompt,
                                   style: theme.textTheme.bodySmall?.copyWith(
-                                      color: const Color(0xFF685A55))),
+                                      color: const Color.fromRGBO(
+                                          104, 90, 85, 1))),
                               TextButton(
                                 key: const ValueKey<String>(
                                     'login-create-account'),
@@ -296,13 +298,21 @@ class _LoginState extends State<LoginScreen> {
                                 ),
                                 child: Text(l.loginCreateAccount,
                                     style: theme.textTheme.labelSmall?.copyWith(
-                                        color: const Color.fromRGBO(0, 0, 0, 1),
+                                        color: const Color.fromRGBO(
+                                            184, 111, 69, 1),
                                         fontWeight: FontWeight.w700,
                                         decoration: TextDecoration.none)),
                               ),
                             ],
                           ),
                         ),
+                        const SizedBox(height: 24),
+                        Divider(height: 1, color: scheme.outlineVariant),
+                        const SizedBox(height: 12),
+                        Text('© ${DateTime.now().year} GoBarber · Tunis',
+                            textAlign: TextAlign.center,
+                            style: theme.textTheme.bodySmall
+                                ?.copyWith(color: scheme.onSurfaceVariant)),
                       ],
                     ),
                   ),

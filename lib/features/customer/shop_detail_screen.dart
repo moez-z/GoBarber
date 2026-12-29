@@ -142,8 +142,16 @@ class _ShopDetailScreenState extends State<ShopDetailScreen> {
                     gradient: LinearGradient(
                         begin: Alignment.topCenter,
                         end: Alignment.bottomCenter,
-                        stops: const [.35, 1],
-                        colors: [s.surface.withValues(alpha: 0), s.surface]))),
+                        stops: const [
+                  .70,
+                  .90,
+                  1
+                ],
+                        colors: [
+                  s.surface.withValues(alpha: 0),
+                  s.surface.withValues(alpha: .85),
+                  s.surface
+                ]))),
             PositionedDirectional(
                 top: 16,
                 start: 20,
@@ -226,13 +234,13 @@ class _ShopDetailScreenState extends State<ShopDetailScreen> {
                 style: GbCustomerText.muted(context, body: true)),
           ],
           const SizedBox(height: 20),
-          const SizedBox(height: 20),
           Text(l.barbers, key: _barbersKey, style: theme.textTheme.titleMedium),
           const SizedBox(height: 10),
           if (barbers.isEmpty)
             Text(l.noActiveBarbers, style: GbCustomerText.muted(context)),
           if (barbers.isNotEmpty)
             GridView.builder(
+              padding: EdgeInsets.zero,
               shrinkWrap: true,
               physics: const NeverScrollableScrollPhysics(),
               itemCount: barbers.length,

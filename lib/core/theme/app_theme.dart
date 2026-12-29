@@ -167,7 +167,7 @@ class GoBarberTypography {
   GoBarberTypography._();
 
   static TextStyle monoMd({bool googleFonts = true}) => TextStyle(
-        fontFamily: googleFonts ? GoogleFonts.firaCode().fontFamily : null,
+        fontFamily: googleFonts ? GoogleFonts.spaceMono().fontFamily : null,
         fontSize: 14,
         height: 20 / 14,
         fontWeight: FontWeight.w600,
@@ -185,11 +185,20 @@ class GoBarberTypography {
 
 TextTheme _typography(TextTheme base,
     {required bool googleFonts, required bool arabic}) {
-  final bodyFamily = googleFonts ? GoogleFonts.lato().fontFamily : null;
-  final displayFamily = googleFonts ? GoogleFonts.syne().fontFamily : null;
-  final arabicFallback =
-      googleFonts && arabic ? GoogleFonts.notoSansArabic().fontFamily : null;
-  final fallback = [if (arabicFallback != null) arabicFallback];
+  final bodyFamily = !googleFonts
+      ? null
+      : arabic
+          ? GoogleFonts.tajawal().fontFamily
+          : GoogleFonts.splineSans().fontFamily;
+  final displayFamily = !googleFonts
+      ? null
+      : arabic
+          ? GoogleFonts.cairo().fontFamily
+          : GoogleFonts.sora().fontFamily;
+// Covers Arabic text in styles whose main font has no Arabic letters.
+  final fallback = [
+    if (googleFonts && arabic) GoogleFonts.tajawal().fontFamily!
+  ];
 
   TextStyle body(double size, double lineHeight, FontWeight weight,
           {double spacing = 0}) =>
