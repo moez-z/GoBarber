@@ -243,7 +243,7 @@ class AppLocalizationsAr extends AppLocalizations {
   String get navAppointments => 'المواعيد';
 
   @override
-  String get navProfile => 'الملف الشخصي';
+  String get navProfile => 'حسابي';
 
   @override
   String get titleAppointments => 'مواعيدي';

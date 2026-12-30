@@ -286,6 +286,22 @@ class _SalonMapViewState extends State<SalonMapView>
           ),
         ],
       ),
+      if (selected != null && _me != null && (_distance(selected) ?? 99) < 5)
+        PositionedDirectional(
+          top: 18,
+          start: 12,
+          end: 72,
+          child: Align(
+            alignment: AlignmentDirectional.centerStart,
+            child: _Pill(
+              color: scheme.surface,
+              textColor: scheme.onSurface,
+              icon: Icons.circle,
+              iconColor: const Color(0xFF1E4D3B),
+              label: '${selected.city} • ${l.mapNearby}',
+            ),
+          ),
+        ),
       PositionedDirectional(
         top: 12,
         end: 12,
@@ -317,9 +333,8 @@ class _MapSalonCardState extends State<_MapSalonCard> {
   bool _opening = false;
 
   Future<List<Barber>> _load() async {
-    final all = await context
-        .read<CatalogRepository>()
-        .barbers(shopId: widget.shop.id);
+    final all =
+        await context.read<CatalogRepository>().barbers(shopId: widget.shop.id);
     return all
         .where((b) => b.shopId == widget.shop.id && b.active)
         .toList(growable: false);
@@ -347,15 +362,35 @@ class _MapSalonCardState extends State<_MapSalonCard> {
     final theme = Theme.of(context);
     return GbCard(
       salon: true,
+      surfaceColor: const Color(0xFFDCE9D8),
       padding: const EdgeInsets.all(16),
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
-        Text(widget.shop.name, style: GbCustomerText.name(context)),
+        Row(crossAxisAlignment: CrossAxisAlignment.start, children: [
+          Expanded(
+              child:
+                  Text(widget.shop.name, style: GbCustomerText.name(context))),
+          if (widget.shop.reviews > 0)
+            _Pill(
+              color: const Color(0xFFFFF4E6),
+              textColor: const Color(0xFF4A2810),
+              icon: Icons.star,
+              label: widget.shop.rating.toStringAsFixed(1),
+            ),
+        ]),
         const SizedBox(height: 4),
-        Text(widget.subtitle,
-            style: GbCustomerText.muted(context, body: true)),
-        const SizedBox(height: 16),
+        Row(children: [
+          Icon(Icons.location_on_outlined,
+              size: 16, color: theme.colorScheme.onSurfaceVariant),
+          const SizedBox(width: 4),
+          Expanded(
+              child: Text(widget.subtitle,
+                  style: GbCustomerText.muted(context, body: true))),
+        ]),
+        const SizedBox(height: 12),
+        Divider(height: 1, color: theme.colorScheme.outlineVariant),
+        const SizedBox(height: 12),
         Text(l.barbers, style: theme.textTheme.titleMedium),
-        const SizedBox(height: 8),
+        const SizedBox(height: 10),
         FutureBuilder<List<Barber>>(
           future: _barbers,
           builder: (context, snapshot) {
@@ -386,14 +421,23 @@ class _MapSalonCardState extends State<_MapSalonCard> {
                       child: SizedBox(
                         width: 80,
                         child: Column(children: [
-                          GbAvatar(
-                              initials: barber.name.isEmpty
-                                  ? '?'
-                                  : barber.name[0].toUpperCase(),
-                              image: barber.photoUrl == null
-                                  ? null
-                                  : NetworkImage(barber.photoUrl!),
-                              size: 56),
+                          Container(
+                            padding: const EdgeInsets.all(2),
+                            decoration: BoxDecoration(
+                              shape: BoxShape.circle,
+                              border: Border.all(
+                                  color: theme.colorScheme.outlineVariant,
+                                  width: 2),
+                            ),
+                            child: GbAvatar(
+                                initials: barber.name.isEmpty
+                                    ? '?'
+                                    : barber.name[0].toUpperCase(),
+                                image: barber.photoUrl == null
+                                    ? null
+                                    : NetworkImage(barber.photoUrl!),
+                                size: 56),
+                          ),
                           const SizedBox(height: 6),
                           Text(barber.name,
                               maxLines: 1,
@@ -413,9 +457,42 @@ class _MapSalonCardState extends State<_MapSalonCard> {
             onPressed: () => Navigator.push(
                 context,
                 MaterialPageRoute<void>(
-                    builder: (_) =>
-                        ShopDetailScreen(shopId: widget.shop.id)))),
+                    builder: (_) => ShopDetailScreen(shopId: widget.shop.id)))),
       ]),
     );
   }
+}
+
+class _Pill extends StatelessWidget {
+  const _Pill(
+      {required this.color,
+      required this.textColor,
+      required this.icon,
+      required this.label,
+      this.iconColor});
+  final Color color, textColor;
+  final Color? iconColor;
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        decoration: BoxDecoration(
+            color: color, borderRadius: BorderRadius.circular(9999)),
+        child: Row(mainAxisSize: MainAxisSize.min, children: [
+          Icon(icon,
+              size: icon == Icons.circle ? 8 : 14,
+              color: iconColor ?? textColor),
+          const SizedBox(width: 6),
+          Flexible(
+              child: Text(label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: Theme.of(context)
+                      .textTheme
+                      .labelMedium
+                      ?.copyWith(color: textColor))),
+        ]),
+      );
 }

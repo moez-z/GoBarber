@@ -245,6 +245,16 @@ class _PortfolioViewState extends State<PortfolioView> {
     ]);
   }
 
+  void _openFullScreen(PortfolioPhoto photo) {
+    final visible = filter == null
+        ? photos
+        : photos.where((p) => p.category == filter).toList();
+    Navigator.of(context, rootNavigator: true).push(MaterialPageRoute<void>(
+        fullscreenDialog: true,
+        builder: (_) => _PhotoViewer(
+            photos: visible, initialIndex: visible.indexOf(photo))));
+  }
+
   Widget _tile(PortfolioPhoto photo) {
     final l = context.l10n;
     final theme = Theme.of(context);
@@ -255,11 +265,14 @@ class _PortfolioViewState extends State<PortfolioView> {
       child: Column(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
         Expanded(
             child: Stack(fit: StackFit.expand, children: [
-          Image.network(photo.imageUrl,
-              fit: BoxFit.cover,
-              semanticLabel: photo.title,
-              errorBuilder: (_, __, ___) =>
-                  const Icon(Icons.broken_image_outlined)),
+          GestureDetector(
+            onTap: () => _openFullScreen(photo),
+            child: Image.network(photo.imageUrl,
+                fit: BoxFit.cover,
+                semanticLabel: photo.title,
+                errorBuilder: (_, __, ___) =>
+                    const Icon(Icons.broken_image_outlined)),
+          ),
           if (widget.editable)
             PositionedDirectional(
                 top: 4,
@@ -360,4 +373,68 @@ class _DetailsDialogState extends State<_DetailsDialog> {
       ],
     );
   }
+}
+
+/// Full-screen photos: swipe to change, pinch to zoom.
+class _PhotoViewer extends StatefulWidget {
+  const _PhotoViewer({required this.photos, required this.initialIndex});
+  final List<PortfolioPhoto> photos;
+  final int initialIndex;
+
+  @override
+  State<_PhotoViewer> createState() => _PhotoViewerState();
+}
+
+class _PhotoViewerState extends State<_PhotoViewer> {
+  late final _pages = PageController(initialPage: widget.initialIndex);
+  final _zoom = TransformationController();
+  late int _index = widget.initialIndex;
+  bool _zoomed = false;
+
+  @override
+  void dispose() {
+    _pages.dispose();
+    _zoom.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) => Scaffold(
+        backgroundColor: Colors.black,
+        appBar: AppBar(
+          backgroundColor: Colors.black,
+          foregroundColor: Colors.white,
+          leading: const CloseButton(color: Colors.white),
+          title: Text(widget.photos[_index].title,
+              style: const TextStyle(color: Colors.white)),
+        ),
+        body: SafeArea(
+          child: PageView.builder(
+            controller: _pages,
+            // While zoomed, a drag moves the photo instead of changing page.
+            physics: _zoomed ? const NeverScrollableScrollPhysics() : null,
+            itemCount: widget.photos.length,
+            onPageChanged: (index) => setState(() {
+              _index = index;
+              _zoomed = false;
+              _zoom.value = Matrix4.identity();
+            }),
+            itemBuilder: (_, index) => InteractiveViewer(
+              transformationController: index == _index ? _zoom : null,
+              panEnabled: _zoomed,
+              maxScale: 4,
+              onInteractionEnd: (_) => setState(
+                  () => _zoomed = _zoom.value.getMaxScaleOnAxis() > 1.01),
+              child: Center(
+                child: Image.network(widget.photos[index].imageUrl,
+                    fit: BoxFit.contain,
+                    semanticLabel: widget.photos[index].title,
+                    errorBuilder: (_, __, ___) => const Icon(
+                        Icons.broken_image_outlined,
+                        color: Colors.white)),
+              ),
+            ),
+          ),
+        ),
+      );
 }
