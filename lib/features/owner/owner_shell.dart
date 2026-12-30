@@ -11,6 +11,7 @@ import 'package:gobarber/core/theme/app_theme.dart';
 import 'package:gobarber/core/widgets/ui.dart';
 import 'package:gobarber/core/ui/ui.dart' as gb;
 import 'package:gobarber/features/owner/employee_invitations_screen.dart';
+import 'package:gobarber/features/owner/shop_schedule_sheet.dart';
 import 'package:gobarber/features/profile/profile_screen.dart';
 import 'package:gobarber/models/appointment.dart';
 import 'package:gobarber/models/barber.dart';
@@ -62,16 +63,6 @@ Future<List<String>?> ask(
       ],
     ),
   );
-}
-
-class _ShopSchedule {
-  const _ShopSchedule(
-      this.openMinutes, this.closeMinutes, this.dayOff, this.dayOffPolicy);
-
-  final int openMinutes;
-  final int closeMinutes;
-  final int dayOff;
-  final DayOffPolicy dayOffPolicy;
 }
 
 /// Shop owner (the former "admin" screens). Single-shop for now; multi-shop arrives in Phase 4.
@@ -245,143 +236,7 @@ class _OwnerState extends State<OwnerShell> {
     await run(() async => shop = await _ownerShop);
     final scheduleShop = shop;
     if (shopId == null || scheduleShop == null || !mounted) return;
-    final schedule = await showDialog<_ShopSchedule>(
-      context: context,
-      builder: (dialogContext) {
-        var openMinutes = scheduleShop.openMinutes;
-        var closeMinutes = scheduleShop.closeMinutes;
-        var dayOff = scheduleShop.dayOff;
-        var dayOffPolicy = scheduleShop.dayOffPolicy;
-        var invalid = false;
-        return StatefulBuilder(
-          builder: (context, setDialogState) {
-            Future<void> pickTime({required bool opening}) async {
-              final current = opening ? openMinutes : closeMinutes;
-              final picked = await showTimePicker(
-                context: dialogContext,
-                initialTime: TimeOfDay(
-                    hour: current ~/ 60 > 23 ? 23 : current ~/ 60,
-                    minute: current == 1440 ? 59 : current % 60),
-                builder: (context, child) => MediaQuery(
-                  data: MediaQuery.of(context)
-                      .copyWith(alwaysUse24HourFormat: true),
-                  child: child!,
-                ),
-              );
-              if (picked == null) return;
-              setDialogState(() {
-                final value = picked.hour * 60 + picked.minute;
-                if (opening) {
-                  openMinutes = value;
-                } else {
-                  closeMinutes = value;
-                }
-                invalid = false;
-              });
-            }
-
-            String timeText(int minutes) => minutes == 1440
-                ? '24:00'
-                : hm(DateTime(
-                    2000,
-                    1,
-                    1,
-                    minutes ~/ 60,
-                    minutes % 60,
-                  ));
-
-            return AlertDialog(
-              title: Text(l.editShopSchedule),
-              content: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(l.fieldOpenTime),
-                    trailing: TextButton(
-                      onPressed: () => pickTime(opening: true),
-                      child: Text(timeText(openMinutes)),
-                    ),
-                  ),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: Text(l.fieldCloseTime),
-                    trailing: TextButton(
-                      onPressed: () => pickTime(opening: false),
-                      child: Text(timeText(closeMinutes)),
-                    ),
-                  ),
-                  DropdownButtonFormField<DayOffPolicy>(
-                    initialValue: dayOffPolicy,
-                    decoration: InputDecoration(labelText: l.dayOffPolicy),
-                    items: [
-                      DropdownMenuItem(
-                          value: DayOffPolicy.shopWide,
-                          child: Text(l.dayOffAllShop)),
-                      DropdownMenuItem(
-                          value: DayOffPolicy.perBarber,
-                          child: Text(l.dayOffPerBarber)),
-                    ],
-                    onChanged: (value) {
-                      if (value == null) return;
-                      setDialogState(() {
-                        dayOffPolicy = value;
-                        if (value == DayOffPolicy.perBarber) dayOff = 0;
-                      });
-                    },
-                  ),
-                  if (dayOffPolicy == DayOffPolicy.shopWide)
-                    DropdownButtonFormField<int>(
-                      initialValue: dayOff,
-                      decoration: InputDecoration(labelText: l.fieldDayOff),
-                      items: [
-                        DropdownMenuItem(value: 0, child: Text(l.noDayOff)),
-                        for (var weekday = 1; weekday <= 7; weekday++)
-                          DropdownMenuItem(
-                            value: weekday,
-                            child: Text(fmtDate('EEEE',
-                                DateTime(2024, 1, weekday), l.localeName)),
-                          ),
-                      ],
-                      onChanged: (value) {
-                        if (value != null) setDialogState(() => dayOff = value);
-                      },
-                    ),
-                  if (invalid)
-                    Padding(
-                      padding: const EdgeInsets.only(top: 8),
-                      child: Text(
-                        l.invalidSchedule,
-                        style: TextStyle(
-                            color: Theme.of(context).colorScheme.error),
-                      ),
-                    ),
-                ],
-              ),
-              actions: [
-                TextButton(
-                    onPressed: () => Navigator.pop(dialogContext),
-                    child: Text(l.cancel)),
-                TextButton(
-                  onPressed: () {
-                    if (openMinutes >= closeMinutes) {
-                      setDialogState(() => invalid = true);
-                      return;
-                    }
-                    Navigator.pop(
-                      dialogContext,
-                      _ShopSchedule(
-                          openMinutes, closeMinutes, dayOff, dayOffPolicy),
-                    );
-                  },
-                  child: Text(l.saveChanges),
-                ),
-              ],
-            );
-          },
-        );
-      },
-    );
+    final schedule = await showShopScheduleSheet(context, scheduleShop);
     if (schedule == null) return;
     var saved = false;
     await run(() async {

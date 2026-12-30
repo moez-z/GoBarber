@@ -336,34 +336,65 @@ class GbTimeGrid extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final s = Theme.of(context).colorScheme;
-    return SizedBox(
-      height: 40,
-      child: ListView.separated(
-        scrollDirection: Axis.horizontal,
-        itemCount: times.length,
-        separatorBuilder: (_, __) => const SizedBox(width: 8),
-        itemBuilder: (_, i) {
-          final active = times[i] == selected;
-          final available = isAvailable == null || isAvailable!(times[i]);
-          return GbSelectionTile(
-              key: ValueKey('time-${times[i].toIso8601String()}'),
-              selected: active,
-              pill: true,
-              onTap: available ? () => onSelected(times[i]) : null,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Center(
-                  child: Text(format(times[i]),
-                      style: GoBarberTypography.monoSm().copyWith(
-                          color: active
-                              ? s.onPrimary
-                              : available
-                                  ? s.onSurface
-                                  : s.onSurface.withValues(alpha: .4),
-                          fontWeight:
-                              active ? FontWeight.w700 : FontWeight.w600))));
-        },
-      ),
-    );
+    return LayoutBuilder(builder: (context, constraints) {
+      const columns = 4;
+      const spacing = 8.0;
+      final width = (constraints.maxWidth - spacing * (columns - 1)) / columns;
+      return Wrap(
+        spacing: spacing,
+        runSpacing: spacing,
+        children: [
+          for (var i = 0; i < times.length; i++)
+            SizedBox(
+              width: width,
+              height: 34,
+              child: Builder(builder: (context) {
+                final active = times[i] == selected;
+                final available = isAvailable == null || isAvailable!(times[i]);
+                final radius = BorderRadius.circular(6);
+                return Semantics(
+                  button: true,
+                  enabled: available,
+                  selected: active,
+                  label: format(times[i]),
+                  child: Material(
+                    color: Colors.transparent,
+                    child: InkWell(
+                      key: ValueKey('time-${times[i].toIso8601String()}'),
+                      borderRadius: radius,
+                      onTap: available ? () => onSelected(times[i]) : null,
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 120),
+                        decoration: BoxDecoration(
+                          color: active ? s.primary : s.surface,
+                          borderRadius: radius,
+                          border: active
+                              ? null
+                              : Border.all(color: s.outlineVariant),
+                        ),
+                        alignment: Alignment.center,
+                        child: Text(
+                          format(times[i]),
+                          style: GoBarberTypography.monoSm().copyWith(
+                            fontSize: 12,
+                            color: active
+                                ? s.onPrimary
+                                : available
+                                    ? s.onSurface
+                                    : s.onSurface.withValues(alpha: .4),
+                            fontWeight:
+                                active ? FontWeight.w700 : FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                );
+              }),
+            ),
+        ],
+      );
+    });
   }
 }
 

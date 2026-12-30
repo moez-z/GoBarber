@@ -196,6 +196,35 @@ class AppLocalizationsAr extends AppLocalizations {
   String get profileNameRequired => 'اكتب اسمًا من حرف إلى 80 حرفًا.';
 
   @override
+  String completedAppointments(int count) {
+    return '$count مواعيد مكتملة';
+  }
+
+  @override
+  String get loyaltyTitle => 'برنامج الوفاء';
+
+  @override
+  String get loyaltyOfferSummary => 'خدمة مجانية / كل 50 موعد';
+
+  @override
+  String loyaltyProgress(int current, int goal) {
+    return '$current / $goal';
+  }
+
+  @override
+  String loyaltyRemaining(int count) {
+    return 'باقي $count مواعيد';
+  }
+
+  @override
+  String loyaltyEarned(int count) {
+    return 'تم كسب $count خدمات مجانية';
+  }
+
+  @override
+  String get loyaltyNextReward => 'المكافأة الجاية: خدمة مجانية';
+
+  @override
   String get saveChanges => 'حفظ التغييرات';
 
   @override
@@ -1139,6 +1168,9 @@ class AppLocalizationsAr extends AppLocalizations {
   String get bookingDone => 'تمّ';
 
   @override
+  String get bookingDateTime => 'التاريخ والوقت';
+
+  @override
   String get portfolioTitle => 'أعماله';
 
   @override
@@ -1248,4 +1280,31 @@ class AppLocalizationsAr extends AppLocalizations {
 
   @override
   String get portfolioNoCard => 'الصالون مازال ما عملش البطاقة متاعك.';
+
+  @override
+  String get scheduleSettings => 'الإعدادات';
+
+  @override
+  String get scheduleOpening => 'الحلان';
+
+  @override
+  String get scheduleClosing => 'التسكير';
+
+  @override
+  String get scheduleWholeShop => 'الصالون الكل';
+
+  @override
+  String get scheduleWholeShopHint => 'نفس النهار';
+
+  @override
+  String get scheduleByBarber => 'كل حجام وحدو';
+
+  @override
+  String get scheduleByBarberHint => 'بالدورة';
+
+  @override
+  String get scheduleNoDay => 'حتى نهار';
+
+  @override
+  String get scheduleSave => 'سجّل';
 }

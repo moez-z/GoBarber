@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:gobarber/providers/appointment_provider.dart';
 import 'package:provider/provider.dart';
 import 'package:gobarber/core/errors/app_exception.dart';
 import 'package:gobarber/core/l10n_ext.dart';
@@ -121,6 +122,7 @@ class LanguageMenu extends StatelessWidget {
 Future<void> confirmSignOut(BuildContext context) async {
   final auth = context.read<AuthProvider>();
   final l = context.l10n;
+  final navigator = Navigator.of(context); // get it before any await
   final ok = await showDialog<bool>(
     context: context,
     builder: (d) => AlertDialog(
@@ -136,7 +138,14 @@ Future<void> confirmSignOut(BuildContext context) async {
       ],
     ),
   );
-  if (ok == true && !await auth.signOut()) {
+  if (ok != true || !context.mounted) return;
+  final appointments = context.read<AppointmentProvider>();
+  final user = auth.user;
+  appointments.clear(); // stop listening while still signed in
+  if (await auth.signOut()) {
+    navigator.popUntil((route) => route.isFirst);
+  } else {
+    if (user != null) appointments.load(user); // logout failed, listen again
     AppNotifier.error(errorText(l, auth.error ?? ErrorCode.unknown));
   }
 }

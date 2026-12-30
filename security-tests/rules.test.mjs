@@ -1763,13 +1763,24 @@ describe("shop ratings", () => {
   const submitRating = (db, shopId, appointmentId, rating) =>
     runTransaction(db, async (transaction) => {
       const appointment = appointmentRef(db, appointmentId);
+      const shop = doc(db, "shops", shopId);
       const ratingRecord = ratingRef(db, shopId, appointmentId);
       await transaction.get(appointment);
+      const shopSnapshot = await transaction.get(shop);
       await transaction.get(ratingRecord);
+      const shopData = shopSnapshot.data() ?? {};
+      const reviews = shopData.reviews ?? 0;
+      const ratingTotal = shopData.ratingTotal ??
+        (shopData.rating ?? 0) * reviews;
       transaction.update(appointment, { shopRating: rating });
       transaction.set(ratingRecord, {
         rating,
         createdAt: serverTimestamp(),
+      });
+      transaction.update(shop, {
+        ratingTotal: ratingTotal + rating,
+        reviews: reviews + 1,
+        lastRatingAppointmentId: appointmentId,
       });
     });
 
@@ -1799,6 +1810,9 @@ describe("shop ratings", () => {
     await assertSucceeds(
       submitRating(customerDb, "shopA", "apptRated", 5),
     );
+    const shop = await privileged((db) => getDoc(doc(db, "shops", "shopA")));
+    assert.equal(shop.data().ratingTotal, 5);
+    assert.equal(shop.data().reviews, 1);
     await assertFails(
       submitRating(customerDb, "shopA", "apptRated", 4),
     );

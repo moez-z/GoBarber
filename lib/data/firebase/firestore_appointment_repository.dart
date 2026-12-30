@@ -76,17 +76,16 @@ class FirestoreAppointmentRepository implements AppointmentRepository {
             .timeout(const Duration(seconds: 15));
         return _appointments(snapshot.docs);
       });
-
   @override
-  Stream<List<Appointment>> watchFor(AppUser user) async* {
-    try {
-      await for (final snapshot in (await _queryFor(user)).snapshots()) {
-        yield _appointments(snapshot.docs);
-      }
-    } on FirebaseException catch (e) {
-      throw AppException(FirestoreIdentityStore.mapCode(e.code));
-    }
-  }
+  Stream<List<Appointment>> watchFor(AppUser user) =>
+      Stream.fromFuture(_queryFor(user))
+          .asyncExpand((query) => query.snapshots())
+          .map((snapshot) => _appointments(snapshot.docs))
+          .handleError(
+            (Object e) => throw AppException(
+                FirestoreIdentityStore.mapCode((e as FirebaseException).code)),
+            test: (e) => e is FirebaseException,
+          );
 
   Future<bool> _isPlatformAdmin(String uid) async => (await _db
           .collection('platformAdmins')
@@ -280,6 +279,7 @@ class FirestoreAppointmentRepository implements AppointmentRepository {
 
         final appointmentRef =
             _db.collection('appointments').doc(appointment.id);
+        final shopRef = _db.collection('shops').doc(appointment.shopId);
         final ratingRef = _db
             .collection('shops')
             .doc(appointment.shopId)
@@ -287,9 +287,11 @@ class FirestoreAppointmentRepository implements AppointmentRepository {
             .doc(appointment.id);
         await _db.runTransaction((transaction) async {
           final current = await transaction.get(appointmentRef);
+          final shop = await transaction.get(shopRef);
           final existingRating = await transaction.get(ratingRef);
           final data = current.data();
           if (!current.exists ||
+              !shop.exists ||
               data == null ||
               data['customerId'] != account.uid ||
               data['shopId'] != appointment.shopId ||
@@ -298,10 +300,24 @@ class FirestoreAppointmentRepository implements AppointmentRepository {
               existingRating.exists) {
             throw const AppException(ErrorCode.permissionDenied);
           }
+          final shopData = shop.data()!;
+          final reviews =
+              shopData['reviews'] is int ? shopData['reviews'] as int : 0;
+          final ratingTotal = shopData['ratingTotal'] is num
+              ? (shopData['ratingTotal'] as num).toDouble()
+              : (shopData['rating'] is num
+                      ? (shopData['rating'] as num).toDouble()
+                      : 0) *
+                  reviews;
           transaction.update(appointmentRef, {'shopRating': rating});
           transaction.set(ratingRef, {
             'rating': rating,
             'createdAt': FieldValue.serverTimestamp(),
+          });
+          transaction.update(shopRef, {
+            'ratingTotal': ratingTotal + rating,
+            'reviews': reviews + 1,
+            'lastRatingAppointmentId': appointment.id,
           });
         }).timeout(const Duration(seconds: 15));
       });

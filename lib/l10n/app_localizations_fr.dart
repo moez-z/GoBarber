@@ -200,6 +200,35 @@ class AppLocalizationsFr extends AppLocalizations {
   String get profileNameRequired => 'Saisissez un nom de 1 à 80 caractères.';
 
   @override
+  String completedAppointments(int count) {
+    return '$count rendez-vous terminés';
+  }
+
+  @override
+  String get loyaltyTitle => 'Programme Fidélité';
+
+  @override
+  String get loyaltyOfferSummary => '1 prestation offerte / 50 RDV';
+
+  @override
+  String loyaltyProgress(int current, int goal) {
+    return '$current / $goal';
+  }
+
+  @override
+  String loyaltyRemaining(int count) {
+    return 'Plus que $count RDV';
+  }
+
+  @override
+  String loyaltyEarned(int count) {
+    return '$count prestation(s) offerte(s) débloquée(s)';
+  }
+
+  @override
+  String get loyaltyNextReward => 'Prochaine récompense : 1 prestation offerte';
+
+  @override
   String get saveChanges => 'Enregistrer les modifications';
 
   @override
@@ -1157,6 +1186,9 @@ class AppLocalizationsFr extends AppLocalizations {
   String get bookingDone => 'C\'est fait';
 
   @override
+  String get bookingDateTime => 'Date & heure';
+
+  @override
   String get portfolioTitle => 'Portfolio';
 
   @override
@@ -1268,4 +1300,31 @@ class AppLocalizationsFr extends AppLocalizations {
   @override
   String get portfolioNoCard =>
       'Votre fiche barbier n’est pas encore créée par le salon.';
+
+  @override
+  String get scheduleSettings => 'Paramètres';
+
+  @override
+  String get scheduleOpening => 'Ouverture';
+
+  @override
+  String get scheduleClosing => 'Fermeture';
+
+  @override
+  String get scheduleWholeShop => 'Tout le salon';
+
+  @override
+  String get scheduleWholeShopHint => 'Même jour fixe';
+
+  @override
+  String get scheduleByBarber => 'Par barbier';
+
+  @override
+  String get scheduleByBarberHint => 'Rotation équipe';
+
+  @override
+  String get scheduleNoDay => 'Aucun';
+
+  @override
+  String get scheduleSave => 'Enregistrer';
 }

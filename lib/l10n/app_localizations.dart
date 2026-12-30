@@ -467,6 +467,48 @@ abstract class AppLocalizations {
   /// **'Saisissez un nom de 1 à 80 caractères.'**
   String get profileNameRequired;
 
+  /// No description provided for @completedAppointments.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count} rendez-vous terminés'**
+  String completedAppointments(int count);
+
+  /// No description provided for @loyaltyTitle.
+  ///
+  /// In fr, this message translates to:
+  /// **'Programme Fidélité'**
+  String get loyaltyTitle;
+
+  /// No description provided for @loyaltyOfferSummary.
+  ///
+  /// In fr, this message translates to:
+  /// **'1 prestation offerte / 50 RDV'**
+  String get loyaltyOfferSummary;
+
+  /// No description provided for @loyaltyProgress.
+  ///
+  /// In fr, this message translates to:
+  /// **'{current} / {goal}'**
+  String loyaltyProgress(int current, int goal);
+
+  /// No description provided for @loyaltyRemaining.
+  ///
+  /// In fr, this message translates to:
+  /// **'Plus que {count} RDV'**
+  String loyaltyRemaining(int count);
+
+  /// No description provided for @loyaltyEarned.
+  ///
+  /// In fr, this message translates to:
+  /// **'{count} prestation(s) offerte(s) débloquée(s)'**
+  String loyaltyEarned(int count);
+
+  /// No description provided for @loyaltyNextReward.
+  ///
+  /// In fr, this message translates to:
+  /// **'Prochaine récompense : 1 prestation offerte'**
+  String get loyaltyNextReward;
+
   /// No description provided for @saveChanges.
   ///
   /// In fr, this message translates to:
@@ -2171,6 +2213,12 @@ abstract class AppLocalizations {
   /// **'C\'est fait'**
   String get bookingDone;
 
+  /// No description provided for @bookingDateTime.
+  ///
+  /// In fr, this message translates to:
+  /// **'Date & heure'**
+  String get bookingDateTime;
+
   /// No description provided for @portfolioTitle.
   ///
   /// In fr, this message translates to:
@@ -2392,6 +2440,60 @@ abstract class AppLocalizations {
   /// In fr, this message translates to:
   /// **'Votre fiche barbier n’est pas encore créée par le salon.'**
   String get portfolioNoCard;
+
+  /// No description provided for @scheduleSettings.
+  ///
+  /// In fr, this message translates to:
+  /// **'Paramètres'**
+  String get scheduleSettings;
+
+  /// No description provided for @scheduleOpening.
+  ///
+  /// In fr, this message translates to:
+  /// **'Ouverture'**
+  String get scheduleOpening;
+
+  /// No description provided for @scheduleClosing.
+  ///
+  /// In fr, this message translates to:
+  /// **'Fermeture'**
+  String get scheduleClosing;
+
+  /// No description provided for @scheduleWholeShop.
+  ///
+  /// In fr, this message translates to:
+  /// **'Tout le salon'**
+  String get scheduleWholeShop;
+
+  /// No description provided for @scheduleWholeShopHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Même jour fixe'**
+  String get scheduleWholeShopHint;
+
+  /// No description provided for @scheduleByBarber.
+  ///
+  /// In fr, this message translates to:
+  /// **'Par barbier'**
+  String get scheduleByBarber;
+
+  /// No description provided for @scheduleByBarberHint.
+  ///
+  /// In fr, this message translates to:
+  /// **'Rotation équipe'**
+  String get scheduleByBarberHint;
+
+  /// No description provided for @scheduleNoDay.
+  ///
+  /// In fr, this message translates to:
+  /// **'Aucun'**
+  String get scheduleNoDay;
+
+  /// No description provided for @scheduleSave.
+  ///
+  /// In fr, this message translates to:
+  /// **'Enregistrer'**
+  String get scheduleSave;
 }
 
 class _AppLocalizationsDelegate

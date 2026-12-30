@@ -13,7 +13,9 @@ import 'package:gobarber/data/repositories.dart';
 import 'package:gobarber/features/owner/shop_edit_screen.dart';
 import 'package:gobarber/models/shop.dart';
 import 'package:gobarber/models/user.dart';
+import 'package:gobarber/models/appointment.dart';
 import 'package:gobarber/providers/auth_provider.dart';
+import 'package:gobarber/providers/appointment_provider.dart';
 import 'package:gobarber/providers/invitation_provider.dart';
 import 'package:gobarber/providers/locale_provider.dart';
 import 'package:gobarber/providers/shop_provider.dart';
@@ -202,6 +204,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
     final owner = user.role == Role.owner;
     final employee = user.role == Role.employee && widget.employeePresentation;
+    final appointments = user.role == Role.customer
+        ? context.watch<AppointmentProvider>()
+        : null;
+    final completedCount = appointments?.loaded == true
+        ? appointments!
+            .forCustomer(user.id)
+            .where((appointment) => appointment.status == Status.completed)
+            .length
+        : null;
     final s = Theme.of(context).colorScheme;
     final decoration =
         gb.GbProfileLabeledField.decoration(context, owner: owner);
@@ -242,7 +253,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
               builder: (context, shopSnapshot) => gb.GbProfileIdentityCard(
                     name: user.name,
                     role: user.role,
-                    roleLabel: employee ? l.roleEmployee : roleLabel(l, user.role),
+                    roleLabel:
+                        employee ? l.roleEmployee : roleLabel(l, user.role),
                     subtitle: owner
                         ? '${shopSnapshot.data?.name ?? l.profileShop} • ${l.profileActiveAccount}'
                         : employee
@@ -251,7 +263,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                                     .acceptedEmploymentInvitation
                                     ?.shopName ??
                                 l.profileShop)
-                        : null,
+                            : null,
                     photoLabel: l.profilePhoto,
                     onPhoto: user.isDemo || _uploadingPhoto
                         ? null
@@ -265,6 +277,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                           : _initial(user),
                     ),
                   )),
+          if (completedCount != null) ...[
+            const SizedBox(height: 12),
+            _LoyaltyCard(completedCount: completedCount),
+          ],
           if (owner && user.shopId != null) ...[
             const SizedBox(height: 16),
             gb.GbCard(
@@ -335,101 +351,102 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   value: l.roleEmployee,
                   icon: Icons.verified_user),
             ]),
-          ] else Form(
-            key: _formKey,
-            child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  gb.GbSectionLabel(l.profilePersonalInfo),
-                  const SizedBox(height: 12),
-                  gb.GbProfileLabeledField(
-                    label: l.profileName,
-                    counter: '${_name.text.length}/80',
-                    child: TextFormField(
-                      controller: _name,
-                      maxLength: 80,
-                      textInputAction: TextInputAction.done,
-                      style: Theme.of(context).textTheme.bodyMedium,
-                      decoration: decoration.copyWith(counterText: ''),
-                      onChanged: (_) => setState(() {
-                        _saved = false;
-                        _saveError = null;
-                      }),
-                      validator: (value) => value == null ||
-                              value.trim().isEmpty ||
-                              value.trim().length > 80
-                          ? l.profileNameRequired
-                          : null,
-                    ),
-                  ),
-                  const SizedBox(height: 12),
-                  gb.GbProfileLabeledField(
-                    label: l.language,
-                    child: DropdownButtonFormField<String>(
-                      key: ValueKey(_languageCode),
-                      initialValue: _languageCode,
-                      isExpanded: true,
-                      decoration: decoration,
-                      style: Theme.of(context).textTheme.bodyMedium,
-                      items: [
-                        DropdownMenuItem(
-                            value: 'fr', child: Text(l.languageFr)),
-                        DropdownMenuItem(
-                            value: 'ar', child: Text(l.languageAr)),
-                      ],
-                      onChanged: user.isDemo
-                          ? null
-                          : (value) {
-                              if (value != null) {
-                                setState(() {
-                                  _languageCode = value;
-                                  _saved = false;
-                                  _saveError = null;
-                                });
-                              }
-                            },
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  gb.GbSectionLabel(
-                      owner ? l.profileAccountSalon : l.profileAccount),
-                  const SizedBox(height: 12),
-                  gb.GbInfoRowsCard(rows: [
-                    gb.GbInfoRow(
-                        label: l.profileEmail,
-                        value: user.email,
-                        icon: Icons.lock),
-                    gb.GbInfoRow(
-                        label: l.profileRole,
-                        value: roleLabel(l, user.role),
-                        icon: Icons.verified_user),
-                    if (owner && user.shopId != null)
-                      gb.GbInfoRow(
-                        label: l.profileShop,
-                        value: l.profileShop,
-                        detail: 'ID : ${user.shopId}',
-                        icon: Icons.content_copy,
-                        actionLabel: l.copySalonId,
-                        onAction: () => Clipboard.setData(
-                            ClipboardData(text: user.shopId!)),
+          ] else
+            Form(
+              key: _formKey,
+              child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    gb.GbSectionLabel(l.profilePersonalInfo),
+                    const SizedBox(height: 12),
+                    gb.GbProfileLabeledField(
+                      label: l.profileName,
+                      counter: '${_name.text.length}/80',
+                      child: TextFormField(
+                        controller: _name,
+                        maxLength: 80,
+                        textInputAction: TextInputAction.done,
+                        style: Theme.of(context).textTheme.bodyMedium,
+                        decoration: decoration.copyWith(counterText: ''),
+                        onChanged: (_) => setState(() {
+                          _saved = false;
+                          _saveError = null;
+                        }),
+                        validator: (value) => value == null ||
+                                value.trim().isEmpty ||
+                                value.trim().length > 80
+                            ? l.profileNameRequired
+                            : null,
                       ),
-                  ]),
-                  const SizedBox(height: 24),
-                  gb.GbPillButton(
-                      label: l.saveChanges,
-                      onPressed:
-                          _saving || user.isDemo ? null : () => _save(user)),
-                  if (_saved || _saveError != null) ...[
-                    const SizedBox(height: 10),
-                    gb.GbProfileFeedback(
-                      message: _saved
-                          ? l.profileSaveSuccess
-                          : errorText(l, _saveError!),
-                      error: _saveError != null,
                     ),
-                  ],
-                ]),
-          ),
+                    const SizedBox(height: 12),
+                    gb.GbProfileLabeledField(
+                      label: l.language,
+                      child: DropdownButtonFormField<String>(
+                        key: ValueKey(_languageCode),
+                        initialValue: _languageCode,
+                        isExpanded: true,
+                        decoration: decoration,
+                        style: Theme.of(context).textTheme.bodyMedium,
+                        items: [
+                          DropdownMenuItem(
+                              value: 'fr', child: Text(l.languageFr)),
+                          DropdownMenuItem(
+                              value: 'ar', child: Text(l.languageAr)),
+                        ],
+                        onChanged: user.isDemo
+                            ? null
+                            : (value) {
+                                if (value != null) {
+                                  setState(() {
+                                    _languageCode = value;
+                                    _saved = false;
+                                    _saveError = null;
+                                  });
+                                }
+                              },
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+                    gb.GbSectionLabel(
+                        owner ? l.profileAccountSalon : l.profileAccount),
+                    const SizedBox(height: 12),
+                    gb.GbInfoRowsCard(rows: [
+                      gb.GbInfoRow(
+                          label: l.profileEmail,
+                          value: user.email,
+                          icon: Icons.lock),
+                      gb.GbInfoRow(
+                          label: l.profileRole,
+                          value: roleLabel(l, user.role),
+                          icon: Icons.verified_user),
+                      if (owner && user.shopId != null)
+                        gb.GbInfoRow(
+                          label: l.profileShop,
+                          value: l.profileShop,
+                          detail: 'ID : ${user.shopId}',
+                          icon: Icons.content_copy,
+                          actionLabel: l.copySalonId,
+                          onAction: () => Clipboard.setData(
+                              ClipboardData(text: user.shopId!)),
+                        ),
+                    ]),
+                    const SizedBox(height: 24),
+                    gb.GbPillButton(
+                        label: l.saveChanges,
+                        onPressed:
+                            _saving || user.isDemo ? null : () => _save(user)),
+                    if (_saved || _saveError != null) ...[
+                      const SizedBox(height: 10),
+                      gb.GbProfileFeedback(
+                        message: _saved
+                            ? l.profileSaveSuccess
+                            : errorText(l, _saveError!),
+                        error: _saveError != null,
+                      ),
+                    ],
+                  ]),
+            ),
         ],
       ),
     );
@@ -442,4 +459,119 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ? Theme.of(context).colorScheme.onPrimary
                     : Theme.of(context).colorScheme.onSurface)),
       );
+}
+
+class _LoyaltyCard extends StatelessWidget {
+  const _LoyaltyCard({required this.completedCount});
+  final int completedCount;
+
+  @override
+  Widget build(BuildContext context) {
+    final l = context.l10n;
+    final scheme = Theme.of(context).colorScheme;
+    final progress = completedCount == 0
+        ? 0
+        : completedCount % 50 == 0
+            ? 50
+            : completedCount % 50;
+    final earned = completedCount ~/ 50;
+    final remaining = 50 - (completedCount % 50);
+    return gb.GbCard(
+      surfaceColor: scheme.surfaceContainerLowest,
+      borderColor: scheme.outlineVariant,
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 44,
+                height: 44,
+                decoration: BoxDecoration(
+                  color: scheme.tertiaryContainer,
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: Icon(Icons.card_giftcard, color: scheme.tertiary),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(l.loyaltyTitle,
+                    style: Theme.of(context).textTheme.titleMedium),
+              ),
+              Container(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                decoration: BoxDecoration(
+                  color: scheme.secondaryContainer,
+                  borderRadius: BorderRadius.circular(999),
+                ),
+                child: Text(l.loyaltyProgress(progress, 50),
+                    style: Theme.of(context).textTheme.labelLarge),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(l.loyaltyOfferSummary,
+              style: Theme.of(context).textTheme.bodyMedium),
+          const SizedBox(height: 14),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(99),
+            child: LinearProgressIndicator(
+              value: progress / 50,
+              minHeight: 9,
+              backgroundColor: scheme.secondaryContainer,
+              color: scheme.primary,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Row(
+            children: [
+              Expanded(
+                child: Text(l.completedAppointments(completedCount),
+                    style: Theme.of(context).textTheme.labelLarge),
+              ),
+              Text(
+                l.loyaltyRemaining(remaining),
+                style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                      color: scheme.primary,
+                      fontWeight: FontWeight.w700,
+                    ),
+              ),
+            ],
+          ),
+          if (earned > 0) ...[
+            const SizedBox(height: 4),
+            Align(
+              alignment: AlignmentDirectional.centerEnd,
+              child: Text(l.loyaltyEarned(earned),
+                  style: Theme.of(context).textTheme.labelLarge?.copyWith(
+                        color: scheme.primary,
+                        fontWeight: FontWeight.w700,
+                      )),
+            ),
+          ],
+          const SizedBox(height: 12),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
+              color: scheme.surfaceContainerLow,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(color: scheme.outlineVariant),
+            ),
+            child: Row(
+              children: [
+                Icon(Icons.auto_awesome, size: 18, color: scheme.tertiary),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(l.loyaltyNextReward,
+                      style: Theme.of(context).textTheme.bodySmall),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
 }

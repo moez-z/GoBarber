@@ -128,12 +128,22 @@ class AppointmentProvider extends ChangeNotifier {
           priceMillimes: 0,
         ),
     ];
+    final customerBusy = _items.where((appointment) =>
+        appointment.customerId == _user?.id &&
+        (appointment.status == Status.confirmed ||
+            appointment.status == Status.checkedIn));
     return freeSlots(
-        barber: barber,
-        day: day,
-        minutes: minutes,
-        existing: [..._items, ...slotHolds],
-        now: DateTime.now());
+            barber: barber,
+            day: day,
+            minutes: minutes,
+            existing: [..._items, ...slotHolds],
+            now: DateTime.now())
+        .where((slot) => !customerBusy.any((appointment) => overlaps(
+            slot,
+            slot.add(Duration(minutes: minutes)),
+            appointment.start,
+            appointment.end)))
+        .toList(growable: false);
   }
 
   DateTime? nextSlot(Barber b, int minutes) => nextFreeSlot(
@@ -156,6 +166,15 @@ class AppointmentProvider extends ChangeNotifier {
         services.fold<int>(0, (total, service) => total + service.minutes);
     final price = services.fold<int>(
         0, (total, service) => total + service.priceMillimes);
+    final latestAppointments = await _repo.allFor(customer);
+    if (latestAppointments.any((appointment) =>
+        appointment.customerId == customer.id &&
+        (appointment.status == Status.confirmed ||
+            appointment.status == Status.checkedIn) &&
+        overlaps(start, start.add(Duration(minutes: minutes)),
+            appointment.start, appointment.end))) {
+      throw const AppException(ErrorCode.slotTaken);
+    }
     await _repo.book(Appointment(
         id: '',
         customerId: customer.id,

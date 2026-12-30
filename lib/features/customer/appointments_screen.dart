@@ -135,6 +135,7 @@ class _AppointmentsScreenState extends State<AppointmentsScreen> {
     try {
       await ap.rateShop(appointment, rating);
       if (!mounted) return;
+      await context.read<ShopProvider>().load();
       await showDialog<void>(
         context: context,
         builder: (dialog) => AlertDialog(

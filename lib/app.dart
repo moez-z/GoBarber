@@ -418,6 +418,13 @@ class _GateState extends State<_Gate> {
       });
     }
     if (user == null) {
+      if (_dataLoadedFor != null) {
+        _dataLoadedFor = null;
+        _dataReadyFor = null;
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) context.read<AppointmentProvider>().clear();
+        });
+      }
       _reportReady(login: !_showWelcome);
       if (_showWelcome) {
         return WelcomeScreen(onContinue: () async {

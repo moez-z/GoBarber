@@ -23,7 +23,6 @@ class _ShopDetailScreenState extends State<ShopDetailScreen> {
   Shop? _shop;
   bool _loading = true;
   ErrorCode? _error;
-  final _barbersKey = GlobalKey();
   int _selectedPhotoIndex = 0;
 
   @override
@@ -79,13 +78,68 @@ class _ShopDetailScreenState extends State<ShopDetailScreen> {
       openBarberProfile(context, barbers.first);
       return;
     }
-    final target = _barbersKey.currentContext;
-    if (target != null) {
-      Scrollable.ensureVisible(target,
-          duration: const Duration(milliseconds: 350),
-          curve: Curves.easeInOut,
-          alignment: 0);
-    }
+    if (barbers.isEmpty) return;
+
+    final l = context.l10n;
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      showDragHandle: true,
+      builder: (sheetContext) => SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(20, 4, 20, 20),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(l.barbers,
+                  style: Theme.of(sheetContext).textTheme.titleLarge),
+              const SizedBox(height: 12),
+              for (final barber in barbers)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 8),
+                  child: GbCard(
+                    onTap: () {
+                      Navigator.of(sheetContext).pop();
+                      openBarberProfile(context, barber);
+                    },
+                    child: Row(
+                      children: [
+                        GbAvatar(
+                          soft: true,
+                          initials: barber.name.isEmpty ? '?' : barber.name[0],
+                          size: 48,
+                          image: barber.photoUrl == null
+                              ? null
+                              : NetworkImage(barber.photoUrl!),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(barber.name,
+                                  style: Theme.of(sheetContext)
+                                      .textTheme
+                                      .titleSmall),
+                              Text(barber.specialty,
+                                  style: GbCustomerText.muted(sheetContext)),
+                            ],
+                          ),
+                        ),
+                        Icon(Icons.chevron_right,
+                            color: Theme.of(sheetContext)
+                                .colorScheme
+                                .onSurfaceVariant),
+                      ],
+                    ),
+                  ),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   @override
@@ -234,7 +288,7 @@ class _ShopDetailScreenState extends State<ShopDetailScreen> {
                 style: GbCustomerText.muted(context, body: true)),
           ],
           const SizedBox(height: 20),
-          Text(l.barbers, key: _barbersKey, style: theme.textTheme.titleMedium),
+          Text(l.barbers, style: theme.textTheme.titleMedium),
           const SizedBox(height: 10),
           if (barbers.isEmpty)
             Text(l.noActiveBarbers, style: GbCustomerText.muted(context)),

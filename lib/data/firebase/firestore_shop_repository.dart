@@ -176,7 +176,13 @@ class FirestoreShopRepository implements ShopRepository {
         longitude: data['longitude'] is num
             ? (data['longitude'] as num).toDouble()
             : null,
-        rating: data['rating'] is num ? (data['rating'] as num).toDouble() : 0,
+        rating: data['ratingTotal'] is num &&
+                data['reviews'] is int &&
+                (data['reviews'] as int) > 0
+            ? (data['ratingTotal'] as num).toDouble() / (data['reviews'] as int)
+            : data['rating'] is num
+                ? (data['rating'] as num).toDouble()
+                : 0,
         reviews: data['reviews'] is int ? data['reviews'] as int : 0,
         openMinutes:
             data['openMinutes'] is int ? data['openMinutes'] as int : 9 * 60,

@@ -521,6 +521,29 @@ service cloud.firestore {
     // PUBLIC marketplace data only: name, city, photos, address/map and status. Nothing about the owner.
     // status is 'active' (listed) or 'suspended' (hidden from the public).
     match /shops/{shopId} {
+      function validRatingAggregateUpdate() {
+        let appointmentId = request.resource.data.lastRatingAppointmentId;
+        let appointmentPath = /databases/$(database)/documents/appointments/$(appointmentId);
+        let ratingPath = /databases/$(database)/documents/shops/$(shopId)/ratings/$(appointmentId);
+        return appointmentId is string
+          && exists(appointmentPath)
+          && !exists(ratingPath)
+          && get(appointmentPath).data.customerId == request.auth.uid
+          && get(appointmentPath).data.shopId == shopId
+          && get(appointmentPath).data.status == 'completed'
+          && !get(appointmentPath).data.keys().hasAny(['shopRating'])
+          && getAfter(appointmentPath).data.shopRating == getAfter(ratingPath).data.rating
+          && getAfter(ratingPath).data.rating is int
+          && getAfter(ratingPath).data.rating >= 1
+          && getAfter(ratingPath).data.rating <= 5
+          && getAfter(ratingPath).data.createdAt == request.time
+          && request.resource.data.reviews == resource.data.get('reviews', 0) + 1
+          && request.resource.data.ratingTotal == resource.data.get(
+               'ratingTotal',
+               resource.data.get('rating', 0) * resource.data.get('reviews', 0))
+             + getAfter(ratingPath).data.rating;
+      }
+
       // Rules are not filters: marketplace queries MUST include where('status', '==', 'active').
       // Owners can `get` their own shop and administrators can read/list everything.
       allow read: if (resource != null && resource.data.status == 'active')
@@ -599,6 +622,17 @@ service cloud.firestore {
         && request.resource.data.dayOffPolicy in ['shop', 'barber']
         && (request.resource.data.dayOffPolicy == 'shop'
           || request.resource.data.dayOff == 0);
+
+      // Completed appointment ratings atomically update the public shop aggregate.
+      allow update: if signedIn()
+        && resource.data.status == 'active'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(
+             ['ratingTotal', 'reviews', 'lastRatingAppointmentId'])
+        && request.resource.data.keys().hasAll(
+             ['ratingTotal', 'reviews', 'lastRatingAppointmentId'])
+        && request.resource.data.ratingTotal is number
+        && request.resource.data.reviews is int
+        && validRatingAggregateUpdate();
 
       allow delete: if false;
 
